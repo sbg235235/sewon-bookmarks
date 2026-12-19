@@ -248,7 +248,8 @@
         '<span class="me" style="' + (x.mine ? 'background:#1a7f37;color:#fff' : 'background:#eee;color:#888') + '">우리 ' + x.mine + '</span>' +
         '<img loading="lazy" src="' + IMG + imgId(x.code) + '.webp?w=300" alt="">' +
         '<div class="b"><div class="c">' + esc(x.code) + '</div>' +
-        ((x.ko || x.name) ? '<div class="nm" title="' + esc([x.ko, x.name].filter(Boolean).join(' · ')) + '">' + esc(x.ko || x.name) + '</div>' : '') +
+        (x.ko ? '<div class="nm" style="color:#222" title="' + esc(x.ko) + '">' + esc(x.ko) + '</div>' : '') +
+        (x.name && x.name !== x.ko ? '<div class="nm" style="font-size:11px" title="' + esc(x.name) + '">' + esc(x.name) + '</div>' : '') +
         '<div>' + (x.price ? won(x.price) + '원' : '<span style="color:#aaa">가격 확인 중</span>') + tag(x) + '</div>' +
         '<div style="color:#888;font-size:12px">매장 ' + x.shops + '곳</div></div></div>';
     }).join('') + '</div>';
@@ -263,7 +264,7 @@
     var rs = x.rows.filter(function (r) { return r.real !== 0 || r.code === ME; }).sort(function (a, b) { return (b.code === ME) - (a.code === ME) || b.real - a.real; });
     var M = D.createElement('div'); M.className = 'mod';
     M.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-      '<span><b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b> <span style="color:#555">' + esc(x.name) + '</span></span>' +
+      '<span><b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b> <span style="color:#555">' + esc([x.ko, x.name].filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(' · ')) + '</span></span>' +
       '<button data-mx style="border:0;background:none;font-size:18px">✕</button></div>' +
       '<div style="display:flex;gap:14px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><img class="big" src="' + IMG + imgId(x.code) + '.webp?w=800"><div class="th" data-th></div></div>' +
       '<div style="flex:1;min-width:300px">색상 ' + esc(x.color || '-') + '<br>' +

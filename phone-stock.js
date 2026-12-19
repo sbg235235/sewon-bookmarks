@@ -178,6 +178,7 @@ try{const r=await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookm
 catch(err){alert(lab+' 불러오기 실패: '+err.message);}
 b.textContent=lab;
 };
+(async()=>{try{if(!window.sewonOfficial)(0,eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t='+Date.now(),{cache:'no-store'})).text());window.__sewonOff=await window.sewonOfficial();}catch(e){}})();
 let list=[],onlyHas=true,last=null;
 const show=h=>{out.innerHTML=h;window.scrollTo(0,0);};
   // 한글 검색: 한글 모델명·소재·색상을 영어 제품명 단어로 바꿔서 찾음 (모르는 단어는 알려 주면 추가)
@@ -267,7 +268,7 @@ const fp=+String(t.fprice).replace(/[^\d]/g,'')||0,np=+String(t.nprice).replace(
 const sorted=rows.slice().sort((a,b)=>(b.code===ME)-(a.code===ME)||b.real-a.real||b.sys-a.sys);
 const vis=onlyHas?sorted.filter(r=>r.real>0||r.code===ME):sorted;
 show('<div class="card">'+imgTag(t.code,true)+'<div class="nm">'+esc(t.code)+'</div>'+
-(t.name!==t.code?'<div style="font-size:15px;margin-top:2px">'+esc(t.name)+'</div>':'')+
+(()=>{const c=t.code.toUpperCase();let ko='',en='';try{ko=(window.__sewonOff&&window.__sewonOff.byCode[c])||'';const c0=JSON.parse(localStorage.getItem('sewon_names')||'{}');en=(c0.nm||{})[c]||(c0.nb||{})[c.split('/')[0]]||'';}catch(e){}const a=[ko,en,t.name!==t.code?t.name:''].filter((v,i,r)=>v&&r.indexOf(v)===i);return a.length?'<div style="font-size:15px;margin-top:2px">'+esc(a[0])+(a.length>1?'<div style="font-size:13px;color:#777">'+a.slice(1).map(esc).join(' · ')+'</div>':'')+'</div>':'';})()+
 '<div class="sub">색상 '+esc(color||'-')+'<br>최초가 '+won(t.fprice)+'원 · <b>현재가 '+won(t.nprice)+'원</b>'+(sale?(/가격조정/.test(sale)?' <span style="color:#888">('+sale+')</span>':' <span class="red">('+sale+')</span>'):'')+(t.closed==='Y'?' · <span class="red">판매마감</span>':'')+'</div>'+
 '<div class="big"><div class="me">우리매장<b>'+mine+'</b></div><div>전체 매장<b>'+total+'</b></div></div>'+
 '<a class="btn" href="'+img(q)+'" target="_blank">🔍 이미지</a>'+
