@@ -23,7 +23,11 @@
         var hit = KO_KEYS.filter(function (k) { return w.indexOf(k) === 0; })[0];
         if (hit) { out.push(KO[hit]); w = w.slice(hit.length); }
         else if (/^[A-Za-z0-9\/]+/.test(w)) { var m = w.match(/^[A-Za-z0-9\/]+/)[0]; out.push(m.toUpperCase()); w = w.slice(m.length); }
-        else { out.push('?' + w); break; }
+        else {
+          // 앞부분만 친 경우 (예: 알렉 → 알렉사, 베이스 → 베이스워터)
+          var pre = w.length >= 2 && KO_KEYS.filter(function (k) { return k.indexOf(w) === 0; })[0];
+          out.push(pre ? KO[pre] : '?' + w); break;
+        }
       }
     });
     return out;
