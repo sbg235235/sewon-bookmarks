@@ -14,6 +14,8 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 
 세원이 아닌 페이지에서 누르면 세원으로 이동한다. 로그인 후 한 번 더 누르면 재고조회 화면이 열린다.
 
+탭: 우리 매장 재고 · 전 매장 재고 · 고객 카드 등록(`customer-card.js` — 카드 글씨를 라이브 텍스트로 복사해 붙여넣기 → 구매 고객은 세원 신규 등록, 비구매 고객은 업무일지 비구매 시트용 한 줄 복사)
+
 ```
 javascript:(()=>{if(!/ubipos\.com$/i.test(location.hostname)){location.href='http://www.ubipos.com/mulberry/';alert('세원으로 이동했어요. 페이지가 열리면 재고조회를 한 번 더 눌러 주세요.');return}fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/phone-stock.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
 ```
