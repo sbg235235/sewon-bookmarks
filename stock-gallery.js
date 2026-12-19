@@ -69,7 +69,7 @@
     '<select data-sort style="font:12px \'Malgun Gothic\';padding:3px;border-radius:6px;border:0">' +
     '<option value="code">품번순</option><option value="pd">가격 높은순</option><option value="pa">가격 낮은순</option>' +
     '<option value="qty">수량 많은순</option><option value="dc">할인율 높은순</option></select>' +
-    '<label style="cursor:pointer"><input type="checkbox" data-dc> 할인만</label>' +
+    '<label style="cursor:pointer"><input type="checkbox" data-dc> 세일만</label>' +
     '<button data-x style="border:0;background:none;color:#fff;font-size:18px">✕</button></div>' +
     '<div data-chips style="padding:6px 10px;border-bottom:1px solid #e5dced;background:#fff"></div>' +
     '<div data-body style="flex:1;overflow:auto"><div style="padding:30px;color:#888">세원에서 매장 재고 불러오는 중…</div></div>';
@@ -90,7 +90,7 @@
       var c = Array.prototype.map.call(tr.children, function (td) { return td.textContent.replace(/\s+/g, ' ').trim(); });
       var fp = num(c[3]), np = num(c[4]);
       return { code: c[0].toUpperCase(), color: c[1], size: c[2], fp: fp, np: np, sys: num(c[5]), mi: num(c[6]), real: num(c[7]),
-        dc: fp && np && np < fp ? Math.round((1 - np / fp) * 100) : 0 };
+        off: fp && np && np < fp ? Math.round((1 - np / fp) * 100) : 0, kind: null, dc: 0 };
     }).filter(function (x) { return /^[A-Z]{2}\d{4}/.test(x.code); });
   } catch (e) {
     $('[data-body]').innerHTML = '<div style="padding:30px;color:#c62828">매장 재고를 불러오지 못했어요. 세원에 로그인돼 있는지 확인해 주세요.</div>';
@@ -117,6 +117,12 @@
     draw();
   };
 
+  function tag(x) {
+    if (!x.off) return '';
+    if (x.kind === null) return ' <span style="color:#aaa">' + x.off + '%↓</span>';
+    if (x.kind === '정상') return ' <span style="color:#888" title="판매구분 정상 · 가격만 조정">가격조정</span>';
+    return ' <span class="dc">' + esc(x.kind) + ' ' + x.off + '%</span>';
+  }
   var shown = [];
   function draw() {
     var q = $('[data-q]').value.trim().toUpperCase().replace(/\s+/g, '');
@@ -137,7 +143,7 @@
       return '<div class="card" data-i="' + i + '"><span class="q">' + x.real + '</span>' +
         '<img loading="lazy" src="' + IMG + imgId(x.code) + '.webp?w=300" alt="">' +
         '<div class="b"><div class="c">' + esc(x.code) + '</div>' +
-        '<div>' + won(x.np) + '원' + (x.dc ? ' <span class="dc">' + x.dc + '%</span>' : '') + '</div>' +
+        '<div>' + won(x.np) + '원' + tag(x) + '</div>' +
         (x.size && x.size !== 'F' ? '<div style="color:#888">사이즈 ' + esc(x.size) + '</div>' : '') +
         (x.mi ? '<div style="color:#b26a00">미착 ' + x.mi + '</div>' : '') + '</div></div>';
     }).join('') + '</div>';
@@ -158,7 +164,7 @@
       '<img class="big" src="' + IMG + imgId(x.code) + '.webp?w=800">' +
       '<div class="th" data-th></div>' +
       '<div style="margin-top:8px;line-height:1.7">최초판매가 ' + won(x.fp) + '원 · <b>현재판매가 ' + won(x.np) + '원</b>' +
-      (x.dc ? ' <span class="dc">(' + x.dc + '% 할인)</span>' : '') + '<br>우리 매장 실재고 <b>' + x.real + '개</b> · 전산 ' + x.sys +
+      (x.off ? ' <span style="color:' + (x.dc ? '#c62828' : '#888') + '">(' + (x.kind || '확인 중') + ' · 최초가 대비 ' + x.off + '%↓)</span>' : '') + '<br>우리 매장 실재고 <b>' + x.real + '개</b> · 전산 ' + x.sys +
       (x.mi ? ' · 미착 ' + x.mi : '') + (x.size && x.size !== 'F' ? ' · 사이즈 ' + esc(x.size) : '') + '</div>' +
       '<button data-g style="margin-top:8px;padding:5px 12px;border:1px solid ' + C + ';background:#f5effa;border-radius:6px">🔍 구글 이미지</button></div>';
     P.appendChild(M);
@@ -178,5 +184,31 @@
     } catch (err) {}
   };
 
+  // 4) 판매구분 확인: 세원 판매등록이 쓰는 가격정보(판매구분)를 그대로 조회
+  //    정상(0)인데 가격만 내려간 건 '가격조정', 가격인하·MFS 등은 세일로 표시
+  var KIND = { '0': '정상', '1': '할인', '2': '가격인하', '3': '균일', '8': '수선', '9': '기획', '10': 'MFO', '11': 'SPECIALS', '12': 'MFS' };
+  var sd = today.replace(/-/g, '');
+  async function kindOf(x) {
+    try {
+      var r = await fetch('/mulberry/00_Common/lib/CommInfoPrcs.asp?mode=price&styleno=' + encodeURI(x.code) + '&color=' + encodeURI(x.color) +
+        '&size=' + encodeURI(x.size) + '&sdate=' + sd + '&type=0', { credentials: 'include' });
+      var t = new TextDecoder('euc-kr').decode(await r.arrayBuffer());
+      var m = t.match(/g_slekind\s*=\s*"([^"]*)"/);
+      return m ? m[1] : null;
+    } catch (e) { return null; }
+  }
   draw();
+  var todo = items.filter(function (x) { return x.off > 0; }), k = 0, done = 0;
+  var sum = $('[data-sum]');
+  await Promise.all([0, 1, 2, 3, 4, 5].map(async function () {
+    while (k < todo.length) {
+      var x = todo[k++];
+      var c = await kindOf(x);
+      x.kind = c == null ? null : (KIND[c] || ('구분' + c));
+      x.dc = x.kind && x.kind !== '정상' ? x.off : 0;
+      done++;
+      if (P.isConnected && done % 20 === 0) sum.textContent = '판매구분 확인 중… ' + done + '/' + todo.length;
+    }
+  }));
+  if (P.isConnected) draw();
 })();

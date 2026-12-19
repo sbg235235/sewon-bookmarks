@@ -176,10 +176,13 @@ if(exact||list.length===1)return detail(exact||list[0]);
 show('<div class="msg">'+list.length+'개 찾았어요. 품번을 누르세요.</div>'+list.map((t,i)=>'<button class="card pick" data-i="'+i+'">'+imgTag(t.code,false)+'<b>'+esc(t.code)+'</b><span>'+(t.name!==t.code?esc(t.name)+' · ':'')+won(t.nprice)+'원'+(t.closed==='Y'?' · <span class="red">판매마감</span>':'')+'</span></button>').join(''));
 }catch(e){show('<div class="msg">오류: '+esc(e.message)+'<br>세원 로그인 상태를 확인해 주세요.</div>');}
 }
+const KN={"0":"정상","1":"할인","2":"가격인하","3":"균일","8":"수선","9":"기획","10":"MFO","11":"SPECIALS","12":"MFS"};
+async function kindOf(t,rows){const F=+String(t.fprice).replace(/[^\d]/g,'')||0,N=+String(t.nprice).replace(/[^\d]/g,'')||0;if(!(F&&N&&N<F))return '';const r0=rows.find(r=>r.color)||rows[0]||{};const cc=(r0.color||'').split(':')[0].trim()||t.code.slice(-4);try{const q=await dec(await fetch(BASE+'/00_Common/lib/CommInfoPrcs.asp?mode=price&styleno='+encodeURI(t.code)+'&color='+encodeURI(cc)+'&size='+encodeURI(r0.size||'F')+'&sdate='+today().replace(/-/g,'')+'&type=0',{credentials:'include'}));return (q.match(/g_slekind\s*=\s*"([^"]*)"/)||[])[1]||'';}catch(e){return '';}}
 async function detail(t){
 show('<div class="msg">재고 조회 중…</div>');
 try{
 const rows=await stock(t);
+t.kd=await kindOf(t,rows);
 last={t,rows};render();
 }catch(e){show('<div class="msg">오류: '+esc(e.message)+'<br>세원 로그인 상태를 확인해 주세요.</div>');}
 }
@@ -190,12 +193,12 @@ const cname=(color.split(':')[1]||'').trim();
 const q=('Mulberry '+t.code.split('/')[0]+' '+cname).trim();
 const mine=rows.filter(r=>r.code===ME).reduce((s,r)=>s+r.real,0);
 const total=rows.reduce((s,r)=>s+r.real,0);
-const fp=+String(t.fprice).replace(/[^\d]/g,'')||0,np=+String(t.nprice).replace(/[^\d]/g,'')||0;const sale=np&&fp&&np<fp?Math.round((1-np/fp)*100)+'% 할인':np&&fp&&np>fp?'가격인상':'';
+const fp=+String(t.fprice).replace(/[^\d]/g,'')||0,np=+String(t.nprice).replace(/[^\d]/g,'')||0;const sale=np&&fp&&np<fp?(t.kd&&t.kd!=='0'?(KN[t.kd]||'세일')+' '+Math.round((1-np/fp)*100)+'%':'가격조정 '+Math.round((1-np/fp)*100)+'%↓'):np&&fp&&np>fp?'가격인상':'';
 const sorted=rows.slice().sort((a,b)=>(b.code===ME)-(a.code===ME)||b.real-a.real||b.sys-a.sys);
 const vis=onlyHas?sorted.filter(r=>r.real>0||r.code===ME):sorted;
 show('<div class="card">'+imgTag(t.code,true)+'<div class="nm">'+esc(t.code)+'</div>'+
 (t.name!==t.code?'<div style="font-size:15px;margin-top:2px">'+esc(t.name)+'</div>':'')+
-'<div class="sub">색상 '+esc(color||'-')+'<br>최초가 '+won(t.fprice)+'원 · <b>현재가 '+won(t.nprice)+'원</b>'+(sale?' <span class="red">('+sale+')</span>':'')+(t.closed==='Y'?' · <span class="red">판매마감</span>':'')+'</div>'+
+'<div class="sub">색상 '+esc(color||'-')+'<br>최초가 '+won(t.fprice)+'원 · <b>현재가 '+won(t.nprice)+'원</b>'+(sale?(/가격조정/.test(sale)?' <span style="color:#888">('+sale+')</span>':' <span class="red">('+sale+')</span>'):'')+(t.closed==='Y'?' · <span class="red">판매마감</span>':'')+'</div>'+
 '<div class="big"><div class="me">우리매장<b>'+mine+'</b></div><div>전체 매장<b>'+total+'</b></div></div>'+
 '<a class="btn" href="'+img(q)+'" target="_blank">🔍 이미지</a>'+
 '<a class="btn" href="https://m.brand.naver.com/mulberry/search?q='+encodeURIComponent(t.name&&t.name!==t.code?t.name:t.code.split('/')[0])+'" target="_blank">🟢 네이버 스토어</a>'+
