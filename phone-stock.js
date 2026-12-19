@@ -220,17 +220,19 @@ const q=$('q').value.trim().toUpperCase();if(!q)return;
 $('q').blur();show('<div class="msg">검색 중…</div>');
 try{
 if(/[가-힣]/.test(q)){
-/* 한글 검색: 판매 내역에서 모은 제품명(영어)에서 찾아 그 품번들의 컬러까지 목록으로 */
+/* 한글 검색: ① 공식몰 한글 제품명 ② 판매 내역 영어 제품명(한글→영어 단어) */
+const bases={},offName={};
+try{if(!window.sewonOfficial)(0,eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t='+Date.now(),{cache:'no-store'})).text());
+const off=await window.sewonOfficial();
+Object.keys(off.byModel).forEach(m=>{if(window.sewonKoHit(m,q))off.byModel[m].forEach(c=>{const b=c.split('/')[0];bases[b]=bases[b]||m;offName[c]=m;});});}catch(e){}
 const terms=koTerms(q);
-if(terms.some(t=>t.charAt(0)==='?'))return show('<div class="msg">모르는 단어가 있어요: '+esc(terms.filter(t=>t.charAt(0)==='?').map(t=>t.slice(1)).join(', '))+'<br>영어 제품명을 알려 주시면 추가할게요. 품번으로도 찾을 수 있어요.</div>');
 let nm={},nb={};try{const c0=JSON.parse(localStorage.getItem('sewon_names')||'{}');nm=c0.nm||{};nb=c0.nb||{};}catch(e){}
-if(!Object.keys(nm).length)return show('<div class="msg">제품명 목록이 아직 없어요. 아래 <b>우리 매장 재고</b>를 한 번 열면 제품명을 모아 둬서, 그다음부터 한글로 찾을 수 있어요.</div>');
-const bases={};
-Object.keys(nm).forEach(c=>{if(koMatch({name:nm[c],code:c},terms))bases[c.split('/')[0]]=nm[c];});
-Object.keys(nb).forEach(b=>{if(koMatch({name:nb[b],code:b},terms))bases[b]=bases[b]||nb[b];});
-const bl=Object.keys(bases).slice(0,15);
-if(!bl.length)return show('<div class="msg">"'+esc(q)+'" 제품을 못 찾았어요. 우리 매장에서 판매된 적이 있는 제품만 이름으로 찾을 수 있어요.</div>');
-list=[].concat(...await Promise.all(bl.map(b=>searchStyle(b).then(l=>l.filter(t=>t.code.split('/')[0].toUpperCase()===b.toUpperCase()).map(t=>Object.assign(t,{name:nm[t.code.toUpperCase()]||bases[b]}))).catch(()=>[]))));
+if(!terms.some(t=>t.charAt(0)==='?')){
+Object.keys(nm).forEach(c=>{if(koMatch({name:nm[c],code:c},terms)){const b=c.split('/')[0];bases[b]=bases[b]||nm[c];}});
+Object.keys(nb).forEach(b=>{if(!bases[b]&&koMatch({name:nb[b],code:b},terms))bases[b]=nb[b];});}
+const bl=Object.keys(bases).slice(0,20);
+if(!bl.length)return show('<div class="msg">"'+esc(q)+'" 제품을 못 찾았어요. 공식몰 이름(예: 미니 록산, 베이스워터)이나 품번으로 찾아 주세요.</div>');
+list=[].concat(...await Promise.all(bl.map(b=>searchStyle(b).then(l=>l.filter(t=>t.code.split('/')[0].toUpperCase()===b.toUpperCase()).map(t=>{const c=t.code.toUpperCase();return Object.assign(t,{name:offName[c]||nm[c]||bases[b]});})).catch(()=>[]))));
 if(!list.length)return show('<div class="msg">해당 제품이 없어요.</div>');
 if(list.length===1)return detail(list[0]);
 }else list=await searchStyle(q);

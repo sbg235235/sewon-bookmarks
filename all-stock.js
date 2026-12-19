@@ -214,13 +214,21 @@
     var nm = ((x.name || '') + (x.color || '')).toUpperCase().replace(/\s+/g, ''), cd = x.code;
     return terms.every(function (t) { return t.charAt(0) !== '?' && (nm.indexOf(t) >= 0 || cd.indexOf(t) >= 0); });
   }
+  // 공식몰 한글 제품명 붙이기 (siblings.js의 official-names.tsv)
+  async function loadOfficial() {
+    try {
+      if (!window.sewonOfficial) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t=' + Date.now(), { cache: 'no-store' })).text());
+      var off = await window.sewonOfficial();
+      items.forEach(function (x) { x.ko = off.byCode[x.code] || ''; });
+    } catch (e) {}
+  }
   function draw() {
-    var terms = koTerms($('[data-q]').value);
+    var rawq = $('[data-q]').value, terms = koTerms(rawq);
     var v = $('[data-v]').value, fl = $('[data-f]').value, srt = $('[data-sort]').value, ks = Object.keys(chip);
     var okF = { '': function () { return true; }, sale: function (x) { return x.dc > 0; }, promo: function (x) { return !!x.promo; }, norm: function (x) { return !x.dc && !x.promo; } }[fl];
     var okV = { '': function () { return true; }, none: function (x) { return !x.mine; }, mine: function (x) { return x.mine > 0; } }[v];
     shown = items.filter(function (x) {
-      return (!ks.length || chip[x.code.slice(0, 2)]) && koMatch(x, terms) && okF(x) && okV(x);
+      return (!ks.length || chip[x.code.slice(0, 2)]) && (koMatch(x, terms) || (window.sewonKoHit && window.sewonKoHit(x.ko, rawq))) && okF(x) && okV(x);
     });
     var top = function (x) { return Math.max(x.dc, x.promo ? x.promo.dc : 0); };
     shown.sort({
@@ -236,7 +244,7 @@
         '<span class="me" style="' + (x.mine ? 'background:#1a7f37;color:#fff' : 'background:#eee;color:#888') + '">우리 ' + x.mine + '</span>' +
         '<img loading="lazy" src="' + IMG + imgId(x.code) + '.webp?w=300" alt="">' +
         '<div class="b"><div class="c">' + esc(x.code) + '</div>' +
-        (x.name ? '<div class="nm" title="' + esc(x.name) + '">' + esc(x.name) + '</div>' : '') +
+        ((x.ko || x.name) ? '<div class="nm" title="' + esc([x.ko, x.name].filter(Boolean).join(' · ')) + '">' + esc(x.ko || x.name) + '</div>' : '') +
         '<div>' + (x.price ? won(x.price) + '원' : '<span style="color:#aaa">가격 확인 중</span>') + tag(x) + '</div>' +
         '<div style="color:#888;font-size:12px">매장 ' + x.shops + '곳</div></div></div>';
     }).join('') + '</div>';
@@ -278,6 +286,7 @@
     } catch (err) {}
   };
 
+  await loadOfficial();
   draw();
 
   // 5) 가격·판매구분·기간행사 (세원 판매등록이 쓰는 가격정보 조회)

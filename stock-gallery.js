@@ -186,8 +186,16 @@
     var nm = ((x.name || '') + (x.color || '')).toUpperCase().replace(/\s+/g, ''), cd = x.code;
     return terms.every(function (t) { return t.charAt(0) !== '?' && (nm.indexOf(t) >= 0 || cd.indexOf(t) >= 0); });
   }
+  // 공식몰 한글 제품명 붙이기 (siblings.js의 official-names.tsv)
+  async function loadOfficial() {
+    try {
+      if (!window.sewonOfficial) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t=' + Date.now(), { cache: 'no-store' })).text());
+      var off = await window.sewonOfficial();
+      items.forEach(function (x) { x.ko = off.byCode[x.code] || ''; });
+    } catch (e) {}
+  }
   function draw() {
-    var terms = koTerms($('[data-q]').value);
+    var rawq = $('[data-q]').value, terms = koTerms(rawq);
     var fl = $('[data-f]').value, srt = $('[data-sort]').value, ks = Object.keys(sel);
     var ok = {
       '': function () { return true; },
@@ -196,7 +204,7 @@
       norm: function (x) { return !x.dc && !x.promo; }
     }[fl];
     shown = items.filter(function (x) {
-      return (!ks.length || sel[x.code.slice(0, 2)]) && koMatch(x, terms) && ok(x);
+      return (!ks.length || sel[x.code.slice(0, 2)]) && (koMatch(x, terms) || (window.sewonKoHit && window.sewonKoHit(x.ko, rawq))) && ok(x);
     });
     var cmp = {
       code: function (a, b) { return a.code < b.code ? -1 : a.code > b.code ? 1 : 0; },
@@ -211,7 +219,7 @@
       return '<div class="card" data-i="' + i + '"><span class="q">' + x.real + '</span>' +
         '<img loading="lazy" src="' + IMG + imgId(x.code) + '.webp?w=300" alt="">' +
         '<div class="b"><div class="c">' + esc(x.code) + '</div>' +
-        (x.name ? '<div class="nm" title="' + esc(x.name) + '">' + esc(x.name) + '</div>' : '') +
+        ((x.ko || x.name) ? '<div class="nm" title="' + esc([x.ko, x.name].filter(Boolean).join(' · ')) + '">' + esc(x.ko || x.name) + '</div>' : '') +
         '<div>' + won(x.np) + '원' + tag(x) + '</div>' +
         (x.size && x.size !== 'F' ? '<div style="color:#888">사이즈 ' + esc(x.size) + '</div>' : '') +
         (x.mi ? '<div style="color:#b26a00">미착 ' + x.mi + '</div>' : '') + '</div></div>';
@@ -365,6 +373,7 @@
     var c1 = JSON.parse(localStorage.getItem('sewon_names') || '{}'), nm1 = c1.nm || {}, nb1 = c1.nb || {};
     items.forEach(function (x) { x.name = nm1[x.code] || nb1[x.code.split('/')[0]] || ''; });
   } catch (e) {}
+  await loadOfficial();
   draw();
   var sum = $('[data-sum]');
   // 5) 제품명: 세원 판매 내역(품번별 판매현황)에 있는 상품명을 모아서 붙임. 같은 품번 다른 색상 이름도 사용

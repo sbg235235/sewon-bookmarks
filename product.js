@@ -37,21 +37,29 @@
   async function __yko(q, find) {
     if (!/[가-힣]/.test(q)) return find(q);
     var err = function (m) { var e = new Error(m); e.ko = 1; return e; };
+    var bases = {}, offName = {};
+    // 1) 공식몰 한글 제품명에서 찾기
+    try {
+      if (!window.sewonOfficial) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t=' + Date.now(), { cache: 'no-store' })).text());
+      var off = await window.sewonOfficial();
+      Object.keys(off.byModel).forEach(function (m) {
+        if (window.sewonKoHit(m, q)) off.byModel[m].forEach(function (c) { var b = c.split('/')[0]; bases[b] = bases[b] || m; offName[c] = m; });
+      });
+    } catch (e) {}
+    // 2) 판매 내역 제품명(영어)에서 한글 → 영어 단어로 찾기
     var terms = koTerms(q);
-    var bad = terms.filter(function (t) { return t.charAt(0) === '?'; });
-    if (bad.length) throw err('모르는 단어가 있어요: ' + bad.map(function (t) { return t.slice(1); }).join(', ') + ' · 영어 제품명을 알려 주시면 추가할게요. 품번으로도 찾을 수 있어요.');
     var nm = {}, nb = {};
     try { var c0 = JSON.parse(localStorage.getItem('sewon_names') || '{}'); nm = c0.nm || {}; nb = c0.nb || {}; } catch (e) {}
-    if (!Object.keys(nm).length) throw err('제품명 목록이 아직 없어요. 세원 메뉴의 우리 매장 재고를 한 번 열면 제품명을 모아 둬서, 그다음부터 한글로 찾을 수 있어요.');
-    var bases = {};
-    Object.keys(nm).forEach(function (c) { if (koMatch({ name: nm[c], code: c }, terms)) bases[c.split('/')[0]] = nm[c]; });
-    Object.keys(nb).forEach(function (b) { if (!bases[b] && koMatch({ name: nb[b], code: b }, terms)) bases[b] = nb[b]; });
-    var bl = Object.keys(bases).slice(0, 15);
-    if (!bl.length) throw err('"' + q + '" 제품을 못 찾았어요. 우리 매장에서 판매된 적이 있는 제품만 이름으로 찾을 수 있어요.');
+    if (!terms.some(function (t) { return t.charAt(0) === '?'; })) {
+      Object.keys(nm).forEach(function (c) { if (koMatch({ name: nm[c], code: c }, terms)) { var b = c.split('/')[0]; bases[b] = bases[b] || nm[c]; } });
+      Object.keys(nb).forEach(function (b) { if (!bases[b] && koMatch({ name: nb[b], code: b }, terms)) bases[b] = nb[b]; });
+    }
+    var bl = Object.keys(bases).slice(0, 20);
+    if (!bl.length) throw err('"' + q + '" 제품을 못 찾았어요. 공식몰 이름(예: 미니 록산, 베이스워터)이나 품번으로 찾아 주세요.');
     var lists = await Promise.all(bl.map(function (b) {
       return find(b).then(function (l) {
         return l.filter(function (t) { return t.code.split('/')[0].toUpperCase() === b.toUpperCase(); })
-          .map(function (t) { t.name = nm[t.code.toUpperCase()] || bases[b]; return t; });
+          .map(function (t) { var c = t.code.toUpperCase(); t.name = offName[c] || nm[c] || bases[b]; return t; });
       }).catch(function () { return []; });
     }));
     return [].concat.apply([], lists);

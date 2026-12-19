@@ -38,6 +38,28 @@
       }).catch(function () { return []; });
     return styleCache[base];
   }
+  // 공식몰 한글 제품명 목록 (official-names.tsv: 한글 모델명 \t 품번 품번 ...)
+  var offP = null;
+  G.sewonOfficial = function () {
+    if (!offP) offP = fetch(RAW + 'official-names.tsv?d=' + new Date().toISOString().slice(0, 10))
+      .then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })
+      .then(function (t) {
+        var byCode = {}, byModel = {};
+        t.split('\n').forEach(function (l) {
+          var a = l.split('\t'); if (a.length < 2) return;
+          var m = a[0].trim(), cs = a[1].trim().split(/\s+/);
+          byModel[m] = cs; cs.forEach(function (c) { byCode[c] = m; });
+        });
+        return { byCode: byCode, byModel: byModel };
+      });
+    return offP;
+  };
+  // 한글 검색어가 공식몰 한글 이름에 들어 있으면 true (띄어쓰기 무시, 단어마다)
+  G.sewonKoHit = function (ko, raw) {
+    if (!ko || !/[가-힣]/.test(raw || '')) return false;
+    var k = ko.replace(/\s+/g, '');
+    return String(raw).trim().split(/\s+/).every(function (w) { return k.indexOf(w) >= 0; });
+  };
   G.sewonSiblings = async function (code) {
     code = String(code).toUpperCase();
     var base = code.split('/')[0];
@@ -46,6 +68,9 @@
       var up = g.map(function (s) { return String(s).toUpperCase().split('/')[0]; });
       if (up.indexOf(base) >= 0) up.forEach(function (b) { if (!rel[b]) rel[b] = 'group'; });
     });
+    var off = await G.sewonOfficial();
+    var om = off.byCode[code];
+    if (om) off.byModel[om].forEach(function (c) { var b = c.split('/')[0]; if (!rel[b]) rel[b] = 'official'; });
     var nm = {}, nb = {};
     try { var c0 = JSON.parse(localStorage.getItem('sewon_names') || '{}'); nm = c0.nm || {}; nb = c0.nb || {}; } catch (e) {}
     var key = modelKey(nm[code] || nb[base]);
@@ -59,7 +84,7 @@
     lists.forEach(function (l, i) {
       l.forEach(function (s) {
         if (s.code === code) return;
-        out.push({ code: s.code, closed: s.closed, fp: s.fp, np: s.np, rel: rel[bases[i]], name: nm[s.code] || nb[bases[i]] || '' });
+        out.push({ code: s.code, closed: s.closed, fp: s.fp, np: s.np, rel: rel[bases[i]], name: off.byCode[s.code] || nm[s.code] || nb[bases[i]] || '' });
       });
     });
     return out;
