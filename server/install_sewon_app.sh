@@ -16,21 +16,8 @@ echo 'IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiLshLjsm5AoVWJpUE9TKSDtj7Ag7JWxIOyEnOuyhC
 chmod 700 "$HOME/sewon"
 
 echo "== 4/4 자동 실행 등록 =="
-sudo tee /etc/systemd/system/sewon-app.service >/dev/null <<UNIT
-[Unit]
-Description=Sewon phone app (UbiPOS relay, Tailscale only)
-After=network-online.target tailscaled.service
-Wants=network-online.target
-
-[Service]
-User=$USER
-ExecStart=/usr/bin/python3 $HOME/sewon/sewon_proxy.py
-Restart=always
-RestartSec=10
-
-[Install]
-WantedBy=multi-user.target
-UNIT
+printf '[Unit]\nDescription=Sewon phone app (UbiPOS relay, Tailscale only)\nAfter=network-online.target tailscaled.service\nWants=network-online.target\n\n[Service]\nUser=%s\nExecStart=/usr/bin/python3 %s/sewon/sewon_proxy.py\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=multi-user.target\n' "\$USER" "\$HOME" > "\$HOME/sewon/sewon-app.service"
+sudo cp "\$HOME/sewon/sewon-app.service" /etc/systemd/system/sewon-app.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now sewon-app
 sudo systemctl restart sewon-app
