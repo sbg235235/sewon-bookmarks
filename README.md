@@ -97,3 +97,5 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 ## 같은 모델 묶기 (`groups.json`)
 
 품번 앞부분이 달라도 같은 모델(가죽만 다름)인 것을 한 줄에 묶어 둔다. 예: `["HH0032", "HH9888"]` (Mini Roxanne). 우리 매장 재고 상세창과 폰 품번 조회의 "다른 컬러·같은 모델"에 같이 나온다. 판매 내역에 제품명이 있는 품번은 이름(가죽 이름 뺀 모델명)으로도 자동으로 묶인다.
+
+> 폰 앱 서버 코드는 이제 비공개 봇 저장소(sbg235235/bots)의 `sewon-app/`에서 관리한다. 서버 반영은 텔레그램 `/update`. 이 `server/` 폴더는 예전 설치용 기록.
