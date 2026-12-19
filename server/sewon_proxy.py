@@ -98,10 +98,14 @@ def upstream(method, path, body=None, headers=None, timeout=60):
         conn.close()
 
 
+LOGOUT_MSG = '로그아웃 되었습니다'.encode('euc-kr')
+
+
 def check_login():
+    """세원 메인 화면을 받아 봐서 '로그아웃 되었습니다'가 없으면 로그인 상태"""
     try:
-        st, _, _, data = upstream('GET', '/mulberry/ZZ_FRAME/Left_Menu_Frame.asp', timeout=30)
-        ok = st == 200 and re.search(rb'Log\s*Out', data, re.I) is not None
+        st, _, _, data = upstream('GET', '/mulberry/ZZ_FRAME/Frame.asp', timeout=30)
+        ok = st == 200 and LOGOUT_MSG not in data and re.search(rb'Login\.asp|loginpw', data, re.I) is None
     except Exception as e:
         print('keepalive error', e, flush=True)
         ok = None
@@ -155,6 +159,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def handle_any(self):
         path = self.path
         if path in ('/', '/app', '/app/'):
+            if check_login() is False:
+                # 세원 로그인이 안 돼 있으면 세원 로그인 화면으로
+                return self.send_bytes(302, b'', extra=[('Location', '/mulberry/')])
             return self.send_bytes(200, APP_HTML)
         if path == '/status':
             ok = check_login()
@@ -186,6 +193,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 continue
             if kl == 'content-type':
                 ctype = v.lower()
+                if 'html' in ctype and 'charset' not in ctype:
+                    v = v + '; charset=euc-kr'
             if kl == 'location':
                 v = re.sub(r'^https?://www\.ubipos\.com', '', v, flags=re.I)
             out.append((k, v))
