@@ -4,7 +4,7 @@
 
 ## 세원 메뉴 (즐겨찾기 하나로 전부)
 
-누르면 8개 기능 버튼이 뜬다. 다시 누르면 닫힌다.
+누르면 기능 버튼이 뜬다. 다시 누르면 닫힌다.
 
 ```
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/menu.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
@@ -84,6 +84,14 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 
 ```
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/yoy.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
+```
+
+### 주간 리포트
+
+`weekly.js` — 한 주(일~토, 토요일엔 이번 주·그 외엔 지난주) 매출을 엑셀 주간 리포트 칸 순서대로 복사: 이번 주/전년 같은 주 매출, 요일별 인원 매출, 인원별 전년 매출·판매 티켓 수. 직원 순서는 직원별 판매와 같은 저장값을 씀.
+
+```
+javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/weekly.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
 ```
 
 ## 같은 모델 묶기 (`groups.json`)
