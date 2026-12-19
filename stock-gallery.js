@@ -80,25 +80,47 @@
   $('[data-x]').onclick = function () { P.remove(); };
 
   // 1) 세원 매장재고 조회 (조회만, 아무것도 바꾸지 않음)
-  var items;
-  try {
+  var items, diag = '';
+  async function loadStock() {
     var body = new URLSearchParams({ h_act_yn: 'Y', txt_sizest: '', size_wi: '', txt_G1: '', txt_G2: '', txt_G3: '', txt_G4: '', txt_G5: '',
       txt_sdate: today, txt_sstyleno: '', txt_sstylename: '', sel_zone: '', chk_jaego: 'Y', txt_PG: '' });
     var res = await fetch('/mulberry/04_Stock/P04091FR.asp', { method: 'POST', credentials: 'include',
+      referrer: location.origin + '/mulberry/04_Stock/ZZ_Main_Frame.asp?menu=02',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() });
     var html = new TextDecoder('euc-kr').decode(await res.arrayBuffer());
     var doc = new DOMParser().parseFromString(html, 'text/html');
-    items = Array.prototype.map.call(doc.querySelectorAll('tr[onclick*="Pop_StyleDetail"]'), function (tr) {
+    diag = (doc.body ? doc.body.textContent : html).replace(/\s+/g, ' ').trim().slice(0, 150);
+    return Array.prototype.map.call(doc.querySelectorAll('tr[onclick*="Pop_StyleDetail"]'), function (tr) {
       var c = Array.prototype.map.call(tr.children, function (td) { return td.textContent.replace(/\s+/g, ' ').trim(); });
       var fp = num(c[3]), np = num(c[4]);
       return { code: c[0].toUpperCase(), color: c[1], size: c[2], fp: fp, np: np, sys: num(c[5]), mi: num(c[6]), real: num(c[7]),
         off: fp && np && np < fp ? Math.round((1 - np / fp) * 100) : 0, kind: null, dc: 0, promo: null, name: '' };
     }).filter(function (x) { return /^[A-Z]{2}\d{4}/.test(x.code); });
+  }
+  // 폰처럼 세원 재고 화면을 한 번도 안 연 상태면 세션 정보가 없어 빈 결과가 옴 → 숨은 창에 세원 화면을 열어 준비한 뒤 다시 조회
+  function openHidden(url) {
+    return new Promise(function (res) {
+      var fr = D.createElement('iframe');
+      fr.style.cssText = 'position:fixed;left:-10000px;top:0;width:1000px;height:700px;border:0';
+      fr.src = url;
+      var done = function () { setTimeout(function () { res(fr); }, 1500); };
+      fr.onload = done; setTimeout(done, 12000);
+      P.appendChild(fr);
+    });
+  }
+  try {
+    items = await loadStock();
+    if (!items.length) {
+      $('[data-body]').innerHTML = '<div style="padding:30px;color:#888">세원 재고 화면 준비 중… 다시 조회할게요</div>';
+      await openHidden('/mulberry/ZZ_FRAME/Frame.asp');
+      await openHidden('/mulberry/04_Stock/ZZ_Main_Frame.asp?menu=02');
+      items = await loadStock();
+    }
   } catch (e) {
     $('[data-body]').innerHTML = '<div style="padding:30px;color:#c62828">매장 재고를 불러오지 못했어요. 세원에 로그인돼 있는지 확인해 주세요.</div>';
     return;
   }
-  if (!items.length) { $('[data-body]').innerHTML = '<div style="padding:30px;color:#888">재고가 조회되지 않았어요.</div>'; return; }
+  if (!items.length) { $('[data-body]').innerHTML = '<div style="padding:30px;color:#888">재고가 조회되지 않았어요.<br><span style="font-size:12px;color:#aaa">세원 응답: ' + esc(diag || '없음') + '</span></div>'; return; }
 
   // 2) 품번 앞 두 글자별 칩
   var pre = {};
