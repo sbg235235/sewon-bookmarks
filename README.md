@@ -1,9 +1,16 @@
 # sewon-bookmarks
 
 세원 WEB-POS(ubipos.com/mulberry) 북마크 코드 모음.
-즐겨찾기에는 아래 한 줄만 넣어두고, 코드는 이 저장소에서 고친다. 고친 뒤 반영까지 최대 5분쯤 걸릴 수 있다.
 
-## 세원 도우미 v3.3 (고객 조회·등록, R/T 반출 자동등록)
+## 세원 메뉴 (즐겨찾기 하나로 전부)
+
+누르면 8개 기능 버튼이 뜬다. 다시 누르면 닫힌다.
+
+```
+javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/menu.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
+```
+
+## 기능별 따로 쓰기
 
 `helper.js`
 
