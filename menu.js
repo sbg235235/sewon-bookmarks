@@ -9,6 +9,14 @@
     return;
   }
   var REPO = 'https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/';
+  // 폰에서는 PC 메뉴 대신 폰 전용 화면(재고조회·사진 스캔)을 바로 연다
+  if (PHONE) {
+    fetch(REPO + 'phone-stock.js?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (code) { (0, eval)(code); })
+      .catch(function (err) { alert('폰 재고조회 불러오기 실패: ' + err.message); });
+    return;
+  }
   var ITEMS = [
     ['세원 도우미', 'helper.js', '고객 조회·등록 · R/T 반출'],
     ['사후 문자', 'sms.js', '6일 · 3개월 · 6개월'],
