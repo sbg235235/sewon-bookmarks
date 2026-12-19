@@ -154,15 +154,28 @@ const CSS='#scan{position:fixed;inset:0;background:#000;z-index:99}#scan video{p
 '.btn{display:inline-block;margin:8px 6px 0 0;padding:8px 12px;border-radius:8px;background:#f3eef7;color:#5b2c83;text-decoration:none;font-size:14px;border:0}'+
 '.row{display:flex;align-items:center;background:#fff;border-radius:8px;padding:10px 12px;margin-bottom:6px}.row .s{flex:1;min-width:0}.row .s small{color:#888;font-size:12px}'+
 '.row .z{color:#666;font-size:14px;margin:0 10px}.row .r{font-size:20px;font-weight:bold;min-width:32px;text-align:right}'+
-'.row.me{background:#dff3e4}.row.has .r{color:#5b2c83}.row.zero{opacity:.55}.red{color:#c62828}';
+'.row.me{background:#dff3e4}.row.has .r{color:#5b2c83}.row.zero{opacity:.55}.red{color:#c62828}'+
+'.tabs{display:flex;gap:8px;padding:10px 10px 0}.tabs button{flex:1;font-size:15px;padding:11px 6px;border:1px solid #5b2c83;border-radius:10px;background:#fff;color:#5b2c83;font-weight:bold}'+
+/* 우리 매장·전 매장 재고(PC용 화면)를 폰 화면에 맞게 */
+'#sewon_stock_gallery,#sewon_all_stock{inset:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;font-size:14px!important;z-index:50!important;padding-top:env(safe-area-inset-top)}#sewon_stock_gallery>div:first-of-type,#sewon_all_stock>div:first-of-type{padding:10px!important;gap:8px!important}#sewon_stock_gallery>div:first-of-type>b,#sewon_all_stock>div:first-of-type>b{order:0;font-size:18px!important}#sewon_stock_gallery [data-x],#sewon_all_stock [data-x]{order:1;margin-left:auto;font-size:26px!important;padding:0 6px!important}#sewon_stock_gallery [data-sum],#sewon_all_stock [data-sum]{order:2;flex-basis:100%;font-size:13px}#sewon_stock_gallery>div:first-of-type>span[style*="flex:1"],#sewon_all_stock>div:first-of-type>span[style*="flex:1"]{display:none}#sewon_stock_gallery [data-q],#sewon_all_stock [data-q]{order:3;flex-basis:100%;width:auto!important;font-size:17px!important;padding:10px!important;border-radius:8px!important}#sewon_stock_gallery select,#sewon_all_stock select{order:4;flex:1;min-width:0;font-size:15px!important;padding:8px 4px!important;border-radius:8px!important}#sewon_stock_gallery [data-chips],#sewon_all_stock [data-chips]{white-space:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:8px!important}#sewon_stock_gallery .chip,#sewon_all_stock .chip{font-size:14px!important;padding:5px 12px!important;border-radius:14px!important}#sewon_stock_gallery .grid,#sewon_all_stock .grid{grid-template-columns:1fr 1fr!important;gap:8px!important;padding:8px!important}#sewon_stock_gallery .card .c,#sewon_all_stock .card .c{font-size:13px!important}#sewon_stock_gallery .mod>div,#sewon_all_stock .mod>div{width:100%!important;max-width:none!important;max-height:100%!important;height:100%;border-radius:0!important;padding:12px!important;padding-top:calc(12px + env(safe-area-inset-top))!important;box-sizing:border-box}#sewon_stock_gallery .mod [data-mx],#sewon_all_stock .mod [data-mx]{font-size:26px!important}#sewon_stock_gallery .mod [style*="min-width"],#sewon_all_stock .mod [style*="min-width"]{min-width:0!important;flex-basis:100%!important}#sewon_stock_gallery .mod .big,#sewon_all_stock .mod .big{max-height:46vh!important}#sewon_stock_gallery .mod table,#sewon_all_stock .mod table{width:100%;font-size:14px;margin-top:8px}';
 function openUI(){
 document.open();
 document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" id="yvp" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1"><title>재고조회</title><style>'+CSS+'</style></head><body>'+
 '<div class="top"><input id="q" placeholder="품번 (일부만 쳐도 돼요)" autocapitalize="characters" autocomplete="off" enterkeyhint="search"><button id="go">조회</button><button id="cam" aria-label="바코드 촬영">📷</button><input id="camf" type="file" accept="image/*" capture="environment" style="display:none"></div>'+
+'<div class="tabs"><button data-t="stock-gallery.js">우리 매장 재고</button><button data-t="all-stock.js">전 매장 재고</button></div>'+
 '<div id="out"><div class="msg">품번을 입력하세요. 예: RL6665<br><br>세원 화면으로 돌아가려면 새로고침하세요.</div></div></body></html>');
 document.close();fixView();
 const $=id=>document.getElementById(id);
 const out=$('out');
+/* 우리 매장 재고·전 매장 재고: PC 메뉴와 같은 코드를 불러와 폰 화면에 맞춰 띄움 */
+document.querySelector('.tabs').onclick=async e=>{
+const b=e.target.closest('[data-t]');if(!b)return;
+const f=b.getAttribute('data-t'),lab=b.textContent;
+b.textContent='불러오는 중…';
+try{const r=await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/'+f+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);(0,eval)(await r.text());}
+catch(err){alert(lab+' 불러오기 실패: '+err.message);}
+b.textContent=lab;
+};
 let list=[],onlyHas=true,last=null;
 const show=h=>{out.innerHTML=h;window.scrollTo(0,0);};
 async function run(){
