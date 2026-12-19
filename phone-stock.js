@@ -162,7 +162,7 @@ function openUI(){
 document.open();
 document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" id="yvp" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1"><title>재고조회</title><style>'+CSS+'</style></head><body>'+
 '<div class="top"><input id="q" placeholder="품번 (일부만 쳐도 돼요)" autocapitalize="characters" autocomplete="off" enterkeyhint="search"><button id="go">조회</button><button id="cam" aria-label="바코드 촬영">📷</button><input id="camf" type="file" accept="image/*" capture="environment" style="display:none"></div>'+
-'<div class="tabs"><button data-t="stock-gallery.js">우리 매장 재고</button><button data-t="all-stock.js">전 매장 재고</button></div>'+
+'<div class="tabs"><button data-t="stock-gallery.js">우리 매장 재고</button><button data-t="all-stock.js">전 매장 재고</button><button data-t="customer-card.js">고객 카드 등록</button></div>'+
 '<div id="out"><div class="msg">품번을 입력하세요. 예: RL6665<br><br>세원 화면으로 돌아가려면 새로고침하세요.</div></div></body></html>');
 document.close();fixView();
 const $=id=>document.getElementById(id);
