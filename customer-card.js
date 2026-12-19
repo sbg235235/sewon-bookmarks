@@ -53,7 +53,11 @@
     '<div style="padding:12px;max-width:560px;margin:0 auto">' +
     '<div style="background:#fff;border-radius:10px;padding:12px;font-size:13px;color:#555;line-height:1.6">' +
     '아이폰 카메라로 카드를 비추고 오른쪽 아래 <b>텍스트 인식</b> 아이콘 → <b>전체 복사</b> → 아래 칸에 붙여넣으면 이름·연락처·생년월일이 채워져요. 손글씨가 틀리게 읽히면 아래 칸에서 고쳐 주세요.</div>' +
-    '<textarea data-paste placeholder="여기에 붙여넣기" style="' + inp + ';height:90px;margin-top:10px"></textarea>' +
+    '<button data-cam style="width:100%;margin-top:10px;font-size:18px;padding:14px;border:0;border-radius:10px;background:' + C + ';color:#fff;font-weight:bold">📷 카드 찍기</button>' +
+    '<input data-camf type="file" accept="image/*" capture="environment" style="display:none">' +
+    '<div data-ocrmsg style="color:#555;font-size:13px;margin-top:6px"></div>' +
+    '<img data-shot style="display:none;width:100%;margin-top:8px;border-radius:10px;background:#fff" alt="">' +
+    '<textarea data-paste placeholder="또는 라이브 텍스트로 복사한 글을 여기에 붙여넣기" style="' + inp + ';height:70px;margin-top:10px"></textarea>' +
     '<label style="' + lab + '">이름</label><input data-f="name" style="' + inp + '">' +
     '<label style="' + lab + '">연락처</label><input data-f="hp" inputmode="tel" placeholder="010-0000-0000" style="' + inp + '">' +
     '<label style="' + lab + '">생년월일</label><input data-f="birth" inputmode="numeric" placeholder="880923 또는 19880923" style="' + inp + '">' +
@@ -109,6 +113,53 @@
     if (r.birth) f('birth').value = r.birth;
     row();
   });
+
+  // 카드 찍기: 사진을 화면에 띄우고 글씨 인식(Tesseract, 한글+영어)으로 칸 채우기. 손글씨라 틀릴 수 있어 사진을 보며 고침
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      if (host.Tesseract) return res();
+      var sc = D.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = function () { rej(new Error('글씨 인식 도구를 못 불러왔어요')); };
+      D.head.appendChild(sc);
+    });
+  }
+  function shrink(file) {
+    return new Promise(function (res, rej) {
+      var im = new Image();
+      im.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(im.width, im.height));
+        var cv = D.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+        var g = cv.getContext('2d'); g.filter = 'grayscale(1) contrast(1.4)'; g.drawImage(im, 0, 0, cv.width, cv.height);
+        res(cv.toDataURL('image/jpeg', 0.92));
+      };
+      im.onerror = function () { rej(new Error('사진을 못 열었어요')); };
+      im.src = URL.createObjectURL(file);
+    });
+  }
+  $('[data-cam]').onclick = function () { $('[data-camf]').click(); };
+  $('[data-camf]').onchange = async function () {
+    var file = this.files && this.files[0]; this.value = '';
+    if (!file) return;
+    var om = $('[data-ocrmsg]'), shot = $('[data-shot]');
+    shot.src = URL.createObjectURL(file); shot.style.display = 'block';
+    try {
+      om.textContent = '글씨 읽는 중… (처음 한 번은 30초쯤 걸려요)';
+      var url = await shrink(file);
+      await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+      var r = await host.Tesseract.recognize(url, 'kor+eng', { logger: function (m) {
+        if (m.status === 'recognizing text') om.textContent = '글씨 읽는 중… ' + Math.round(m.progress * 100) + '%';
+      } });
+      var text = r.data.text || '';
+      var p = parse(text);
+      if (p.name) f('name').value = p.name;
+      if (p.hp) f('hp').value = phoneFmt(p.hp);
+      if (p.birth) f('birth').value = p.birth;
+      row();
+      var got = ['name', 'hp', 'birth'].filter(function (k) { return p[k]; }).length;
+      om.innerHTML = got ? '<b style="color:#1a7f37">' + got + '칸 채웠어요</b> · 손글씨라 틀릴 수 있으니 사진과 꼭 비교해 주세요' :
+        '<b style="color:#c62828">손글씨를 못 읽었어요</b> · 사진을 보고 직접 넣어 주세요';
+      om.scrollIntoView({ block: 'nearest' });
+    } catch (e) { om.textContent = '오류: ' + (e.message || e) + ' · 사진을 보고 직접 넣어 주세요'; }
+  };
 
   function birth8() {
     var b = digits(f('birth').value);
