@@ -71,7 +71,7 @@
     '<select data-sort style="font:12px \'Malgun Gothic\';padding:3px;border-radius:6px;border:0">' +
     '<option value="code">품번순</option><option value="pd">가격 높은순</option><option value="pa">가격 낮은순</option>' +
     '<option value="qty">수량 많은순</option><option value="dc">할인율 높은순</option></select>' +
-    '<select data-f style="font:12px \'Malgun Gothic\';padding:3px;border-radius:6px;border:0"><option value="">전체</option><option value="sale">세일 (가격인하·MFS 등)</option><option value="promo">기간행사</option><option value="adj">가격조정</option><option value="norm">정상가</option></select>' +
+    '<select data-f style="font:12px \'Malgun Gothic\';padding:3px;border-radius:6px;border:0"><option value="">전체</option><option value="sale">세일 (가격인하·MFS 등)</option><option value="promo">기간행사</option><option value="norm">정상가</option></select>' +
     '<button data-x style="border:0;background:none;color:#fff;font-size:18px">✕</button></div>' +
     '<div data-chips style="padding:6px 10px;border-bottom:1px solid #e5dced;background:#fff"></div>' +
     '<div data-body style="flex:1;overflow:auto"><div style="padding:30px;color:#888">세원에서 매장 재고 불러오는 중…</div></div>';
@@ -123,7 +123,7 @@
     if (x.promo) return '<div class="pr">기간행사 ' + x.promo.dc + '% → ' + won(x.promo.price) + '원</div>';
     if (!x.off) return '';
     if (x.kind === null) return ' <span style="color:#aaa">' + x.off + '%↓</span>';
-    if (x.kind === '정상') return ' <span style="color:#888" title="판매구분 정상 · 가격만 조정">가격조정</span>';
+    if (x.kind === '정상') return '';
     return ' <span class="dc">' + esc(x.kind) + ' ' + x.off + '%</span>';
   }
   var shown = [];
@@ -134,8 +134,7 @@
       '': function () { return true; },
       sale: function (x) { return x.dc > 0; },
       promo: function (x) { return !!x.promo; },
-      adj: function (x) { return x.off > 0 && x.kind === '정상'; },
-      norm: function (x) { return !x.off && !x.promo; }
+      norm: function (x) { return !x.dc && !x.promo; }
     }[fl];
     shown = items.filter(function (x) {
       return (!ks.length || sel[x.code.slice(0, 2)]) && (!q || x.code.indexOf(q) >= 0 || x.name.toUpperCase().indexOf(q) >= 0) && ok(x);
@@ -175,7 +174,7 @@
       '<img class="big" src="' + IMG + imgId(x.code) + '.webp?w=800">' +
       '<div class="th" data-th></div>' +
       '<div style="margin-top:8px;line-height:1.7">최초판매가 ' + won(x.fp) + '원 · <b>현재판매가 ' + won(x.np) + '원</b>' +
-      (x.off ? ' <span style="color:' + (x.dc ? '#c62828' : '#888') + '">(' + (x.kind || '확인 중') + ' · 최초가 대비 ' + x.off + '%↓)</span>' : '') + (x.promo ? '<br><span class="pr">기간행사 ' + x.promo.dc + '% 적용 중 → ' + won(x.promo.price) + '원</span>' : '') +
+      (x.dc ? ' <span class="dc">(' + esc(x.kind) + ' ' + x.dc + '%)</span>' : '') + (x.promo ? '<br><span class="pr">기간행사 ' + x.promo.dc + '% 적용 중 → ' + won(x.promo.price) + '원</span>' : '') +
       '<br>우리 매장 실재고 <b>' + x.real + '개</b> · 전산 ' + x.sys +
       (x.mi ? ' · 미착 ' + x.mi : '') + (x.size && x.size !== 'F' ? ' · 사이즈 ' + esc(x.size) : '') + '</div>' +
       '<button data-g style="margin-top:8px;padding:5px 12px;border:1px solid ' + C + ';background:#f5effa;border-radius:6px">🔍 구글 이미지</button></div>';
