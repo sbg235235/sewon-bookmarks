@@ -185,9 +185,12 @@
   $('[data-f]').onchange = draw;
 
   // 3) 카드 클릭: 큰 사진 + 다른 각도
-  $('[data-body]').onclick = async function (e) {
+  $('[data-body]').onclick = function (e) {
     var card = e.target.closest('[data-i]'); if (!card) return;
-    var x = shown[+card.getAttribute('data-i')];
+    openDetail(shown[+card.getAttribute('data-i')]);
+  };
+  async function openDetail(x) {
+    P.querySelectorAll('.mod').forEach(function (m) { m.remove(); });
     var M = D.createElement('div'); M.className = 'mod';
     var g = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent('Mulberry ' + x.code.split('/')[0]);
     M.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
@@ -201,9 +204,11 @@
       '<br>우리 매장 실재고 <b>' + x.real + '개</b> · 전산 ' + x.sys +
       (x.mi ? ' · 미착 ' + x.mi : '') + (x.size && x.size !== 'F' ? ' · 사이즈 ' + esc(x.size) : '') + '</div>' +
       '<button data-g style="margin-top:8px;padding:5px 12px;border:1px solid ' + C + ';background:#f5effa;border-radius:6px">🔍 구글 이미지</button>' +
+      '<div data-colors style="margin-top:12px;font-size:13px;color:#888">다른 컬러 찾는 중…</div>' +
       '<div data-other style="margin-top:12px;color:#888">다른 매장 재고 조회 중…</div></div></div></div>';
     P.appendChild(M);
     otherStores(x, M.querySelector('[data-other]'));
+    otherColors(x, M.querySelector('[data-colors]'), openDetail);
     M.onclick = function (ev) {
       if (ev.target === M || ev.target.closest('[data-mx]')) { M.remove(); return; }
       if (ev.target.closest('[data-g]')) { host.open(g, 'ybp_img', 'width=900,height=750'); return; }
@@ -218,26 +223,72 @@
         return '<img data-big="' + s + '.webp?w=800" src="' + s + '.webp?w=100"' + (k ? '' : ' class="on"') + '>';
       }).join('');
     } catch (err) {}
-  };
+  }
 
   // 3-1) 카드 클릭 때 같이 보여 줄 타매장 재고 (세원 타매장 재고현황 P04011FR 조회만)
   var ME = '551';
   var otherCache = {};
+  async function storeRows(code) {
+    if (otherCache[code]) return otherCache[code];
+    var b = new URLSearchParams({ h_act_yn: 'Y', h_colornm: '', txt_sizest: '', txt_styleno: code, txt_color: '', txt_size: '', Rdo_Gu: 'A',
+      txt_stylename: '', txt_fprice: '', txt_nprice: '', txt_sdate: today });
+    var r = await fetch('/mulberry/04_Stock/P04011FR.asp', { method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: b.toString() });
+    var d = new DOMParser().parseFromString(new TextDecoder('euc-kr').decode(await r.arrayBuffer()), 'text/html');
+    var color = '';
+    var rows = Array.prototype.filter.call(d.querySelectorAll('tr'), function (t) { return !t.querySelector('tr') && t.cells.length >= 10; })
+      .map(function (t) { return Array.prototype.map.call(t.cells, function (c) { return c.textContent.replace(/\s+/g, ' ').trim(); }); })
+      .filter(function (c) { return /^\d+$/.test(c[0]); })
+      .map(function (c) { if (c[1]) color = c[1]; return { color: color, size: c[2], code: c[3], store: c[4], tel: c[5], sys: num(c[7]), mi: num(c[8]), real: num(c[9]) }; });
+    otherCache[code] = rows;
+    return rows;
+  }
+  // 같은 품번의 다른 컬러 + 재고 (누르면 그 컬러로 바뀜)
+  async function otherColors(x, box, open) {
+    try {
+      var base = x.code.split('/')[0];
+      var t = new TextDecoder('euc-kr').decode(await (await fetch('/mulberry/00_Common/Popup/Pop_Style_Reg.asp?txt_styleno=' + encodeURIComponent(base) + '&sdate=', { credentials: 'include' })).arrayBuffer());
+      var seen = {}, sib = [], m, re = /SetValue\(([^)]*)\)/g;
+      while ((m = re.exec(t))) {
+        var a = [], q, r2 = /'([^']*)'/g;
+        while ((q = r2.exec(m[1]))) a.push(q[1].trim());
+        if (a.length < 7) continue;
+        var code = a[1].toUpperCase();
+        if (code.split('/')[0] !== base || code === x.code || seen[code]) continue;
+        seen[code] = 1; sib.push({ code: code, closed: a[0], fp: num(a[5]), np: num(a[6]) });
+      }
+      if (!box.isConnected) return;
+      if (!sib.length) { box.innerHTML = '<span style="color:#888">다른 컬러는 없어요</span>'; return; }
+      box.innerHTML = '<span style="color:#888">다른 컬러 ' + sib.length + '개 재고 확인 중…</span>';
+      await Promise.all(sib.map(async function (o) {
+        try { var rows = await storeRows(o.code); } catch (e) { rows = []; }
+        var col = ((rows.filter(function (r) { return r.color; })[0] || {}).color || '').split(':');
+        o.cname = (col[1] || col[0] || '').trim();
+        o.mine = rows.filter(function (r) { return r.code === ME; }).reduce(function (s, r) { return s + r.real; }, 0);
+        o.total = rows.reduce(function (s, r) { return s + r.real; }, 0);
+      }));
+      if (!box.isConnected) return;
+      sib.sort(function (a, b) { return b.total - a.total; });
+      box.innerHTML = '<b style="color:' + C + '">다른 컬러 ' + sib.length + '개</b> <span style="color:#888;font-size:12px">누르면 그 컬러로 바뀌어요</span>' +
+        '<div style="display:flex;gap:8px;overflow-x:auto;padding:6px 0">' + sib.map(function (o, i) {
+          return '<div data-col="' + i + '" style="flex:0 0 110px;background:#faf8fc;border:1px solid #e0d6ea;border-radius:8px;padding:5px;cursor:pointer;font-size:11px;line-height:1.4">' +
+            '<img src="' + IMG + imgId(o.code) + '.webp?w=200" style="width:100%;aspect-ratio:4/5;object-fit:contain;background:#f3f1f5;border-radius:4px" onerror="this.style.visibility=\'hidden\'">' +
+            '<div style="font:bold 11px Consolas,monospace;color:' + C + ';word-break:break-all">' + esc(o.code) + '</div>' +
+            (o.cname ? '<div style="color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(o.cname) + '</div>' : '') +
+            '<div>' + won(o.np) + '원' + (o.closed === 'Y' ? ' <span style="color:#c62828">마감</span>' : '') + '</div>' +
+            '<div>우리 <b style="color:#1a7f37">' + o.mine + '</b> · 전체 <b>' + o.total + '</b></div></div>';
+        }).join('') + '</div>';
+      box.onclick = function (e) {
+        var c = e.target.closest('[data-col]'); if (!c) return;
+        var o = sib[+c.getAttribute('data-col')];
+        var mine = items.filter(function (it) { return it.code === o.code; })[0];
+        open(mine || { code: o.code, name: x.name, color: '', size: 'F', fp: o.fp, np: o.np, sys: o.mine, mi: 0, real: o.mine, off: o.fp && o.np < o.fp ? Math.round((1 - o.np / o.fp) * 100) : 0, kind: null, dc: 0, promo: null });
+      };
+    } catch (e) { if (box.isConnected) box.innerHTML = ''; }
+  }
   async function otherStores(x, box) {
     try {
-      var rows = otherCache[x.code];
-      if (!rows) {
-        var b = new URLSearchParams({ h_act_yn: 'Y', h_colornm: '', txt_sizest: '', txt_styleno: x.code, txt_color: '', txt_size: '', Rdo_Gu: 'A',
-          txt_stylename: '', txt_fprice: '', txt_nprice: '', txt_sdate: today });
-        var r = await fetch('/mulberry/04_Stock/P04011FR.asp', { method: 'POST', credentials: 'include',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: b.toString() });
-        var d = new DOMParser().parseFromString(new TextDecoder('euc-kr').decode(await r.arrayBuffer()), 'text/html');
-        rows = Array.prototype.filter.call(d.querySelectorAll('tr'), function (t) { return !t.querySelector('tr') && t.cells.length >= 10; })
-          .map(function (t) { return Array.prototype.map.call(t.cells, function (c) { return c.textContent.replace(/\s+/g, ' ').trim(); }); })
-          .filter(function (c) { return /^\d+$/.test(c[0]); })
-          .map(function (c) { return { size: c[2], code: c[3], store: c[4], tel: c[5], sys: num(c[7]), mi: num(c[8]), real: num(c[9]) }; });
-        otherCache[x.code] = rows;
-      }
+      var rows = await storeRows(x.code);
       if (!box.isConnected) return;
       var rs = rows.filter(function (s) { return s.real !== 0 || s.mi || s.code === ME; })
         .sort(function (a, b) { return (b.code === ME) - (a.code === ME) || b.real - a.real; });

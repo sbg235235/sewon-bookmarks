@@ -217,11 +217,35 @@ show('<div class="card">'+imgTag(t.code,true)+'<div class="nm">'+esc(t.code)+'</
 '<a class="btn" href="https://m.brand.naver.com/mulberry/search?q='+encodeURIComponent(t.name&&t.name!==t.code?t.name:t.code.split('/')[0])+'" target="_blank">🟢 네이버 스토어</a>'+
 '<a class="btn" href="https://www.mulberry.com/kr/search?q='+encodeURIComponent(t.code.split('/')[0])+'" target="_blank">🛍 공식몰</a>'+
 (list.length>1?'<button class="btn" id="back">← 목록</button>':'')+
-'</div>'+
+'</div>'+'<div id="colors"></div>'+
 '<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 2px 8px"><b>매장별 실재고</b><button class="btn" id="tg" style="margin:0">'+(onlyHas?'전체 매장 보기':'재고 있는 곳만')+'</button></div>'+
 (vis.length?vis.map(r=>'<div class="row '+(r.code===ME?'me':r.real>0?'has':'zero')+'"><div class="s">'+esc(r.store)+' <small>'+esc(r.code)+'</small></div><div class="z">'+esc(r.size)+'</div><div class="r">'+r.real+'</div></div>').join(''):(rows.length?'<div class="msg">재고 있는 매장이 없어요.</div>':'<div class="msg">세원에서 매장 재고를 받아오지 못했어요.'+(badSession?'<br>세원 로그인이 풀렸거나 덜 된 상태예요. <a href="'+BASE+'/" style="color:#5b2c83">세원에서 직접 로그인</a>한 뒤 다시 눌러 주세요.':'')+'<br><small style="color:#aaa">v6.2 · '+esc(lastDiag)+'</small></div>')));
 const tg=$('tg');if(tg)tg.onclick=()=>{onlyHas=!onlyHas;render();};
+loadColors(t);
 const bk=$('back');if(bk)bk.onclick=()=>{$('q').value=$('q').value;run();};
+}
+/* 같은 품번의 다른 컬러와 재고 */
+const colorCache={};
+async function loadColors(t){
+const box=$('colors');if(!box)return;
+const base=t.code.split('/')[0];
+box.innerHTML='<div class="msg" style="padding:4px 4px 10px">다른 컬러 찾는 중…</div>';
+try{
+let v=colorCache[base];
+if(!v){
+const sib=(await searchStyle(base)).filter(x=>x.code.split('/')[0].toUpperCase()===base.toUpperCase());
+v=await Promise.all(sib.map(async x=>{let rows=[];try{rows=await stockOnce(x);}catch(e){}
+const col=((rows.find(r=>r.color)||{}).color||'').split(':');
+return {t:x,cname:(col[1]||col[0]||'').trim(),mine:rows.filter(r=>r.code===ME).reduce((s,r)=>s+r.real,0),total:rows.reduce((s,r)=>s+r.real,0)};}));
+colorCache[base]=v;
+}
+if(!last||last.t.code.split('/')[0]!==base||!$('colors'))return;
+const others=v.filter(o=>o.t.code!==t.code);
+if(!others.length){box.innerHTML='<div class="msg" style="padding:4px 4px 10px">다른 컬러는 없어요.</div>';return;}
+others.sort((a,b)=>b.total-a.total);
+box.innerHTML='<div style="margin:4px 2px 8px"><b>다른 컬러 '+others.length+'개</b></div>'+others.map((o,i)=>'<button class="card pick" data-ci="'+i+'" style="padding:10px 12px">'+imgTag(o.t.code,false)+'<b>'+esc(o.t.code)+'</b><span>'+(o.cname?esc(o.cname)+' · ':'')+won(o.t.nprice)+'원'+(o.t.closed==='Y'?' · <span class="red">판매마감</span>':'')+'<br>우리매장 <b style="display:inline;color:#1a7f37">'+o.mine+'</b> · 전체 <b style="display:inline;color:#222">'+o.total+'</b></span></button>').join('');
+box.onclick=e=>{const b=e.target.closest('[data-ci]');if(b)detail(others[+b.getAttribute('data-ci')].t);};
+}catch(e){box.innerHTML='';}
 }
 $('go').onclick=run;
 /* 바코드 촬영 → 품번 조회 (ZXing) */
