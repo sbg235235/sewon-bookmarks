@@ -105,15 +105,18 @@
       fr.src = url;
       var done = function () { setTimeout(function () { res(fr); }, 1500); };
       fr.onload = done; setTimeout(done, 12000);
-      P.appendChild(fr);
+      fr.setAttribute('data-sewon-prime', '1');
+      D.body.appendChild(fr); // 창을 지우면 세원이 로그아웃 처리할 수 있어서 패널을 닫아도 남겨 둠
     });
   }
   try {
     items = await loadStock();
     if (!items.length) {
       $('[data-body]').innerHTML = '<div style="padding:30px;color:#888">세원 재고 화면 준비 중… 다시 조회할게요</div>';
-      await openHidden('/mulberry/ZZ_FRAME/Frame.asp');
-      await openHidden('/mulberry/04_Stock/ZZ_Main_Frame.asp?menu=02');
+      if (!D.querySelector('iframe[data-sewon-prime]')) {
+        await openHidden('/mulberry/ZZ_FRAME/Frame.asp');
+        await openHidden('/mulberry/04_Stock/ZZ_Main_Frame.asp?menu=02');
+      }
       items = await loadStock();
     }
   } catch (e) {

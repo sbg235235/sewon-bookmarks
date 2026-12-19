@@ -75,6 +75,8 @@ return [];
 async function stock(t){
 return await stockOnce(t);
 }
+/* 세원 화면을 우리 화면으로 바꿀 때 세원의 '창 닫힘 → 로그아웃' 처리가 돌지 않게 막음 */
+function quiet(w){try{w.onunload=null;w.onbeforeunload=null;w.onpagehide=null;const b=w.document&&w.document.body;if(b){b.onunload=null;b.onbeforeunload=null;b.removeAttribute&&b.removeAttribute('onunload');b.removeAttribute&&b.removeAttribute('onbeforeunload');}}catch(e){}try{for(let i=0;i<w.frames.length;i++)quiet(w.frames[i]);}catch(e){}}
 const KEY='ybp_login';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function loggedIn(){
@@ -120,7 +122,7 @@ go();setTimeout(go,50);setTimeout(go,300);
 setTimeout(()=>{const m=document.getElementById('yvp');if(m)m.setAttribute('content','width=device-width,initial-scale=1');},800);
 }
 function loginForm(msg){
-document.open();
+quiet(window);document.open();
 document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" id="yvp" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1"><title>재고조회 로그인</title><style>body{margin:0;padding:20px;font:16px -apple-system,sans-serif;background:#f6f2f9;color:#222}h2{color:#5b2c83}input{display:block;width:100%;box-sizing:border-box;font-size:18px;padding:12px;margin:8px 0;border:1px solid #ccc;border-radius:8px}button{width:100%;font-size:17px;padding:12px;border:0;border-radius:8px;background:#5b2c83;color:#fff;margin-top:8px}.m{color:#c62828;margin:8px 0}.n{color:#777;font-size:13px;margin-top:14px;line-height:1.5}</style></head><body>'+
 '<h2>세원 로그인</h2>'+(msg?'<div class="m">'+esc(msg)+'</div>':'')+
 '<input id="li" placeholder="아이디" autocapitalize="off" autocomplete="username"><input id="lp" type="password" placeholder="비밀번호" autocomplete="current-password"><button id="lb">로그인하고 재고조회</button>'+
@@ -159,7 +161,7 @@ const CSS='#scan{position:fixed;inset:0;background:#000;z-index:99}#scan video{p
 /* 우리 매장·전 매장 재고(PC용 화면)를 폰 화면에 맞게 */
 '#sewon_stock_gallery,#sewon_all_stock{inset:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;font-size:14px!important;z-index:50!important;padding-top:env(safe-area-inset-top)}#sewon_stock_gallery>div:first-of-type,#sewon_all_stock>div:first-of-type{padding:10px!important;gap:8px!important}#sewon_stock_gallery>div:first-of-type>b,#sewon_all_stock>div:first-of-type>b{order:0;font-size:18px!important}#sewon_stock_gallery [data-x],#sewon_all_stock [data-x]{order:1;margin-left:auto;font-size:26px!important;padding:0 6px!important}#sewon_stock_gallery [data-sum],#sewon_all_stock [data-sum]{order:2;flex-basis:100%;font-size:13px}#sewon_stock_gallery>div:first-of-type>span[style*="flex:1"],#sewon_all_stock>div:first-of-type>span[style*="flex:1"]{display:none}#sewon_stock_gallery [data-q],#sewon_all_stock [data-q]{order:3;flex-basis:100%;width:auto!important;font-size:17px!important;padding:10px!important;border-radius:8px!important}#sewon_stock_gallery select,#sewon_all_stock select{order:4;flex:1;min-width:0;font-size:15px!important;padding:8px 4px!important;border-radius:8px!important}#sewon_stock_gallery [data-chips],#sewon_all_stock [data-chips]{white-space:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:8px!important}#sewon_stock_gallery .chip,#sewon_all_stock .chip{font-size:14px!important;padding:5px 12px!important;border-radius:14px!important}#sewon_stock_gallery .grid,#sewon_all_stock .grid{grid-template-columns:1fr 1fr!important;gap:8px!important;padding:8px!important}#sewon_stock_gallery .card .c,#sewon_all_stock .card .c{font-size:13px!important}#sewon_stock_gallery .mod>div,#sewon_all_stock .mod>div{width:100%!important;max-width:none!important;max-height:100%!important;height:100%;border-radius:0!important;padding:12px!important;padding-top:calc(12px + env(safe-area-inset-top))!important;box-sizing:border-box}#sewon_stock_gallery .mod [data-mx],#sewon_all_stock .mod [data-mx]{font-size:26px!important}#sewon_stock_gallery .mod [style*="min-width"],#sewon_all_stock .mod [style*="min-width"]{min-width:0!important;flex-basis:100%!important}#sewon_stock_gallery .mod .big,#sewon_all_stock .mod .big{max-height:46vh!important}#sewon_stock_gallery .mod table,#sewon_all_stock .mod table{width:100%;font-size:14px;margin-top:8px}';
 function openUI(){
-document.open();
+quiet(window);document.open();
 document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" id="yvp" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1"><title>재고조회</title><style>'+CSS+'</style></head><body>'+
 '<div class="top"><input id="q" placeholder="품번 (일부만 쳐도 돼요)" autocapitalize="characters" autocomplete="off" enterkeyhint="search"><button id="go">조회</button><button id="cam" aria-label="바코드 촬영">📷</button><input id="camf" type="file" accept="image/*" capture="environment" style="display:none"></div>'+
 '<div class="tabs"><button data-t="stock-gallery.js">우리 매장 재고</button><button data-t="all-stock.js">전 매장 재고</button><button data-t="customer-card.js">고객 카드 등록</button></div>'+
