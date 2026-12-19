@@ -10,6 +10,14 @@
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/menu.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
 ```
 
+## 폰 재고조회 (아이폰 사파리 책갈피)
+
+세원이 아닌 페이지에서 누르면 세원으로 이동한다. 로그인 후 한 번 더 누르면 재고조회 화면이 열린다.
+
+```
+javascript:(()=>{if(!/ubipos\.com$/i.test(location.hostname)){location.href='http://www.ubipos.com/mulberry/';alert('세원으로 이동했어요. 페이지가 열리면 재고조회를 한 번 더 눌러 주세요.');return}fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/phone-stock.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
+```
+
 ## 기능별 따로 쓰기
 
 ### 세원 도우미 v3.3 (고객 조회·등록, R/T 반출 자동등록)

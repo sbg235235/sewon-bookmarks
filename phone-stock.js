@@ -1,0 +1,342 @@
+(async()=>{
+if(!/ubipos\.com$/i.test(location.hostname)){location.href='http://www.ubipos.com/mulberry/';alert('세원으로 이동했어요. 페이지가 열리면 재고조회를 한 번 더 눌러 주세요.');return;}
+const BASE=location.origin+'/mulberry',ME='551';
+const dec=async r=>new TextDecoder('euc-kr').decode(await r.arrayBuffer());
+const won=v=>(Number(String(v).replace(/[^\d]/g,''))||0).toLocaleString('ko-KR');
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const mimg=(code,big)=>{const k='G_'+String(code).trim().toUpperCase().replace('/','_');return {a:'https://images.mulberry.com/i/mulberrygroup/'+k+'?$largeThumb$',b:'https://images.mulberry.com/s/mulberrygroup/'+k+'_IS?w='+(big?700:160)};};
+const imgTag=(code,big)=>{const u=mimg(code,big);return '<img class="'+(big?'pimg':'pthumb')+'" src="'+u.a+'" data-b="'+u.b+'" onerror="if(this.dataset.b){this.src=this.dataset.b;this.dataset.b=\'\'}else{this.style.display=\'none\'}" alt="">';};
+const img=q=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q);
+/* 품번 검색 (일부 입력 가능) */
+async function searchStyle(q){
+const txt=await dec(await fetch(BASE+'/00_Common/Popup/Pop_Style_Reg.asp?'+new URLSearchParams({txt_styleno:q,sdate:''}),{credentials:'include'}));
+return [...txt.matchAll(/SetValue\(([^)]*)\)/g)]
+.map(m=>[...m[1].matchAll(/'([^']*)'/g)].map(x=>x[1].trim()))
+.filter(a=>a.length>=7)
+.map(a=>({closed:a[0],code:a[1],name:a[2]||a[1],sizest:a[4],fprice:a[5],nprice:a[6]}))
+.filter((t,i,arr)=>arr.findIndex(x=>x.code===t.code)===i);
+}
+/* 매장별 재고 */
+let primed=false,lastDiag='',badSession=false;
+async function stockOnce(t){
+const body=new URLSearchParams({h_act_yn:'Y',h_colornm:'',txt_sizest:t.sizest||'',txt_styleno:t.code,txt_color:'',txt_size:'',Rdo_Gu:'A',txt_stylename:'',txt_fprice:'',txt_nprice:'',txt_sdate:today()});
+const html=await dec(await fetch(BASE+'/04_Stock/P04011FR.asp',{method:'POST',credentials:'include',referrer:BASE+'/04_Stock/ZZ_Main_Frame.asp?menu=01',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()}));
+const doc=new DOMParser().parseFromString(html,'text/html');
+if(/ORA-|OraOLEDB/i.test(html))badSession=true;
+lastDiag='응답 '+html.length+'자 · '+(doc.body?doc.body.textContent.replace(/\s+/g,' ').trim().slice(0,120):'');
+let color='';
+return [...doc.querySelectorAll('tr')]
+.map(tr=>[...tr.cells].map(c=>c.textContent.trim()))
+.filter(c=>c.length>=10&&/^\d+$/.test(c[0]))
+.map(c=>{if(c[1])color=c[1];return {color,size:c[2],code:c[3],store:c[4],sys:+String(c[7]).replace(/[^\d-]/g,'')||0,real:+String(c[9]).replace(/[^\d-]/g,'')||0};});
+}
+/* 세원 세션 정보(매장·DB 설정)는 전체 화면(Frame.asp)이 열릴 때 채워져서,
+보이지 않는 창에 세원 전체 화면과 재고 메뉴를 실제로 열어 둔 뒤 조회 */
+let SF=null;
+function findW(w,re){try{if(re.test(w.location.pathname))return w;for(let i=0;i<w.frames.length;i++){const r=findW(w.frames[i],re);if(r)return r;}}catch(e){}return null;}
+async function prime(){
+if(SF&&SF.isConnected){primed=true;return;}
+const f=document.createElement('iframe');
+f.setAttribute('sandbox','allow-forms allow-scripts allow-same-origin allow-modals');
+f.style.cssText='position:fixed;left:-10000px;top:0;width:1000px;height:700px;border:0';
+f.src=BASE+'/ZZ_FRAME/Frame.asp';
+(document.body||document.documentElement).appendChild(f);SF=f;
+let main=null;
+for(let i=0;i<40;i++){await sleep(250);main=f.contentWindow&&findW(f.contentWindow,/ZZ_Main_Frame\.asp/i);if(main&&main.document.readyState==='complete')break;}
+try{
+const L=findW(f.contentWindow,/Left_Menu_Frame\.asp/i);if(L)L.location.href=BASE+'/ZZ_FRAME/Left_Menu_Frame.asp?pick=04&menu=01';
+if(main)main.location.href=BASE+'/04_Stock/ZZ_Main_Frame.asp?menu=01';
+}catch(e){}
+for(let i=0;i<40;i++){await sleep(250);const m=findW(f.contentWindow,/04_Stock\/ZZ_Main_Frame/i);if(m&&m.document.readyState==='complete'&&m.document.forms.fm)break;}
+primed=true;
+}
+/* 마지막 방법: 보이지 않는 창의 세원 재고 화면에 직접 입력하고 조회 */
+async function stockViaPage(t){
+await prime();
+const m=SF&&findW(SF.contentWindow,/04_Stock\/ZZ_Main_Frame/i);
+if(!m||!m.document.forms.fm||typeof m.sbSelect!=='function')return [];
+const d=m.document.forms.fm;
+const setv=(n,v)=>{if(d[n])d[n].value=v;};
+setv('txt_styleno',t.code);setv('txt_stylename',t.name);setv('txt_fprice',won(t.fprice));setv('txt_nprice',won(t.nprice));setv('txt_sizest',t.sizest||'');setv('txt_color','');setv('txt_size','');
+const r0=findW(m,/P04011FR/i);const old=r0&&r0.document;
+m.sbSelect();
+for(let i=0;i<60;i++){
+await sleep(250);const r=findW(m,/P04011FR/i);
+if(r&&r.document!==old&&r.document.readyState==='complete'){
+let color='';
+lastDiag='화면 조회 · '+r.document.body.textContent.replace(/\s+/g,' ').trim().slice(0,120);
+return [...r.document.querySelectorAll('tr')].map(tr=>[...tr.cells].map(c=>c.textContent.trim())).filter(c=>c.length>=10&&/^\d+$/.test(c[0]))
+.map(c=>{if(c[1])color=c[1];return {color,size:c[2],code:c[3],store:c[4],sys:+String(c[7]).replace(/[^\d-]/g,'')||0,real:+String(c[9]).replace(/[^\d-]/g,'')||0};});
+}
+}
+return [];
+}
+async function stock(t){
+return await stockOnce(t);
+}
+const KEY='ybp_login';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function loggedIn(){
+try{const t=await dec(await fetch(BASE+'/ZZ_FRAME/Left_Menu_Frame.asp',{credentials:'include'}));return /Log\s*Out/i.test(t);}catch(e){return false;}
+}
+function findPw(w){
+try{const p=w.document.querySelector('input[type=password]');if(p)return {w,p};for(let i=0;i<w.frames.length;i++){const r=findPw(w.frames[i]);if(r)return r;}}catch(e){}
+return null;
+}
+async function doLogin(id,pw){
+const f=document.createElement('iframe');
+f.style.cssText='position:fixed;left:-10000px;top:0;width:1000px;height:700px;border:0';
+f.setAttribute('sandbox','allow-forms allow-scripts allow-same-origin allow-modals');
+f.src=BASE+'/';
+(document.body||document.documentElement).appendChild(f);
+let hit=null;
+for(let i=0;i<40&&!hit;i++){await sleep(250);hit=f.contentWindow&&findPw(f.contentWindow);}
+if(!hit){f.remove();throw new Error('로그인 화면을 찾지 못했어요.');}
+const d=hit.w.document,p=hit.p,form=p.form;
+const ins=[...(form||d).querySelectorAll('input')].filter(x=>!x.type||/^(text|email|tel)$/i.test(x.type));
+const before=ins.filter(x=>x.compareDocumentPosition(p)&Node.DOCUMENT_POSITION_FOLLOWING);
+const idBox=before[before.length-1]||ins[0];
+if(idBox){idBox.value=id;idBox.dispatchEvent(new Event('input',{bubbles:true}));}
+p.value=pw;p.dispatchEvent(new Event('input',{bubbles:true}));
+/* 세원 자체 로그인 함수를 거쳐야 매장·DB 정보가 세션에 들어가므로, 화면의 로그인 버튼(자바스크립트)을 우선 사용 */
+const w=hit.w;
+const jsBtn=[...d.querySelectorAll('a,img,input,button,span,div,td')].find(e=>/javascript:|\(/.test((e.getAttribute('onclick')||'')+(e.getAttribute('href')||''))&&/log|chk|check|submit|sb/i.test((e.getAttribute('onclick')||'')+(e.getAttribute('href')||'')));
+const fnName=(()=>{const src=[...d.scripts].map(x=>x.text).join('\n');const m=src.match(/function\s+(\w*(?:[Ll]ogin|[Ll]ogIn|[Cc]heck|[Cc]hk)\w*)\s*\(/);return m&&typeof w[m[1]]==='function'?m[1]:null;})();
+if(jsBtn){jsBtn.click();}
+else if(fnName){try{w[fnName]();}catch(e){}}
+else{
+['keydown','keypress','keyup'].forEach(t=>p.dispatchEvent(new w.KeyboardEvent(t,{key:'Enter',keyCode:13,which:13,bubbles:true})));
+await sleep(600);
+if(f.contentWindow&&findPw(f.contentWindow)){const b=(form||d).querySelector('input[type=image],input[type=submit],button');if(b)b.click();else if(form)form.submit();}
+}
+for(let i=0;i<40;i++){await sleep(400);if(await loggedIn()){f.remove();return true;}}
+f.remove();return false;
+}
+/* 세원 화면에서 확대돼 있던 배율·스크롤을 원래대로 */
+function fixView(){
+const go=()=>{try{window.scrollTo(0,0);}catch(e){}};
+go();setTimeout(go,50);setTimeout(go,300);
+setTimeout(()=>{const m=document.getElementById('yvp');if(m)m.setAttribute('content','width=device-width,initial-scale=1');},800);
+}
+function loginForm(msg){
+document.open();
+document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" id="yvp" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1"><title>재고조회 로그인</title><style>body{margin:0;padding:20px;font:16px -apple-system,sans-serif;background:#f6f2f9;color:#222}h2{color:#5b2c83}input{display:block;width:100%;box-sizing:border-box;font-size:18px;padding:12px;margin:8px 0;border:1px solid #ccc;border-radius:8px}button{width:100%;font-size:17px;padding:12px;border:0;border-radius:8px;background:#5b2c83;color:#fff;margin-top:8px}.m{color:#c62828;margin:8px 0}.n{color:#777;font-size:13px;margin-top:14px;line-height:1.5}</style></head><body>'+
+'<h2>세원 로그인</h2>'+(msg?'<div class="m">'+esc(msg)+'</div>':'')+
+'<input id="li" placeholder="아이디" autocapitalize="off" autocomplete="username"><input id="lp" type="password" placeholder="비밀번호" autocomplete="current-password"><button id="lb">로그인하고 재고조회</button>'+
+'<div class="n">한 번 로그인하면 이 폰의 사파리에 저장돼서, 다음부터는 재고조회만 누르면 자동으로 로그인돼요.</div></body></html>');
+document.close();fixView();
+document.getElementById('lb').onclick=async()=>{
+const id=document.getElementById('li').value.trim(),pw=document.getElementById('lp').value;
+if(!id||!pw)return;
+document.getElementById('lb').textContent='로그인 중…';
+let ok=false;try{ok=await doLogin(id,pw);}catch(e){}
+if(ok){try{localStorage.setItem(KEY,JSON.stringify({id,pw}));}catch(e){}openUI();}
+else loginForm('로그인에 실패했어요. 아이디·비밀번호를 확인해 주세요.');
+};
+}
+async function start(){
+try{localStorage.removeItem(KEY);}catch(e){}
+if(await loggedIn())return openUI();
+alert('세원에 먼저 로그인해 주세요. 로그인해서 메인 화면이 뜨면 재고조회를 다시 누르면 돼요.');
+location.href=BASE+'/';
+}
+const CSS='#scan{position:fixed;inset:0;background:#000;z-index:99}#scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#scan .frame{position:absolute;left:10%;right:10%;top:50%;aspect-ratio:1;transform:translateY(-50%);border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.4)}#scan .frame.ok{border-color:#4caf50}#scan .shint{position:absolute;top:10%;left:0;right:0;text-align:center;color:#fff;font-size:15px;padding:0 16px}#scan .sbar{position:absolute;bottom:28px;left:0;right:0;display:flex;gap:12px;justify-content:center}#scan .sbar button{font-size:17px;padding:12px 20px;border:0;border-radius:10px;background:#fff;color:#5b2c83;font-weight:bold}*{box-sizing:border-box}body{margin:0;font:16px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#222;background:#f6f2f9}'+
+'.top{position:sticky;top:0;background:#5b2c83;padding:10px;display:flex;gap:8px;z-index:9}'+
+'.top input{flex:1;font-size:18px;padding:10px;border:0;border-radius:8px;text-transform:uppercase;min-width:0}'+
+'.top button{font-size:16px;padding:0 12px;border:0;border-radius:8px;background:#fff;color:#5b2c83;font-weight:bold}'+
+'.pimg{display:block;width:100%;max-height:340px;object-fit:contain;background:#fff;border-radius:8px;margin-bottom:10px}.pthumb{width:56px;height:56px;object-fit:contain;float:right;margin-left:8px;background:#fff;border-radius:6px}'+
+'#out{padding:10px}.msg{color:#777;padding:14px 4px}'+
+'.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}'+
+'.pick{display:block;width:100%;text-align:left;border:0;font-size:15px}.pick b{display:block;font-size:16px;color:#5b2c83}.pick span{color:#666;font-size:14px}'+
+'.nm{font-size:18px;font-weight:bold;color:#5b2c83;word-break:break-all}.sub{color:#555;font-size:14px;margin-top:4px;line-height:1.6}'+
+'.big{display:flex;gap:8px;margin-top:10px}.big div{flex:1;background:#f3eef7;border-radius:8px;padding:8px;text-align:center;font-size:13px;color:#555}.big b{display:block;font-size:24px;color:#222}.big .me b{color:#1a7f37}'+
+'.btn{display:inline-block;margin:8px 6px 0 0;padding:8px 12px;border-radius:8px;background:#f3eef7;color:#5b2c83;text-decoration:none;font-size:14px;border:0}'+
+'.row{display:flex;align-items:center;background:#fff;border-radius:8px;padding:10px 12px;margin-bottom:6px}.row .s{flex:1;min-width:0}.row .s small{color:#888;font-size:12px}'+
+'.row .z{color:#666;font-size:14px;margin:0 10px}.row .r{font-size:20px;font-weight:bold;min-width:32px;text-align:right}'+
+'.row.me{background:#dff3e4}.row.has .r{color:#5b2c83}.row.zero{opacity:.55}.red{color:#c62828}';
+function openUI(){
+document.open();
+document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" id="yvp" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1"><title>재고조회</title><style>'+CSS+'</style></head><body>'+
+'<div class="top"><input id="q" placeholder="품번 (일부만 쳐도 돼요)" autocapitalize="characters" autocomplete="off" enterkeyhint="search"><button id="go">조회</button><button id="cam" aria-label="바코드 촬영">📷</button><input id="camf" type="file" accept="image/*" capture="environment" style="display:none"></div>'+
+'<div id="out"><div class="msg">품번을 입력하세요. 예: RL6665<br><br>세원 화면으로 돌아가려면 새로고침하세요.</div></div></body></html>');
+document.close();fixView();
+const $=id=>document.getElementById(id);
+const out=$('out');
+let list=[],onlyHas=true,last=null;
+const show=h=>{out.innerHTML=h;window.scrollTo(0,0);};
+async function run(){
+const q=$('q').value.trim().toUpperCase();if(!q)return;
+$('q').blur();show('<div class="msg">검색 중…</div>');
+try{
+list=await searchStyle(q);
+if(!list.length)return show('<div class="msg">해당 품번이 없어요.</div>');
+const exact=list.find(t=>t.code.toUpperCase()===q);
+if(exact||list.length===1)return detail(exact||list[0]);
+show('<div class="msg">'+list.length+'개 찾았어요. 품번을 누르세요.</div>'+list.map((t,i)=>'<button class="card pick" data-i="'+i+'">'+imgTag(t.code,false)+'<b>'+esc(t.code)+'</b><span>'+(t.name!==t.code?esc(t.name)+' · ':'')+won(t.nprice)+'원'+(t.closed==='Y'?' · <span class="red">판매마감</span>':'')+'</span></button>').join(''));
+}catch(e){show('<div class="msg">오류: '+esc(e.message)+'<br>세원 로그인 상태를 확인해 주세요.</div>');}
+}
+async function detail(t){
+show('<div class="msg">재고 조회 중…</div>');
+try{
+const rows=await stock(t);
+last={t,rows};render();
+}catch(e){show('<div class="msg">오류: '+esc(e.message)+'<br>세원 로그인 상태를 확인해 주세요.</div>');}
+}
+function render(){
+const {t,rows}=last;
+const color=(rows.find(r=>r.color)||{}).color||'';
+const cname=(color.split(':')[1]||'').trim();
+const q=('Mulberry '+t.code.split('/')[0]+' '+cname).trim();
+const mine=rows.filter(r=>r.code===ME).reduce((s,r)=>s+r.real,0);
+const total=rows.reduce((s,r)=>s+r.real,0);
+const fp=+String(t.fprice).replace(/[^\d]/g,'')||0,np=+String(t.nprice).replace(/[^\d]/g,'')||0;const sale=np&&fp&&np<fp?'할인':np&&fp&&np>fp?'가격인상':'';
+const sorted=rows.slice().sort((a,b)=>(b.code===ME)-(a.code===ME)||b.real-a.real||b.sys-a.sys);
+const vis=onlyHas?sorted.filter(r=>r.real>0||r.code===ME):sorted;
+show('<div class="card">'+imgTag(t.code,true)+'<div class="nm">'+esc(t.code)+'</div>'+
+(t.name!==t.code?'<div style="font-size:15px;margin-top:2px">'+esc(t.name)+'</div>':'')+
+'<div class="sub">색상 '+esc(color||'-')+'<br>최초가 '+won(t.fprice)+'원 · <b>현재가 '+won(t.nprice)+'원</b>'+(sale?' <span class="red">('+sale+')</span>':'')+(t.closed==='Y'?' · <span class="red">판매마감</span>':'')+'</div>'+
+'<div class="big"><div class="me">우리매장<b>'+mine+'</b></div><div>전체 매장<b>'+total+'</b></div></div>'+
+'<a class="btn" href="'+img(q)+'" target="_blank">🔍 이미지</a>'+
+'<a class="btn" href="https://m.brand.naver.com/mulberry/search?q='+encodeURIComponent(t.name&&t.name!==t.code?t.name:t.code.split('/')[0])+'" target="_blank">🟢 네이버 스토어</a>'+
+'<a class="btn" href="https://www.google.com/search?q='+encodeURIComponent(q+' site:mulberry.com')+'" target="_blank">🛍 공식몰</a>'+
+(list.length>1?'<button class="btn" id="back">← 목록</button>':'')+
+'</div>'+
+'<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 2px 8px"><b>매장별 실재고</b><button class="btn" id="tg" style="margin:0">'+(onlyHas?'전체 매장 보기':'재고 있는 곳만')+'</button></div>'+
+(vis.length?vis.map(r=>'<div class="row '+(r.code===ME?'me':r.real>0?'has':'zero')+'"><div class="s">'+esc(r.store)+' <small>'+esc(r.code)+'</small></div><div class="z">'+esc(r.size)+'</div><div class="r">'+r.real+'</div></div>').join(''):(rows.length?'<div class="msg">재고 있는 매장이 없어요.</div>':'<div class="msg">세원에서 매장 재고를 받아오지 못했어요.'+(badSession?'<br>세원 로그인이 풀렸거나 덜 된 상태예요. <a href="'+BASE+'/" style="color:#5b2c83">세원에서 직접 로그인</a>한 뒤 다시 눌러 주세요.':'')+'<br><small style="color:#aaa">v6.2 · '+esc(lastDiag)+'</small></div>')));
+const tg=$('tg');if(tg)tg.onclick=()=>{onlyHas=!onlyHas;render();};
+const bk=$('back');if(bk)bk.onclick=()=>{$('q').value=$('q').value;run();};
+}
+$('go').onclick=run;
+/* 바코드 촬영 → 품번 조회 (ZXing) */
+let zx=null;
+const loadZX=()=>zx||(zx=new Promise((ok,no)=>{if(window.ZXing)return ok(window.ZXing);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';sc.onload=()=>ok(window.ZXing);sc.onerror=()=>{zx=null;no(new Error('바코드 인식 도구를 불러오지 못했어요.'));};document.head.appendChild(sc);}));
+loadZX().catch(()=>{});
+const toCode=t=>{t=String(t).trim().toUpperCase().replace(/\s/g,'');if(t.indexOf('-')>0)return t.split('-')[0];const m=t.match(/^(.+?)([A-Z]\d{3})\2[A-Z0-9]{1,3}$/);return m?m[1]+m[2]:t;};
+/* 변환 목록: r=회전(도), v=세로 찌그러짐 보정(막대가 세로), h=가로 찌그러짐 보정(막대가 가로) */
+const TFX=[['v',0.4],['v',-0.4],['r',22.5],['h',0.4],['h',-0.4],['r',157.5],['v',0.6],['v',-0.6],['r',45],['h',0.6],['h',-0.6],['r',135],['v',0.2],['v',-0.2],['r',67.5],['r',112.5],['v',0.8],['v',-0.8]];
+/* 실시간 순서: 똑바로를 한 번 걸러 한 번, 세로(90도)는 6번에 한 번, 나머지 보정은 사이사이 */
+const TF=[];for(let i=0;i<TFX.length;i+=2){TF.push(['r',0],TFX[i],['r',0],TFX[i+1],['r',0],['r',90]);}
+function drawT(c,src,sx,sy,sw,sh,W,H,t){
+c.setTransform(1,0,0,1,0,0);c.fillStyle='#fff';c.fillRect(0,0,W,H);
+const k=t[1];
+if(t[0]==='r'){c.translate(W/2,H/2);c.rotate(k*Math.PI/180);c.drawImage(src,sx,sy,sw,sh,-W/2,-H/2,W,H);}
+else if(t[0]==='v'){c.setTransform(1,-k,0,1,0,k*W/2);c.drawImage(src,sx,sy,sw,sh,0,0,W,H);}
+else{c.translate(W/2,H/2);c.rotate(Math.PI/2);c.translate(-W/2,-H/2);c.transform(1,0,-k,1,k*H/2,0);c.drawImage(src,sx,sy,sw,sh,0,0,W,H);}
+c.setTransform(1,0,0,1,0,0);}
+function decodeCanvas(Z,cv){
+const ctx=cv.getContext('2d');const d=ctx.getImageData(0,0,cv.width,cv.height).data;
+const lum=new Uint8ClampedArray(cv.width*cv.height);
+for(let i=0,j=0;i<lum.length;i++,j+=4)lum[i]=(d[j]*299+d[j+1]*587+d[j+2]*114)/1000;
+const hints=new Map();hints.set(Z.DecodeHintType.TRY_HARDER,true);
+for(const B of [Z.HybridBinarizer,Z.GlobalHistogramBinarizer]){
+try{const r=new Z.MultiFormatReader();r.setHints(hints);return r.decode(new Z.BinaryBitmap(new B(new Z.RGBLuminanceSource(lum,cv.width,cv.height)))).getText();}catch(e){}
+}
+return null;
+}
+async function scanFile(file){
+show('<div class="msg">바코드 읽는 중…</div>');
+try{
+const Z=await loadZX();
+const url=URL.createObjectURL(file);
+const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('사진을 열지 못했어요.'));i.src=url;});
+let text=null;
+for(const W of [2000,2600,1600]){
+for(const rot of [0,90,45,135,22.5,67.5,112.5,157.5]){
+const sc=Math.min(1,W/Math.max(im.naturalWidth,im.naturalHeight));
+const w=Math.round(im.naturalWidth*sc),h=Math.round(im.naturalHeight*sc);
+const cv=document.createElement('canvas');const c=cv.getContext('2d');
+const ra=rot*Math.PI/180,co=Math.abs(Math.cos(ra)),si=Math.abs(Math.sin(ra));
+cv.width=Math.round(w*co+h*si);cv.height=Math.round(w*si+h*co);
+c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);
+c.translate(cv.width/2,cv.height/2);c.rotate(ra);
+c.drawImage(im,-w/2,-h/2,w,h);
+text=decodeCanvas(Z,cv);if(text)break;
+}
+if(text)break;
+}
+if(!text){const sc=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight));
+const w=Math.round(im.naturalWidth*sc),h=Math.round(im.naturalHeight*sc);
+const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');
+const rc=document.createElement('canvas');rc.width=h;rc.height=w;const rx=rc.getContext('2d');rx.translate(h,0);rx.rotate(Math.PI/2);rx.drawImage(im,0,0,w,h);
+const cv2=document.createElement('canvas');cv2.width=h;cv2.height=w;const c2=cv2.getContext('2d');
+for(const t of TF){if(t[0]==='r')continue;
+if(t[0]==='v'){drawT(c,im,0,0,im.naturalWidth,im.naturalHeight,w,h,t);text=decodeCanvas(Z,cv);}
+else{drawT(c2,rc,0,0,h,w,h,w,['v',t[1]]);text=decodeCanvas(Z,cv2);}
+if(text)break;}}
+if(text){URL.revokeObjectURL(url);$('q').value=toCode(text);return run();}
+/* 바코드가 없으면 택 글자에서 품번 찾기 (OCR) */
+show('<div class="msg">바코드가 없어서 글자로 품번을 찾는 중…<br><small>처음 한 번은 인식 도구를 받느라 10~20초 걸려요.</small></div>');
+const sc=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight));
+const cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*sc);cv.height=Math.round(im.naturalHeight*sc);
+cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+URL.revokeObjectURL(url);
+const code=await ocrCode(cv);
+if(!code)return show('<div class="msg">품번을 못 찾았어요.<br>바코드나 품번 글자가 화면에 크게, 흔들리지 않게 다시 찍어 주세요.</div>');
+$('q').value=code;run();
+}catch(e){show('<div class="msg">'+esc(e.message)+'</div>');}
+}
+let tw=null;
+const loadTS=()=>new Promise((ok,no)=>{if(window.Tesseract)return ok(window.Tesseract);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=()=>ok(window.Tesseract);sc.onerror=()=>no(new Error('글자 인식 도구를 불러오지 못했어요.'));document.head.appendChild(sc);});
+async function ocrCode(cv){
+const T=await loadTS();
+if(!tw){tw=await T.createWorker('eng');await tw.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-:'});}
+const {data}=await tw.recognize(cv);
+const txt=String(data.text||'').toUpperCase();
+const pats=[/[A-Z]{2}\d{4}\/[0-9A-Z]{3}[A-Z]\d{3}/,/[A-Z]{2}\d{4}\/[0-9A-Z]{3}/,/MA\d{2}[A-Z]{4}\d{3}/,/[A-Z]{2}\d{4}/];
+for(const re of pats){const m=txt.match(re);if(m)return m[0];}
+return null;
+}
+/* 실시간 바코드 스캔: 카메라에 비치면 바로 조회 */
+let scanStream=null,scanOn=false,dz=1;
+async function liveScan(){
+if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return $('camf').click();
+const ov=document.createElement('div');ov.id='scan';
+ov.innerHTML='<video id="sv" playsinline muted autoplay></video><div class="frame" id="sfr"></div><div class="shint" id="sh">카메라 준비 중…</div><div class="sbar"><button id="sz">1x</button><button id="sphoto">사진으로</button><button id="sx">닫기</button></div>';
+document.body.appendChild(ov);
+const stop=()=>{scanOn=false;if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}ov.remove();};
+$('sx').onclick=stop;
+$('sphoto').onclick=()=>{stop();$('camf').click();};
+let Z;
+try{
+Z=await loadZX();
+scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+}catch(e){$('sh').textContent='카메라를 켜지 못했어요. 카메라 권한을 허용하거나 [사진으로]를 눌러 주세요.';return;}
+const v=$('sv');v.srcObject=scanStream;try{await v.play();}catch(e){}
+/* 확대: 폰이 카메라 줌을 지원하면 실제 줌, 아니면 화면 확대 */
+const tr=scanStream.getVideoTracks()[0];let cap={};try{cap=tr.getCapabilities?tr.getCapabilities():{};}catch(e){}
+const hw=!!(cap.zoom&&cap.zoom.max>1);const ZS=[1,1.5,2,3];
+let zi=0;try{zi=Math.max(0,ZS.indexOf(+localStorage.getItem('ybp_zoom')));}catch(e){}
+const setZ=async()=>{const z=ZS[zi];$('sz').textContent=z+'x';try{localStorage.setItem('ybp_zoom',z);}catch(e){}
+if(hw){try{await tr.applyConstraints({advanced:[{zoom:Math.max(cap.zoom.min||1,Math.min(z,cap.zoom.max))}]});dz=1;v.style.transform='';return;}catch(e){}}
+dz=z;v.style.transform=z>1?'scale('+z+')':'';};
+$('sz').onclick=()=>{zi=(zi+1)%ZS.length;setZ();};
+setZ();
+$('sh').textContent='바코드를 네모 칸 안에 넣어 주세요 (방향 상관없어요)';
+scanOn=true;
+const cv=document.createElement('canvas');const c=cv.getContext('2d',{willReadFrequently:true});
+let ai=0;
+const tick=async()=>{
+if(!scanOn)return;
+const vw=v.videoWidth,vh=v.videoHeight;
+if(vw&&vh){
+const S0=Math.round(Math.min(vw,vh)*0.85/dz),S=900;
+if(cv.width!==S){cv.width=S;cv.height=S;}
+drawT(c,v,(vw-S0)/2,(vh-S0)/2,S0,S0,S,S,TF[ai++%TF.length]);
+const text=decodeCanvas(Z,cv);
+if(text){$('sfr').classList.add('ok');stop();$('q').value=toCode(text);return run();}
+}
+setTimeout(tick,30);
+};
+tick();
+}
+$('cam').onclick=liveScan;
+$('camf').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)scanFile(f);};
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run();}});
+out.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)detail(list[+b.dataset.i]);});
+$('q').focus();
+const fg=document.getElementById('forget');if(fg)fg.onclick=e=>{e.preventDefault();try{localStorage.removeItem(KEY);}catch(x){}fg.textContent='지웠어요';};
+}
+start();
+})();
+void 0
