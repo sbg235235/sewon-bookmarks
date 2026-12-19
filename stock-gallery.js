@@ -56,6 +56,8 @@
     '#' + ID + ' .card .c{font:12px Consolas,monospace;font-weight:bold;color:' + C + ';word-break:break-all}' +
     '#' + ID + ' .q{position:absolute;top:6px;right:6px;background:' + C + ';color:#fff;border-radius:10px;padding:1px 8px;font-weight:bold}' +
     '#' + ID + ' .dc{color:#c62828;font-weight:bold}' +
+    '#' + ID + ' .pr{color:#e65100;font-weight:bold}' +
+    '#' + ID + ' .nm{color:#555;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#' + ID + ' .mod{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}' +
     '#' + ID + ' .mod>div{background:#fff;border-radius:10px;padding:14px;max-width:760px;width:92%;max-height:92%;overflow:auto}' +
     '#' + ID + ' .mod .big{width:100%;max-height:520px;object-fit:contain;background:#f3f1f5;border-radius:8px}' +
@@ -65,11 +67,11 @@
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
     '<b style="font-size:15px">우리 매장 재고</b><span data-sum style="opacity:.9"></span>' +
     '<span style="flex:1"></span>' +
-    '<input data-q placeholder="품번 검색" style="font:13px Consolas,monospace;padding:4px 8px;border:0;border-radius:6px;width:150px;text-transform:uppercase">' +
+    '<input data-q placeholder="품번·제품명 검색" style="font:13px Consolas,monospace;padding:4px 8px;border:0;border-radius:6px;width:150px;text-transform:uppercase">' +
     '<select data-sort style="font:12px \'Malgun Gothic\';padding:3px;border-radius:6px;border:0">' +
     '<option value="code">품번순</option><option value="pd">가격 높은순</option><option value="pa">가격 낮은순</option>' +
     '<option value="qty">수량 많은순</option><option value="dc">할인율 높은순</option></select>' +
-    '<label style="cursor:pointer"><input type="checkbox" data-dc> 세일만</label>' +
+    '<select data-f style="font:12px \'Malgun Gothic\';padding:3px;border-radius:6px;border:0"><option value="">전체</option><option value="sale">세일 (가격인하·MFS 등)</option><option value="promo">기간행사</option><option value="adj">가격조정</option><option value="norm">정상가</option></select>' +
     '<button data-x style="border:0;background:none;color:#fff;font-size:18px">✕</button></div>' +
     '<div data-chips style="padding:6px 10px;border-bottom:1px solid #e5dced;background:#fff"></div>' +
     '<div data-body style="flex:1;overflow:auto"><div style="padding:30px;color:#888">세원에서 매장 재고 불러오는 중…</div></div>';
@@ -90,7 +92,7 @@
       var c = Array.prototype.map.call(tr.children, function (td) { return td.textContent.replace(/\s+/g, ' ').trim(); });
       var fp = num(c[3]), np = num(c[4]);
       return { code: c[0].toUpperCase(), color: c[1], size: c[2], fp: fp, np: np, sys: num(c[5]), mi: num(c[6]), real: num(c[7]),
-        off: fp && np && np < fp ? Math.round((1 - np / fp) * 100) : 0, kind: null, dc: 0 };
+        off: fp && np && np < fp ? Math.round((1 - np / fp) * 100) : 0, kind: null, dc: 0, promo: null, name: '' };
     }).filter(function (x) { return /^[A-Z]{2}\d{4}/.test(x.code); });
   } catch (e) {
     $('[data-body]').innerHTML = '<div style="padding:30px;color:#c62828">매장 재고를 불러오지 못했어요. 세원에 로그인돼 있는지 확인해 주세요.</div>';
@@ -118,6 +120,7 @@
   };
 
   function tag(x) {
+    if (x.promo) return '<div class="pr">기간행사 ' + x.promo.dc + '% → ' + won(x.promo.price) + '원</div>';
     if (!x.off) return '';
     if (x.kind === null) return ' <span style="color:#aaa">' + x.off + '%↓</span>';
     if (x.kind === '정상') return ' <span style="color:#888" title="판매구분 정상 · 가격만 조정">가격조정</span>';
@@ -126,14 +129,21 @@
   var shown = [];
   function draw() {
     var q = $('[data-q]').value.trim().toUpperCase().replace(/\s+/g, '');
-    var onlyDc = $('[data-dc]').checked, srt = $('[data-sort]').value, ks = Object.keys(sel);
+    var fl = $('[data-f]').value, srt = $('[data-sort]').value, ks = Object.keys(sel);
+    var ok = {
+      '': function () { return true; },
+      sale: function (x) { return x.dc > 0; },
+      promo: function (x) { return !!x.promo; },
+      adj: function (x) { return x.off > 0 && x.kind === '정상'; },
+      norm: function (x) { return !x.off && !x.promo; }
+    }[fl];
     shown = items.filter(function (x) {
-      return (!ks.length || sel[x.code.slice(0, 2)]) && (!q || x.code.indexOf(q) >= 0) && (!onlyDc || x.dc > 0);
+      return (!ks.length || sel[x.code.slice(0, 2)]) && (!q || x.code.indexOf(q) >= 0 || x.name.toUpperCase().indexOf(q) >= 0) && ok(x);
     });
     var cmp = {
       code: function (a, b) { return a.code < b.code ? -1 : a.code > b.code ? 1 : 0; },
       pd: function (a, b) { return b.np - a.np; }, pa: function (a, b) { return a.np - b.np; },
-      qty: function (a, b) { return b.real - a.real; }, dc: function (a, b) { return b.dc - a.dc || b.np - a.np; }
+      qty: function (a, b) { return b.real - a.real; }, dc: function (a, b) { return Math.max(b.dc, b.promo ? b.promo.dc : 0) - Math.max(a.dc, a.promo ? a.promo.dc : 0) || b.np - a.np; }
     }[srt];
     shown.sort(cmp);
     var cnt = shown.reduce(function (s, x) { return s + x.real; }, 0);
@@ -143,6 +153,7 @@
       return '<div class="card" data-i="' + i + '"><span class="q">' + x.real + '</span>' +
         '<img loading="lazy" src="' + IMG + imgId(x.code) + '.webp?w=300" alt="">' +
         '<div class="b"><div class="c">' + esc(x.code) + '</div>' +
+        (x.name ? '<div class="nm" title="' + esc(x.name) + '">' + esc(x.name) + '</div>' : '') +
         '<div>' + won(x.np) + '원' + tag(x) + '</div>' +
         (x.size && x.size !== 'F' ? '<div style="color:#888">사이즈 ' + esc(x.size) + '</div>' : '') +
         (x.mi ? '<div style="color:#b26a00">미착 ' + x.mi + '</div>' : '') + '</div></div>';
@@ -150,7 +161,7 @@
   }
   $('[data-q]').oninput = draw;
   $('[data-sort]').onchange = draw;
-  $('[data-dc]').onchange = draw;
+  $('[data-f]').onchange = draw;
 
   // 3) 카드 클릭: 큰 사진 + 다른 각도
   $('[data-body]').onclick = async function (e) {
@@ -159,12 +170,13 @@
     var M = D.createElement('div'); M.className = 'mod';
     var g = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent('Mulberry ' + x.code.split('/')[0]);
     M.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-      '<b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b>' +
+      '<b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b>' + (x.name ? ' <span style="color:#555">' + esc(x.name) + '</span>' : '') +
       '<button data-mx style="border:0;background:none;font-size:18px">✕</button></div>' +
       '<img class="big" src="' + IMG + imgId(x.code) + '.webp?w=800">' +
       '<div class="th" data-th></div>' +
       '<div style="margin-top:8px;line-height:1.7">최초판매가 ' + won(x.fp) + '원 · <b>현재판매가 ' + won(x.np) + '원</b>' +
-      (x.off ? ' <span style="color:' + (x.dc ? '#c62828' : '#888') + '">(' + (x.kind || '확인 중') + ' · 최초가 대비 ' + x.off + '%↓)</span>' : '') + '<br>우리 매장 실재고 <b>' + x.real + '개</b> · 전산 ' + x.sys +
+      (x.off ? ' <span style="color:' + (x.dc ? '#c62828' : '#888') + '">(' + (x.kind || '확인 중') + ' · 최초가 대비 ' + x.off + '%↓)</span>' : '') + (x.promo ? '<br><span class="pr">기간행사 ' + x.promo.dc + '% 적용 중 → ' + won(x.promo.price) + '원</span>' : '') +
+      '<br>우리 매장 실재고 <b>' + x.real + '개</b> · 전산 ' + x.sys +
       (x.mi ? ' · 미착 ' + x.mi : '') + (x.size && x.size !== 'F' ? ' · 사이즈 ' + esc(x.size) : '') + '</div>' +
       '<button data-g style="margin-top:8px;padding:5px 12px;border:1px solid ' + C + ';background:#f5effa;border-radius:6px">🔍 구글 이미지</button></div>';
     P.appendChild(M);
@@ -193,22 +205,48 @@
       var r = await fetch('/mulberry/00_Common/lib/CommInfoPrcs.asp?mode=price&styleno=' + encodeURI(x.code) + '&color=' + encodeURI(x.color) +
         '&size=' + encodeURI(x.size) + '&sdate=' + sd + '&type=0', { credentials: 'include' });
       var t = new TextDecoder('euc-kr').decode(await r.arrayBuffer());
-      var m = t.match(/g_slekind\s*=\s*"([^"]*)"/);
-      return m ? m[1] : null;
+      var g = function (n) { var m = t.match(new RegExp(n + '\\s*=\\s*"([^"]*)"')); return m ? m[1] : null; };
+      return g('g_slekind') == null ? null : { k: g('g_slekind'), dc: +g('g_dc') || 0, p: +g('g_sdanga') || 0 };
     } catch (e) { return null; }
   }
   draw();
-  var todo = items.filter(function (x) { return x.off > 0; }), k = 0, done = 0;
   var sum = $('[data-sum]');
-  await Promise.all([0, 1, 2, 3, 4, 5].map(async function () {
-    while (k < todo.length) {
-      var x = todo[k++];
+  // 5) 제품명: 세원 판매 내역(품번별 판매현황)에 있는 상품명을 모아서 붙임. 같은 품번 다른 색상 이름도 사용
+  async function names() {
+    var nm = {}, nb = {};
+    try { var c0 = JSON.parse(localStorage.getItem('sewon_names') || '{}'); nm = c0.nm || {}; nb = c0.nb || {}; } catch (e) {}
+    await Promise.all(['0', '1', '2', '3', '4', '5', '6'].map(async function (st) {
+      try {
+        var q = new URLSearchParams({ h_act_yn: 'Y', h_excel: 'N', txt_sdate: '2019-01-01', txt_edate: today, Txt_StyleNo: '', sel_zone: '', sel_sletype: st });
+        var h = new TextDecoder('euc-kr').decode(await (await fetch('/mulberry/01_Sale/P01031FR.asp?' + q, { credentials: 'include' })).arrayBuffer());
+        var d = new DOMParser().parseFromString(h, 'text/html');
+        Array.prototype.forEach.call(d.querySelectorAll('tr'), function (tr) {
+          if (tr.querySelector('table')) return;
+          var c = Array.prototype.map.call(tr.cells, function (td) { return td.textContent.replace(/\s+/g, ' ').trim(); });
+          if (c.length < 19 || !/^\d{4}-/.test(c[0]) || !c[5] || c[5] === c[3]) return;
+          var k = c[3].toUpperCase(); nm[k] = c[5]; nb[k.split('/')[0]] = c[5];
+        });
+      } catch (e) {}
+    }));
+    try { localStorage.setItem('sewon_names', JSON.stringify({ nm: nm, nb: nb })); } catch (e) {}
+    items.forEach(function (x) { x.name = nm[x.code] || nb[x.code.split('/')[0]] || ''; });
+  }
+  var nameJob = names();
+  // 6) 판매구분·기간행사 확인 (전 품목)
+  var k = 0, done = 0;
+  await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(async function () {
+    while (k < items.length) {
+      var x = items[k++];
       var c = await kindOf(x);
-      x.kind = c == null ? null : (KIND[c] || ('구분' + c));
-      x.dc = x.kind && x.kind !== '정상' ? x.off : 0;
+      if (c) {
+        x.kind = KIND[c.k] || ('구분' + c.k);
+        x.dc = x.off && c.k !== '0' && c.k !== '1' ? x.off : 0;
+        if (c.k === '1' && c.dc > 0) x.promo = { dc: c.dc, price: c.p };
+      }
       done++;
-      if (P.isConnected && done % 20 === 0) sum.textContent = '판매구분 확인 중… ' + done + '/' + todo.length;
+      if (P.isConnected && done % 30 === 0) sum.textContent = '판매구분·행사 확인 중… ' + done + '/' + items.length;
     }
   }));
+  await nameJob;
   if (P.isConnected) draw();
 })();
