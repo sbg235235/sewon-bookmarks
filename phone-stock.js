@@ -233,17 +233,18 @@ box.innerHTML='<div class="msg" style="padding:4px 4px 10px">다른 컬러 찾�
 try{
 let v=colorCache[base];
 if(!v){
-const sib=(await searchStyle(base)).filter(x=>x.code.split('/')[0].toUpperCase()===base.toUpperCase());
+if(!window.sewonSiblings)(0,eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t='+Date.now(),{cache:'no-store'})).text());
+const sib=(await window.sewonSiblings(t.code)).map(o=>({code:o.code,name:o.name||o.code,closed:o.closed,fprice:o.fp,nprice:o.np,rel:o.rel}));
 v=await Promise.all(sib.map(async x=>{let rows=[];try{rows=await stockOnce(x);}catch(e){}
 const col=((rows.find(r=>r.color)||{}).color||'').split(':');
-return {t:x,cname:(col[1]||col[0]||'').trim(),mine:rows.filter(r=>r.code===ME).reduce((s,r)=>s+r.real,0),total:rows.reduce((s,r)=>s+r.real,0)};}));
+return {t:x,rel:x.rel,cname:(col[1]||col[0]||'').trim(),mine:rows.filter(r=>r.code===ME).reduce((s,r)=>s+r.real,0),total:rows.reduce((s,r)=>s+r.real,0)};}));
 colorCache[base]=v;
 }
 if(!last||last.t.code.split('/')[0]!==base||!$('colors'))return;
 const others=v.filter(o=>o.t.code!==t.code);
-if(!others.length){box.innerHTML='<div class="msg" style="padding:4px 4px 10px">다른 컬러는 없어요.</div>';return;}
-others.sort((a,b)=>b.total-a.total);
-box.innerHTML='<div style="margin:4px 2px 8px"><b>다른 컬러 '+others.length+'개</b></div>'+others.map((o,i)=>'<button class="card pick" data-ci="'+i+'" style="padding:10px 12px">'+imgTag(o.t.code,false)+'<b>'+esc(o.t.code)+'</b><span>'+(o.cname?esc(o.cname)+' · ':'')+won(o.t.nprice)+'원'+(o.t.closed==='Y'?' · <span class="red">판매마감</span>':'')+'<br>우리매장 <b style="display:inline;color:#1a7f37">'+o.mine+'</b> · 전체 <b style="display:inline;color:#222">'+o.total+'</b></span></button>').join('');
+if(!others.length){box.innerHTML='<div class="msg" style="padding:4px 4px 10px">다른 컬러·같은 모델은 없어요.</div>';return;}
+others.sort((a,b)=>(a.rel!=='same')-(b.rel!=='same')||b.total-a.total);
+box.innerHTML='<div style="margin:4px 2px 8px"><b>다른 컬러·같은 모델 '+others.length+'개</b></div>'+others.map((o,i)=>'<button class="card pick" data-ci="'+i+'" style="padding:10px 12px">'+imgTag(o.t.code,false)+'<b>'+esc(o.t.code)+'</b><span>'+(o.rel!=='same'?'<span style="color:#b26a00">다른 가죽'+(o.t.name&&o.t.name!==o.t.code?' · '+esc(o.t.name):'')+'</span><br>':'')+(o.cname?esc(o.cname)+' · ':'')+won(o.t.nprice)+'원'+(o.t.closed==='Y'?' · <span class="red">판매마감</span>':'')+'<br>우리매장 <b style="display:inline;color:#1a7f37">'+o.mine+'</b> · 전체 <b style="display:inline;color:#222">'+o.total+'</b></span></button>').join('');
 box.onclick=e=>{const b=e.target.closest('[data-ci]');if(b)detail(others[+b.getAttribute('data-ci')].t);};
 }catch(e){box.innerHTML='';}
 }

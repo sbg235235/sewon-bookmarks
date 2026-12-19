@@ -246,19 +246,10 @@
   // 같은 품번의 다른 컬러 + 재고 (누르면 그 컬러로 바뀜)
   async function otherColors(x, box, open) {
     try {
-      var base = x.code.split('/')[0];
-      var t = new TextDecoder('euc-kr').decode(await (await fetch('/mulberry/00_Common/Popup/Pop_Style_Reg.asp?txt_styleno=' + encodeURIComponent(base) + '&sdate=', { credentials: 'include' })).arrayBuffer());
-      var seen = {}, sib = [], m, re = /SetValue\(([^)]*)\)/g;
-      while ((m = re.exec(t))) {
-        var a = [], q, r2 = /'([^']*)'/g;
-        while ((q = r2.exec(m[1]))) a.push(q[1].trim());
-        if (a.length < 7) continue;
-        var code = a[1].toUpperCase();
-        if (code.split('/')[0] !== base || code === x.code || seen[code]) continue;
-        seen[code] = 1; sib.push({ code: code, closed: a[0], fp: num(a[5]), np: num(a[6]) });
-      }
+      if (!window.sewonSiblings) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t=' + Date.now(), { cache: 'no-store' })).text());
+      var sib = await window.sewonSiblings(x.code);
       if (!box.isConnected) return;
-      if (!sib.length) { box.innerHTML = '<span style="color:#888">다른 컬러는 없어요</span>'; return; }
+      if (!sib.length) { box.innerHTML = '<span style="color:#888">다른 컬러·같은 모델은 없어요</span>'; return; }
       box.innerHTML = '<span style="color:#888">다른 컬러 ' + sib.length + '개 재고 확인 중…</span>';
       await Promise.all(sib.map(async function (o) {
         try { var rows = await storeRows(o.code); } catch (e) { rows = []; }
@@ -268,13 +259,14 @@
         o.total = rows.reduce(function (s, r) { return s + r.real; }, 0);
       }));
       if (!box.isConnected) return;
-      sib.sort(function (a, b) { return b.total - a.total; });
-      box.innerHTML = '<b style="color:' + C + '">다른 컬러 ' + sib.length + '개</b> <span style="color:#888;font-size:12px">누르면 그 컬러로 바뀌어요</span>' +
+      sib.sort(function (a, b) { return (a.rel !== 'same') - (b.rel !== 'same') || b.total - a.total; });
+      box.innerHTML = '<b style="color:' + C + '">다른 컬러·같은 모델 ' + sib.length + '개</b> <span style="color:#888;font-size:12px">누르면 그 컬러로 바뀌어요</span>' +
         '<div style="display:flex;gap:8px;overflow-x:auto;padding:6px 0">' + sib.map(function (o, i) {
           return '<div data-col="' + i + '" style="flex:0 0 110px;background:#faf8fc;border:1px solid #e0d6ea;border-radius:8px;padding:5px;cursor:pointer;font-size:11px;line-height:1.4">' +
             '<img src="' + IMG + imgId(o.code) + '.webp?w=200" style="width:100%;aspect-ratio:4/5;object-fit:contain;background:#f3f1f5;border-radius:4px" onerror="this.style.visibility=\'hidden\'">' +
             '<div style="font:bold 11px Consolas,monospace;color:' + C + ';word-break:break-all">' + esc(o.code) + '</div>' +
             (o.cname ? '<div style="color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(o.cname) + '</div>' : '') +
+            (o.rel !== 'same' ? '<div style="color:#b26a00;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + esc(o.name) + '">다른 가죽' + (o.name ? ' · ' + esc(o.name) : '') + '</div>' : '') +
             '<div>' + won(o.np) + '원' + (o.closed === 'Y' ? ' <span style="color:#c62828">마감</span>' : '') + '</div>' +
             '<div>우리 <b style="color:#1a7f37">' + o.mine + '</b> · 전체 <b>' + o.total + '</b></div></div>';
         }).join('') + '</div>';
@@ -282,7 +274,7 @@
         var c = e.target.closest('[data-col]'); if (!c) return;
         var o = sib[+c.getAttribute('data-col')];
         var mine = items.filter(function (it) { return it.code === o.code; })[0];
-        open(mine || { code: o.code, name: x.name, color: '', size: 'F', fp: o.fp, np: o.np, sys: o.mine, mi: 0, real: o.mine, off: o.fp && o.np < o.fp ? Math.round((1 - o.np / o.fp) * 100) : 0, kind: null, dc: 0, promo: null });
+        open(mine || { code: o.code, name: o.name || '', color: '', size: 'F', fp: o.fp, np: o.np, sys: o.mine, mi: 0, real: o.mine, off: o.fp && o.np < o.fp ? Math.round((1 - o.np / o.fp) * 100) : 0, kind: null, dc: 0, promo: null });
       };
     } catch (e) { if (box.isConnected) box.innerHTML = ''; }
   }
