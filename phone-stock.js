@@ -202,7 +202,7 @@ show('<div class="card">'+imgTag(t.code,true)+'<div class="nm">'+esc(t.code)+'</
 '<div class="big"><div class="me">우리매장<b>'+mine+'</b></div><div>전체 매장<b>'+total+'</b></div></div>'+
 '<a class="btn" href="'+img(q)+'" target="_blank">🔍 이미지</a>'+
 '<a class="btn" href="https://m.brand.naver.com/mulberry/search?q='+encodeURIComponent(t.name&&t.name!==t.code?t.name:t.code.split('/')[0])+'" target="_blank">🟢 네이버 스토어</a>'+
-'<a class="btn" href="https://www.google.com/search?btnI=1&q='+encodeURIComponent(q+' site:mulberry.com/kr')+'" target="_blank">🛍 공식몰</a>'+
+'<a class="btn" href="https://www.google.com/search?q='+encodeURIComponent(q+' site:mulberry.com')+'" target="_blank">🛍 공식몰</a>'+
 (list.length>1?'<button class="btn" id="back">← 목록</button>':'')+
 '</div>'+
 '<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 2px 8px"><b>매장별 실재고</b><button class="btn" id="tg" style="margin:0">'+(onlyHas?'전체 매장 보기':'재고 있는 곳만')+'</button></div>'+
