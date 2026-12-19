@@ -1,4 +1,4 @@
-// 세원 북마크 메뉴: 즐겨찾기 하나로 8개 기능을 버튼으로 실행
+// 세원 북마크 메뉴: 즐겨찾기 하나로 기능을 버튼으로 실행
 (function () {
   var REPO = 'https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/';
   var ITEMS = [
@@ -8,7 +8,6 @@
     ['고객 바로 조회', 'customer.js', '이름·번호 일부로'],
     ['신규/기존 구분', 'new-existing.js', '기간별 판매고객'],
     ['품번 이력', 'style-history.js', '입출고 · 가격 · R/T'],
-    ['직원별 판매', 'staff-sales.js', '영수증 · 개수 · 매출'],
     ['전년 동요일 비교', 'yoy.js', '판매구분별 매출']
   ];
   var ID = 'sewon_menu';
