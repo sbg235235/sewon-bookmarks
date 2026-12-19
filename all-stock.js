@@ -180,13 +180,47 @@
     return '';
   }
   var shown = [];
+  // 한글 검색: 한글 모델명·소재·색상을 영어 제품명 단어로 바꿔서 찾음 (모르는 단어는 알려 주면 추가)
+  var KO = {
+    '베이스워터': 'BAYSWATER', '알렉사': 'ALEXA', '오버사이즈': 'OVERSIZED', '오버사이즈드': 'OVERSIZED', '릴리': 'LILY', '록산느': 'ROXANNE', '록산': 'ROXANNE',
+    '달리': 'DARLEY', '아이리스': 'IRIS', '앰벌리': 'AMBERLEY', '엠벌리': 'AMBERLEY', '핌리코': 'PIMLICO', '이즐링턴': 'ISLINGTON', '트리': 'TREE',
+    '토트': 'TOTE', '헤리티지': 'HERITAGE', '브리프케이스': 'BRIEFCASE', '보스턴': 'BOSTON', '클로벨리': 'CLOVELLY', '칠턴': 'CHILTERN', '칠튼': 'CHILTERN',
+    '백팩': 'BACKPACK', '리포터': 'REPORTER', '어반': 'URBAN', '벨티드': 'BELTED', '미니': 'MINI', '스몰': 'SMALL', '미디엄': 'MEDIUM', '라지': 'LARGE',
+    '버킷': 'BUCKET', '크로셰': 'CROCHET', '크로쉐': 'CROCHET', '지퍼': 'ZIP', '지갑': 'WALLET', '카드': 'CARD', '스카프': 'SCARF', '숄더': 'SHOULDER',
+    '크로스바디': 'CROSSBODY', '메신저': 'MESSENGER', '클러치': 'CLUTCH', '파우치': 'POUCH', '키링': 'KEY', '벨트': 'BELT', '바렐': 'BARREL', '배럴': 'BARREL',
+    '앤서니': 'ANTONY', '안토니': 'ANTONY', '딜라일라': 'DELILAH', '세라': 'SERA', '레거시': 'LEGACY', '헤비': 'HEAVY', '그레인': 'GRAIN', '스카치그레인': 'SCOTCHGRAIN',
+    '하이샤인': 'HIGHSHINE', '글로시': 'GLOSSY', '고트': 'GOAT', '크링클': 'CRINKLED', '페이턴트': 'PATENT', '스웨이드': 'SUEDE', '나일론': 'NYLON', '체크': 'CHECK',
+    '블랙': 'BLACK', '오크': 'OAK', '초크': 'CHALK', '차콜': 'CHARCOAL', '체스트넛': 'CHESTNUT', '탄': 'TAN', '옥스블러드': 'OXBLOOD', '그린': 'GREEN', '핑크': 'PINK',
+    '앰버': 'AMBER', '네이비': 'NAVY', '그레이': 'GREY', '화이트': 'WHITE', '크림': 'CREAM', '베이지': 'BEIGE', '블루': 'BLUE', '레드': 'RED', '버건디': 'BURGUNDY'
+  };
+  var KO_KEYS = Object.keys(KO).sort(function (a, b) { return b.length - a.length; });
+  // 검색어 → 찾을 영어 단어 목록 (한글이 없으면 그대로 한 덩어리)
+  function koTerms(raw) {
+    var s = String(raw || '').trim();
+    if (!/[가-힣]/.test(s)) { var t = s.toUpperCase().replace(/\s+/g, ''); return t ? [t] : []; }
+    var out = [];
+    s.split(/\s+/).forEach(function (w) {
+      while (w) {
+        var hit = KO_KEYS.filter(function (k) { return w.indexOf(k) === 0; })[0];
+        if (hit) { out.push(KO[hit]); w = w.slice(hit.length); }
+        else if (/^[A-Za-z0-9\/]+/.test(w)) { var m = w.match(/^[A-Za-z0-9\/]+/)[0]; out.push(m.toUpperCase()); w = w.slice(m.length); }
+        else { out.push('?' + w); break; }
+      }
+    });
+    return out;
+  }
+  function koMatch(x, terms) {
+    if (!terms.length) return true;
+    var nm = ((x.name || '') + (x.color || '')).toUpperCase().replace(/\s+/g, ''), cd = x.code;
+    return terms.every(function (t) { return t.charAt(0) !== '?' && (nm.indexOf(t) >= 0 || cd.indexOf(t) >= 0); });
+  }
   function draw() {
-    var q = $('[data-q]').value.trim().toUpperCase().replace(/\s+/g, '');
+    var terms = koTerms($('[data-q]').value);
     var v = $('[data-v]').value, fl = $('[data-f]').value, srt = $('[data-sort]').value, ks = Object.keys(chip);
     var okF = { '': function () { return true; }, sale: function (x) { return x.dc > 0; }, promo: function (x) { return !!x.promo; }, norm: function (x) { return !x.dc && !x.promo; } }[fl];
     var okV = { '': function () { return true; }, none: function (x) { return !x.mine; }, mine: function (x) { return x.mine > 0; } }[v];
     shown = items.filter(function (x) {
-      return (!ks.length || chip[x.code.slice(0, 2)]) && (!q || x.code.indexOf(q) >= 0 || x.name.toUpperCase().indexOf(q) >= 0) && okF(x) && okV(x);
+      return (!ks.length || chip[x.code.slice(0, 2)]) && koMatch(x, terms) && okF(x) && okV(x);
     });
     var top = function (x) { return Math.max(x.dc, x.promo ? x.promo.dc : 0); };
     shown.sort({
