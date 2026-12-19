@@ -222,13 +222,14 @@
       var tot = others.reduce(function (s, v) { return s + v.real; }, 0);
       var shops = others.filter(function (s) { return s.real > 0 && !/^C/i.test(s.code); }).length;
       var multi = rs.some(function (s) { return s.size && s.size !== 'F'; });
+      var tel = rs.some(function (s) { return s.tel; });
       box.style.color = '#222';
       box.innerHTML = '<b style="color:' + C + '">다른 매장 재고</b> <span style="color:#555">' +
         (others.length ? '우리 매장 빼고 ' + tot + '개 · 매장 ' + shops + '곳' : '다른 매장에는 재고가 없어요') + '</span>' +
         (rs.length ? '<table style="border-collapse:collapse;width:100%;font-size:12px;margin-top:6px">' +
           '<tr style="background:#efe7f6"><th style="border:1px solid #e0d6ea;padding:4px 6px;text-align:left">매장</th><th style="border:1px solid #e0d6ea;padding:4px">코드</th>' +
           (multi ? '<th style="border:1px solid #e0d6ea;padding:4px">사이즈</th>' : '') +
-          '<th style="border:1px solid #e0d6ea;padding:4px">전산</th><th style="border:1px solid #e0d6ea;padding:4px">미착</th><th style="border:1px solid #e0d6ea;padding:4px">실재고</th><th style="border:1px solid #e0d6ea;padding:4px">전화</th></tr>' +
+          '<th style="border:1px solid #e0d6ea;padding:4px">전산</th><th style="border:1px solid #e0d6ea;padding:4px">미착</th><th style="border:1px solid #e0d6ea;padding:4px">실재고</th>' + (tel ? '<th style="border:1px solid #e0d6ea;padding:4px">전화</th>' : '') + '</tr>' +
           rs.map(function (s) {
             var mine = s.code === ME, same = multi && s.size === x.size;
             var td = 'border:1px solid #e0d6ea;padding:4px 6px;text-align:center';
@@ -236,7 +237,7 @@
               '<td style="' + td + ';text-align:left">' + esc(s.store) + (mine ? ' (우리)' : '') + '</td><td style="' + td + '">' + esc(s.code) + '</td>' +
               (multi ? '<td style="' + td + '">' + esc(s.size) + '</td>' : '') +
               '<td style="' + td + '">' + s.sys + '</td><td style="' + td + '">' + (s.mi || '') + '</td><td style="' + td + ';font-weight:bold">' + s.real + '</td>' +
-              '<td style="' + td + ';white-space:nowrap">' + esc(s.tel) + '</td></tr>';
+              (tel ? '<td style="' + td + ';white-space:nowrap">' + esc(s.tel) + '</td>' : '') + '</tr>';
           }).join('') + '</table>' : '');
     } catch (e) {
       if (box.isConnected) box.innerHTML = '<span style="color:#c62828">다른 매장 재고를 불러오지 못했어요.</span>';
