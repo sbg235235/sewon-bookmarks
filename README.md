@@ -4,7 +4,9 @@
 
 ## 세원 메뉴 (즐겨찾기 하나로 전부)
 
-누르면 8개 기능 버튼이 뜬다. 다시 누르면 닫힌다.
+누르면 기능 버튼이 뜬다. 다시 누르면 닫힌다.
+
+폰(아이폰 사파리)에서도 같은 책갈피를 쓴다. 폰에서는 맨 위에 '폰 재고조회'가 추가되고, 다른 기능 창은 화면 너비에 맞게 확대된다. 세원이 아닌 페이지에서 누르면 세원으로 이동한다.
 
 ```
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/menu.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
