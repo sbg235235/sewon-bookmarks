@@ -59,9 +59,9 @@
     '#' + ID + ' .pr{color:#e65100;font-weight:bold}' +
     '#' + ID + ' .nm{color:#555;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#' + ID + ' .mod{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}' +
-    '#' + ID + ' .mod>div{background:#fff;border-radius:10px;padding:14px;max-width:760px;width:92%;max-height:92%;overflow:auto}' +
-    '#' + ID + ' .mod .big{width:100%;max-height:520px;object-fit:contain;background:#f3f1f5;border-radius:8px}' +
-    '#' + ID + ' .mod .th img{width:54px;height:68px;object-fit:cover;margin:3px;border:2px solid transparent;border-radius:4px;cursor:pointer;background:#f3f1f5}' +
+    '#' + ID + ' .mod>div{background:#fff;border-radius:10px;padding:14px;max-width:1000px;width:94%;max-height:92%;overflow:auto}' +
+    '#' + ID + ' .mod .big{width:100%;max-height:340px;object-fit:contain;background:#f3f1f5;border-radius:8px}' +
+    '#' + ID + ' .mod .th img{width:44px;height:56px;object-fit:cover;margin:3px;border:2px solid transparent;border-radius:4px;cursor:pointer;background:#f3f1f5}' +
     '#' + ID + ' .mod .th img.on{border-color:' + C + '}' +
     '</style>' +
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
@@ -171,14 +171,15 @@
     M.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
       '<b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b>' + (x.name ? ' <span style="color:#555">' + esc(x.name) + '</span>' : '') +
       '<button data-mx style="border:0;background:none;font-size:18px">✕</button></div>' +
-      '<img class="big" src="' + IMG + imgId(x.code) + '.webp?w=800">' +
-      '<div class="th" data-th></div>' +
-      '<div style="margin-top:8px;line-height:1.7">최초판매가 ' + won(x.fp) + '원 · <b>현재판매가 ' + won(x.np) + '원</b>' +
+      '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">' +
+      '<div style="flex:0 0 300px;max-width:100%"><img class="big" src="' + IMG + imgId(x.code) + '.webp?w=800">' +
+      '<div class="th" data-th></div></div>' +
+      '<div style="flex:1;min-width:320px"><div style="line-height:1.7">최초판매가 ' + won(x.fp) + '원 · <b>현재판매가 ' + won(x.np) + '원</b>' +
       (x.dc ? ' <span class="dc">(' + esc(x.kind) + ' ' + x.dc + '%)</span>' : '') + (x.promo ? '<br><span class="pr">기간행사 ' + x.promo.dc + '% 적용 중 → ' + won(x.promo.price) + '원</span>' : '') +
       '<br>우리 매장 실재고 <b>' + x.real + '개</b> · 전산 ' + x.sys +
       (x.mi ? ' · 미착 ' + x.mi : '') + (x.size && x.size !== 'F' ? ' · 사이즈 ' + esc(x.size) : '') + '</div>' +
       '<button data-g style="margin-top:8px;padding:5px 12px;border:1px solid ' + C + ';background:#f5effa;border-radius:6px">🔍 구글 이미지</button>' +
-      '<div data-other style="margin-top:12px;color:#888">다른 매장 재고 조회 중…</div></div>';
+      '<div data-other style="margin-top:12px;color:#888">다른 매장 재고 조회 중…</div></div></div></div>';
     P.appendChild(M);
     otherStores(x, M.querySelector('[data-other]'));
     M.onclick = function (ev) {
