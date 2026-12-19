@@ -1,5 +1,5 @@
 (async()=>{
-if(!/ubipos\.com$/i.test(location.hostname)){location.href='http://www.ubipos.com/mulberry/';alert('세원으로 이동했어요. 페이지가 열리면 재고조회를 한 번 더 눌러 주세요.');return;}
+if(!window.SEWON_PROXY&&!/ubipos\.com$/i.test(location.hostname)){location.href='http://www.ubipos.com/mulberry/';alert('세원으로 이동했어요. 페이지가 열리면 재고조회를 한 번 더 눌러 주세요.');return;}
 const BASE=location.origin+'/mulberry',ME='551';
 const dec=async r=>new TextDecoder('euc-kr').decode(await r.arrayBuffer());
 const won=v=>(Number(String(v).replace(/[^\d]/g,''))||0).toLocaleString('ko-KR');
@@ -140,7 +140,7 @@ else loginForm('로그인에 실패했어요. 아이디·비밀번호를 확인�
 async function start(){
 try{localStorage.removeItem(KEY);}catch(e){}
 if(await loggedIn())return openUI();
-alert('세원에 먼저 로그인해 주세요. 로그인해서 메인 화면이 뜨면 재고조회를 다시 누르면 돼요.');
+alert(window.SEWON_PROXY?'세원에 한 번 로그인해 주세요. 로그인해서 세원 화면이 뜨면 홈 화면의 세원 아이콘을 다시 누르면 돼요. (서버가 로그인을 계속 유지해요)':'세원에 먼저 로그인해 주세요. 로그인해서 메인 화면이 뜨면 재고조회를 다시 누르면 돼요.');
 location.href=BASE+'/';
 }
 const CSS='#scan{position:fixed;inset:0;background:#000;z-index:99}#scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#scan .frame{position:absolute;left:10%;right:10%;top:50%;aspect-ratio:1;transform:translateY(-50%);border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.4)}#scan .frame.ok{border-color:#4caf50}#scan .shint{position:absolute;top:10%;left:0;right:0;text-align:center;color:#fff;font-size:15px;padding:0 16px}#scan .sbar{position:absolute;bottom:28px;left:0;right:0;display:flex;gap:12px;justify-content:center}#scan .sbar button{font-size:17px;padding:12px 20px;border:0;border-radius:10px;background:#fff;color:#5b2c83;font-weight:bold}*{box-sizing:border-box}body{margin:0;font:16px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#222;background:#f6f2f9}'+
