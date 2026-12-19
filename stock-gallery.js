@@ -223,7 +223,8 @@
       return '<div class="card" data-i="' + i + '"><span class="q">' + x.real + '</span>' +
         '<img loading="lazy" src="' + IMG + imgId(x.code) + '.webp?w=300" alt="">' +
         '<div class="b"><div class="c">' + esc(x.code) + '</div>' +
-        ((x.ko || x.name) ? '<div class="nm" title="' + esc([x.ko, x.name].filter(Boolean).join(' · ')) + '">' + esc(x.ko || x.name) + '</div>' : '') +
+        (x.ko ? '<div class="nm" style="color:#222" title="' + esc(x.ko) + '">' + esc(x.ko) + '</div>' : '') +
+        (x.name && x.name !== x.ko ? '<div class="nm" style="font-size:11px" title="' + esc(x.name) + '">' + esc(x.name) + '</div>' : '') +
         '<div>' + won(x.np) + '원' + tag(x) + '</div>' +
         (x.size && x.size !== 'F' ? '<div style="color:#888">사이즈 ' + esc(x.size) + '</div>' : '') +
         (x.mi ? '<div style="color:#b26a00">미착 ' + x.mi + '</div>' : '') + '</div></div>';
@@ -243,7 +244,7 @@
     var M = D.createElement('div'); M.className = 'mod';
     var g = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent('Mulberry ' + x.code.split('/')[0]);
     M.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-      '<b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b>' + (x.name ? ' <span style="color:#555">' + esc(x.name) + '</span>' : '') +
+      '<b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b>' + ' <span style="color:#555">' + esc([x.ko, x.name].filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(' · ')) + '</span>' +
       '<button data-mx style="border:0;background:none;font-size:18px">✕</button></div>' +
       '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">' +
       '<div style="flex:0 0 300px;max-width:100%"><img class="big" src="' + IMG + imgId(x.code) + '.webp?w=800">' +
