@@ -190,7 +190,7 @@ const cname=(color.split(':')[1]||'').trim();
 const q=('Mulberry '+t.code.split('/')[0]+' '+cname).trim();
 const mine=rows.filter(r=>r.code===ME).reduce((s,r)=>s+r.real,0);
 const total=rows.reduce((s,r)=>s+r.real,0);
-const fp=+String(t.fprice).replace(/[^\d]/g,'')||0,np=+String(t.nprice).replace(/[^\d]/g,'')||0;const sale=np&&fp&&np<fp?'할인':np&&fp&&np>fp?'가격인상':'';
+const fp=+String(t.fprice).replace(/[^\d]/g,'')||0,np=+String(t.nprice).replace(/[^\d]/g,'')||0;const sale=np&&fp&&np<fp?Math.round((1-np/fp)*100)+'% 할인':np&&fp&&np>fp?'가격인상':'';
 const sorted=rows.slice().sort((a,b)=>(b.code===ME)-(a.code===ME)||b.real-a.real||b.sys-a.sys);
 const vis=onlyHas?sorted.filter(r=>r.real>0||r.code===ME):sorted;
 show('<div class="card">'+imgTag(t.code,true)+'<div class="nm">'+esc(t.code)+'</div>'+
