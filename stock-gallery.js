@@ -257,6 +257,11 @@
       return g('g_slekind') == null ? null : { k: g('g_slekind'), dc: +g('g_dc') || 0, p: +g('g_sdanga') || 0 };
     } catch (e) { return null; }
   }
+  // 저장해 둔 제품명이 있으면 바로 붙여서 첫 화면부터 이름 표시
+  try {
+    var c1 = JSON.parse(localStorage.getItem('sewon_names') || '{}'), nm1 = c1.nm || {}, nb1 = c1.nb || {};
+    items.forEach(function (x) { x.name = nm1[x.code] || nb1[x.code.split('/')[0]] || ''; });
+  } catch (e) {}
   draw();
   var sum = $('[data-sum]');
   // 5) 제품명: 세원 판매 내역(품번별 판매현황)에 있는 상품명을 모아서 붙임. 같은 품번 다른 색상 이름도 사용
@@ -279,7 +284,9 @@
     try { localStorage.setItem('sewon_names', JSON.stringify({ nm: nm, nb: nb })); } catch (e) {}
     items.forEach(function (x) { x.name = nm[x.code] || nb[x.code.split('/')[0]] || ''; });
   }
-  var nameJob = names();
+  var busy = true;
+  // 제품명은 모이는 대로 바로 다시 그림 (판매구분 확인을 기다리지 않음)
+  var nameJob = names().then(function () { if (P.isConnected && busy) { var t = sum.textContent; draw(); sum.textContent = t; } });
   // 6) 판매구분·기간행사 확인 (전 품목)
   var k = 0, done = 0;
   await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(async function () {
@@ -295,6 +302,7 @@
       if (P.isConnected && done % 30 === 0) sum.textContent = '판매구분·행사 확인 중… ' + done + '/' + items.length;
     }
   }));
+  busy = false;
   await nameJob;
   if (P.isConnected) draw();
 })();
