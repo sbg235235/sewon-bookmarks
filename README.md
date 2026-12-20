@@ -18,6 +18,8 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 
 탭: 우리 매장 재고 · 전 매장 재고
 
+PC '세원 메뉴 → 재고 → 우리 매장 재고' 위쪽 **⬇ 엑셀** 버튼: 지금 보이는 목록(검색·필터·정렬 그대로)을 `우리매장재고_날짜.xlsx`로 받는다 — 품번·제품명·컬러·가격·할인율·판매구분·기간행사·재고·재고금액, 맨 아래 합계. 판매구분 확인이 끝나기 전에 누르면 끝난 뒤 자동으로 받는다.
+
 ```
 javascript:(()=>{if(!/ubipos\.com$/i.test(location.hostname)){location.href='http://www.ubipos.com/mulberry/';alert('세원으로 이동했어요. 페이지가 열리면 재고조회를 한 번 더 눌러 주세요.');return}fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/phone-stock.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
 ```
