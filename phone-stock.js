@@ -239,19 +239,38 @@ quiet(window);document.open();
 document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" id="yvp" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1"><title>재고조회</title><style>'+CSS+'</style></head><body>'+
 '<div class="top"><input id="q" placeholder="품번 또는 한글 제품명 (예: 미니 록산느)" autocapitalize="characters" autocomplete="off" enterkeyhint="search"><button id="go">조회</button><button id="cam" aria-label="바코드 촬영">📷</button><input id="camf" type="file" accept="image/*" capture="environment" style="display:none"></div>'+
 '<div class="tabs"><button data-t="stock-gallery.js">우리 매장 재고</button><button data-t="all-stock.js">전 매장 재고</button><button data-t="price-quiz.js">가격 퀴즈</button></div>'+
-'<div id="out"><div class="msg">품번을 입력하세요. 예: RL6665<br><br>세원 화면으로 돌아가려면 새로고침하세요.</div></div></body></html>');
+'<div id="out"><div class="msg">품번을 입력하세요. 예: RL6665</div></div></body></html>');
 document.close();fixView();
 const $=id=>document.getElementById(id);
 const out=$('out');
 /* 우리 매장 재고·전 매장 재고: PC 메뉴와 같은 코드를 불러와 폰 화면에 맞춰 띄움 */
-document.querySelector('.tabs').onclick=async e=>{
-const b=e.target.closest('[data-t]');if(!b)return;
-const f=b.getAttribute('data-t'),lab=b.textContent;
-b.textContent='불러오는 중…';
+/* 화면 기록: 주소 뒤 #로 지금 화면을 기억 → 새로고침해도 그 화면, 뒤로·앞으로 가기도 됨 */
+const PANELS={'stock-gallery.js':'sewon_stock_gallery','all-stock.js':'sewon_all_stock','price-quiz.js':'sewon_price_quiz'};
+let navBusy=false,justRan=false;
+function navSet(h,replace,st){if(navBusy)return;const want='#'+encodeURIComponent(h).replace(/%3D/g,'=');if(location.hash===want)return;try{history[replace?'replaceState':'pushState'](st||null,'',want);}catch(e){}}
+function closePanels(){Object.values(PANELS).forEach(id=>{const o=document.getElementById(id);if(o)o.remove();});}
+async function openTab(f){
+const b=document.querySelector('.tabs [data-t="'+f+'"]');if(!b)return;
+const lab=b.textContent;closePanels();navSet('t='+f);b.textContent='불러오는 중…';
 try{const r=await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/'+f+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);(0,eval)(await r.text());}
 catch(err){alert(lab+' 불러오기 실패: '+err.message);}
 b.textContent=lab;
-};
+/* ✕로 닫으면 이전 화면으로 */
+const id=PANELS[f],me='#t='+encodeURIComponent(f);
+const w=setInterval(()=>{if(location.hash!==me){clearInterval(w);return;}if(!document.getElementById(id)){clearInterval(w);history.back();}},400);
+}
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)openTab(b.getAttribute('data-t'));};
+async function navApply(){
+let h='';try{h=decodeURIComponent(location.hash.slice(1));}catch(e){}
+navBusy=true;
+try{
+if(!/^t=/.test(h))closePanels();
+if(!h)show('<div class="msg">품번을 입력하세요. 예: RL6665</div>');
+else if(/^[sd]=/.test(h)){$('q').value=h.slice(2);await run();}
+else if(/^t=/.test(h)){const f=h.slice(2),id=PANELS[f];if(id&&!document.getElementById(id)){navBusy=false;closePanels();const b=document.querySelector('.tabs [data-t="'+f+'"]');if(b){const lab=b.textContent;b.textContent='불러오는 중…';try{const r=await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/'+f+'?t='+Date.now(),{cache:'no-store'});(0,eval)(await r.text());}catch(e){}b.textContent=lab;const me='#t='+encodeURIComponent(f);const w=setInterval(()=>{if(location.hash!==me){clearInterval(w);return;}if(!document.getElementById(id)){clearInterval(w);history.back();}},400);}}}
+}finally{navBusy=false;}
+}
+window.addEventListener('popstate',navApply);
 (async()=>{try{if(!window.sewonOfficial)(0,eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t='+Date.now(),{cache:'no-store'})).text());window.__sewonOff=await window.sewonOfficial();}catch(e){}})();
 let list=[],onlyHas=true,last=null;
 const show=h=>{out.innerHTML=h;window.scrollTo(0,0);};
@@ -296,6 +315,7 @@ const show=h=>{out.innerHTML=h;window.scrollTo(0,0);};
 
 async function run(){
 const q=$('q').value.trim().toUpperCase();if(!q)return;
+navSet('s='+q);
 $('q').blur();show('<div class="msg">검색 중…</div>');
 try{
 if(/[가-힣]/.test(q)){
@@ -324,6 +344,7 @@ show('<div class="msg">'+list.length+'개 찾았어요. 품번을 누르세요.<
 const KN={"0":"정상","1":"할인","2":"가격인하","3":"균일","8":"수선","9":"기획","10":"MFO","11":"SPECIALS","12":"MFS"};
 async function kindOf(t,rows){const F=+String(t.fprice).replace(/[^\d]/g,'')||0,N=+String(t.nprice).replace(/[^\d]/g,'')||0;if(!(F&&N&&N<F))return '';const r0=rows.find(r=>r.color)||rows[0]||{};const cc=(r0.color||'').split(':')[0].trim()||t.code.slice(-4);try{const q=await dec(await fetch(BASE+'/00_Common/lib/CommInfoPrcs.asp?mode=price&styleno='+encodeURI(t.code)+'&color='+encodeURI(cc)+'&size='+encodeURI(r0.size||'F')+'&sdate='+today().replace(/-/g,'')+'&type=0',{credentials:'include'}));return (q.match(/g_slekind\s*=\s*"([^"]*)"/)||[])[1]||'';}catch(e){return '';}}
 async function detail(t){
+navSet('d='+t.code,/^#s=/.test(location.hash)&&!justRan,justRan?{fromList:1}:null);
 show('<div class="msg">재고 조회 중…</div>');
 try{
 const rows=await stock(t);
@@ -355,7 +376,7 @@ show('<div class="card">'+imgTag(t.code,true)+'<div class="nm">'+esc(t.code)+'</
 (vis.length?vis.map(r=>'<div class="row '+(r.code===ME?'me':r.real>0?'has':'zero')+'"><div class="s">'+esc(r.store)+' <small>'+esc(r.code)+'</small></div><div class="z">'+esc(r.size)+'</div><div class="r">'+r.real+'</div></div>').join(''):(rows.length?'<div class="msg">재고 있는 매장이 없어요.</div>':'<div class="msg">세원에서 매장 재고를 받아오지 못했어요.'+(badSession?'<br>세원 로그인이 풀렸거나 덜 된 상태예요. <a href="'+BASE+'/" style="color:#5b2c83">세원에서 직접 로그인</a>한 뒤 다시 눌러 주세요.':'')+'<br><small style="color:#aaa">v6.2 · '+esc(lastDiag)+'</small></div>'))+'<div id="colors"></div>');
 const tg=$('tg');if(tg)tg.onclick=()=>{onlyHas=!onlyHas;render();};
 loadColors(t);
-const bk=$('back');if(bk)bk.onclick=()=>{$('q').value=$('q').value;run();};
+const bk=$('back');if(bk)bk.onclick=()=>{if(history.state&&history.state.fromList)history.back();else run();};
 }
 /* 같은 품번의 다른 컬러와 재고 */
 const colorCache={};
@@ -507,8 +528,8 @@ tick();
 $('cam').onclick=liveScan;
 $('camf').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)scanFile(f);};
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run();}});
-out.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)detail(list[+b.dataset.i]);});
-$('q').focus();
+out.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){justRan=true;detail(list[+b.dataset.i]);justRan=false;}});
+if(location.hash.length>1)navApply();else $('q').focus();
 const fg=document.getElementById('forget');if(fg)fg.onclick=e=>{e.preventDefault();try{localStorage.removeItem(KEY);}catch(x){}fg.textContent='지웠어요';};
 }
 start();
