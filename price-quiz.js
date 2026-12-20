@@ -149,6 +149,27 @@
     } catch (e) {}
     return (kindCache[x.code] = r);
   }
+  // 컬러 이름: 타매장 재고현황(P04011FR)의 '컬러코드 : 이름' (조회만)
+  var colCache = {};
+  async function colorName(x) {
+    if (colCache[x.code] !== undefined) return colCache[x.code];
+    var n = '';
+    try {
+      var b = new URLSearchParams({ h_act_yn: 'Y', h_colornm: '', txt_sizest: '', txt_styleno: x.code, txt_color: '', txt_size: '', Rdo_Gu: 'A',
+        txt_stylename: '', txt_fprice: '', txt_nprice: '', txt_sdate: today });
+      var r = await fetch('/mulberry/04_Stock/P04011FR.asp', { method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: b.toString() });
+      var d = new DOMParser().parseFromString(new TextDecoder('euc-kr').decode(await r.arrayBuffer()), 'text/html');
+      Array.prototype.some.call(d.querySelectorAll('tr'), function (t) {
+        if (t.querySelector('tr') || t.cells.length < 10 || !/^\d+$/.test((t.cells[0].textContent || '').trim())) return false;
+        var c = (t.cells[1].textContent || '').replace(/\s+/g, ' ').trim();
+        if (!c) return false;
+        var p = c.split(':'); n = (p[1] || p[0] || '').trim(); return true;
+      });
+    } catch (e) {}
+    if (n && x.color && n.toUpperCase() === x.color.toUpperCase()) n = '';
+    return (colCache[x.code] = n);
+  }
   function kindTag(x, r) {
     var off = x.fp && x.np < x.fp ? Math.round((1 - x.np / x.fp) * 100) : 0;
     if (r && r.k === '1' && r.dc > 0) return ['p', '기간행사 ' + r.dc + '% → ' + won(r.p)];
@@ -242,7 +263,8 @@
     var title = cur.ko || cur.name || cur.code;
     $('[data-body]').innerHTML = '<div class="wrap"><div class="q">' +
       '<div class="pic"><img src="' + IMG + imgId(cur.code) + '.webp?w=600" alt=""></div>' +
-      '<div class="side"><div class="cd">' + esc(cur.code) + (cur.color ? ' <span style="color:#888;font-weight:normal">' + esc(cur.color) + '</span>' : '') + '</div>' +
+      '<div class="side"><div class="cd">' + esc(cur.code) + ' <span data-col style="color:#555;font-weight:normal">' + esc(cur.color || '') + '</span>' +
+        ' <span style="color:#1a7f37">· 우리 매장 ' + cur.real + '개</span></div>' +
       '<div class="kd" data-kd>판매구분 확인 중…</div>' +
       '<div class="nm">' + esc(title) + '</div>' +
       (cur.name && cur.name !== title ? '<div class="en">' + esc(cur.name) + '</div>' : '<div class="en"></div>') +
@@ -259,6 +281,8 @@
     im.onerror = function () { im.parentNode.innerHTML = '공식몰 사진 없음'; };
     if (mode === 'input') setTimeout(function () { var i = $('[data-in]'); if (i) i.focus(); }, 30);
     var q0 = cur, k0 = qid;
+    colorName(q0).then(function (n) { var el = $('[data-col]'); if (el && k0 === qid && n) el.textContent = (q0.color ? q0.color + ' ' : '') + n; });
+    [60, 400].forEach(function (ms) { setTimeout(function () { if (k0 === qid) fit(); }, ms); });
     kindOf(q0).then(function (r) {
       var el = $('[data-kd]'); if (!el || k0 !== qid) return;
       var t = kindTag(q0, r); el.className = 'kd ' + t[0]; el.textContent = t[1];
