@@ -257,11 +257,16 @@
   $('[data-q]').oninput = draw;
   ['[data-v]', '[data-f]', '[data-sort]'].forEach(function (s) { $(s).onchange = draw; });
 
+  async function rtLoad() {
+    if (!window.sewonRtOrder) try { (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/rt-order.js?t=' + Date.now(), { cache: 'no-store' })).text()); } catch (e) {}
+    return window.sewonRtOrder || function () { return ''; };
+  }
   // 4) 카드 클릭: 사진 + 매장별 재고
   $('[data-body]').onclick = async function (e) {
     var card = e.target.closest('[data-i]'); if (!card) return;
     var x = shown[+card.getAttribute('data-i')];
     var rs = x.rows.filter(function (r) { return r.real !== 0 || r.code === ME; }).sort(function (a, b) { return (b.code === ME) - (a.code === ME) || b.real - a.real; });
+    var RT = (await rtLoad())(x.rows.map(function (r) { return { store: r.store, storeCode: r.code, size: r.size, real: r.real }; }), ME);
     var M = D.createElement('div'); M.className = 'mod';
     M.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
       '<span><b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b> <span style="color:#555">' + esc([x.ko, x.name].filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(' · ')) + '</span></span>' +
@@ -272,6 +277,7 @@
       (x.promo ? '<br><span class="pr">기간행사 ' + x.promo.dc + '% 적용 중 → ' + won(x.promo.price) + '원</span>' : '') +
       (x.dc ? ' <span class="dc">(' + esc(x.kind) + ' ' + x.dc + '%)</span>' : '') +
       '<br>전 매장 실재고 <b>' + x.total + '개</b> · 우리 매장 <b>' + x.mine + '개</b>' +
+      RT +
       '<table><tr><th>매장</th><th>코드</th><th>사이즈</th><th>전산</th><th>실재고</th></tr>' +
       rs.map(function (r) { return '<tr class="' + (r.code === ME ? 'mine' : '') + '"><td style="text-align:left">' + esc(r.store) + '</td><td>' + esc(r.code) + '</td><td>' + esc(r.size) + '</td><td>' + r.sys + '</td><td>' + r.real + '</td></tr>'; }).join('') +
       '</table></div></div></div>';

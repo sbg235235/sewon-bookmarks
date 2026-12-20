@@ -104,6 +104,10 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/sales-list.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
 ```
 
+## RT 요청 순서 (`rt-order.js`)
+
+우리 매장 재고·전 매장 재고 상세창(PC·폰)에 백화점·온라인 RT 요청 순서를 띄운다. 품번 조회(`product.js`)·폰 재고조회(`phone-stock.js`)에는 같은 코드가 들어 있으니 규칙이 바뀌면 세 곳을 같이 고친다.
+
 ## 같은 모델 묶기 (`groups.json`)
 
 품번 앞부분이 달라도 같은 모델(가죽만 다름)인 것을 한 줄에 묶어 둔다. 예: `["HH0032", "HH9888"]` (Mini Roxanne). 우리 매장 재고 상세창과 폰 품번 조회의 "다른 컬러·같은 모델"에 같이 나온다. 판매 내역에 제품명이 있는 품번은 이름(가죽 이름 뺀 모델명)으로도 자동으로 묶인다.
