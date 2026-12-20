@@ -275,7 +275,9 @@
           ''
         : '<input class="inp" data-in inputmode="numeric" placeholder="현재판매가 (125 = 125만원)" autocomplete="off">') +
       '<div class="res" data-res></div>' +
-      '<button class="nx" data-nx>다음 문제 →</button> <span style="color:#888;font-size:12px">답하면 자동으로 넘어가요</span>' +
+      '<button class="nx" data-nx>다음 문제 →</button> ' +
+      '<a class="nx" style="display:inline-block;text-decoration:none;background:#fff" target="_blank" rel="noopener" href="https://www.mulberry.com/kr/search?q=' + encodeURIComponent(cur.code.split('/')[0]) + '">공식몰 상세 ↗</a>' +
+      ' <span style="color:#888;font-size:12px">답하면 자동으로 넘어가요 · 상세는 새 탭(가격도 나와요)</span>' +
       (s.ok || s.ng ? '<div style="color:#888;font-size:12px;margin-top:8px">이 품번 지금까지 맞힘 ' + (s.ok || 0) + ' / 틀림 ' + (s.ng || 0) + '</div>' : '') +
       '</div></div></div>';
     fit();
