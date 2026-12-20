@@ -66,6 +66,10 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/new-existing.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
 ```
 
+### 가격 퀴즈
+
+`price-quiz.js` — 우리 매장 재고(사이즈만 다른 줄은 한 문제) + 공식몰 사진으로 현재판매가 맞히기. 보기 4개(같은 품번 앞 두 글자 상품 가격 중 가까운 값)·직접 입력(125 = 125만원), 품번 앞 두 글자 칩, 틀린 것만. 맞힘·틀림 기록은 이 브라우저(localStorage `sewon_quiz_stats`)에 쌓이고 자주 틀린 품번이 더 자주 나온다. PC 세원 메뉴 '품번' 페이지와 폰 재고조회 탭에 있다.
+
 ### 품번 이력
 
 `style-history.js`
