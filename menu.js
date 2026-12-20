@@ -1,19 +1,28 @@
 // 세원 북마크 메뉴: 즐겨찾기 하나로 기능을 버튼으로 실행
 (function () {
   var REPO = 'https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/';
-  var ITEMS = [
-    ['세원 도우미', 'helper.js', '고객 조회·등록 · R/T 반출'],
-    ['사후 문자', 'sms.js', '6일 · 3개월 · 6개월'],
-    ['품번 조회', 'product.js', '재고 · 제품 사진'],
-    ['우리 매장 재고', 'stock-gallery.js', '사진으로 · 누르면 타매장 재고'],
-    ['전 매장 재고', 'all-stock.js', '매장별 재고 · 사진으로'],
-    ['고객 바로 조회', 'customer.js', '이름·번호 일부로'],
-    ['신규/기존 구분', 'new-existing.js', '기간별 판매고객'],
-    ['품번 이력', 'style-history.js', '입출고 · 가격 · R/T'],
-    ['전년 동요일 비교', 'yoy.js', '판매구분별 매출'],
-    ['주간 리포트', 'weekly.js', '요일별·인원별 매출 · 티켓 수 복사'],
-    ['판매 내역 복사', 'sales-list.js', '영수증별 상품·신규/기존 · 노트용']
+  // 비슷한 기능끼리 묶음: [묶음 이름, [[버튼 이름, 파일, 설명(마우스 올리면 보임)], ...]]
+  var GROUPS = [
+    ['고객', [
+      ['세원 도우미', 'helper.js', '고객 조회·등록 · R/T 반출'],
+      ['고객 바로 조회', 'customer.js', '이름·번호 일부로'],
+      ['사후 문자', 'sms.js', '6일 · 3개월 · 6개월']
+    ]],
+    ['품번·재고', [
+      ['품번 조회', 'product.js', '재고 · 제품 사진'],
+      ['품번 이력', 'style-history.js', '입출고 · 가격 · R/T'],
+      ['우리 매장', 'stock-gallery.js', '우리 매장 재고 사진 · 누르면 타매장 재고'],
+      ['전 매장', 'all-stock.js', '전 매장 재고 · 매장별 · 사진으로']
+    ]],
+    ['매출·리포트', [
+      ['전년 비교', 'yoy.js', '전년 동요일 · 판매구분별 매출'],
+      ['주간 리포트', 'weekly.js', '요일별·인원별 매출 · 티켓 수 복사'],
+      ['판매 내역', 'sales-list.js', '영수증별 상품·신규/기존 복사 · 노트용'],
+      ['신규/기존', 'new-existing.js', '기간별 판매고객 신규/기존 구분']
+    ]]
   ];
+  var ITEMS = [];
+  GROUPS.forEach(function (g) { g[1].forEach(function (it) { ITEMS.push(it); }); });
   var ID = 'sewon_menu';
 
   // 화면에서 가장 큰 본문 프레임 찾기 (메뉴를 띄울 곳)
@@ -50,15 +59,20 @@
   P.id = ID;
   P.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#fff;' +
     'border:2px solid #6b3d8f;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:10px 12px;' +
-    'font:13px "Malgun Gothic",sans-serif;color:#222;width:460px';
-  var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+    'font:13px "Malgun Gothic",sans-serif;color:#222;width:430px';
+  var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
     '<b style="font-size:14px;color:#6b3d8f">세원 메뉴</b>' +
-    '<span data-x="1" style="cursor:pointer;font-size:16px;padding:0 4px">✕</span></div>' +
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">';
-  ITEMS.forEach(function (it, i) {
-    h += '<button data-i="' + i + '" style="text-align:left;padding:7px 9px;border:1px solid #6b3d8f;background:#f5effa;' +
-      'border-radius:6px;cursor:pointer;font:13px \'Malgun Gothic\',sans-serif">' +
-      '<b style="color:#6b3d8f">' + it[0] + '</b><br><span style="color:#888;font-size:11px">' + it[2] + '</span></button>';
+    '<span data-x="1" style="cursor:pointer;font-size:16px;padding:0 4px">✕</span></div><div>';
+  var n = 0;
+  GROUPS.forEach(function (g) {
+    h += '<div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid #eee">' +
+      '<span style="width:70px;flex:none;color:#6b3d8f;font-weight:bold;font-size:12px">' + g[0] + '</span>' +
+      '<span style="display:flex;flex-wrap:wrap;gap:5px">';
+    g[1].forEach(function (it) {
+      h += '<button data-i="' + (n++) + '" title="' + it[2] + '" style="padding:5px 9px;border:1px solid #6b3d8f;background:#f5effa;' +
+        'border-radius:14px;cursor:pointer;color:#6b3d8f;font:bold 12px \'Malgun Gothic\',sans-serif">' + it[0] + '</button>';
+    });
+    h += '</span></div>';
   });
   h += '</div><div data-m="1" style="color:#888;font-size:11px;margin-top:6px"></div>';
   P.innerHTML = h;
