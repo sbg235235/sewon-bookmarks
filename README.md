@@ -40,7 +40,7 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 
 ### 품번 조회 (재고)
 
-`product.js` — 매장별 재고 표 위에 RT 요청 순서가 같이 나온다: 백화점(2025.01 재고 요청 순서 — 재고 많은 순, 같으면 하위 매장부터, Top3는 2pcs 유지)과 온라인(디지털 오더 — 재고 많은 순, 같으면 M.COM 순). 규칙 요약은 '규칙 보기'.
+`product.js` — 매장별 재고 표 위에 RT 요청 순서가 같이 나온다: 백화점(2025.01 재고 요청 순서 — 재고 많은 순, 같으면 하위 매장부터, Top3(판교·본점)는 2pcs 유지 · 강남·목동·대구는 철수로 제외)과 온라인(디지털 오더 — 재고 많은 순, 같으면 M.COM 순). 규칙 요약은 '규칙 보기'.
 
 ```
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/product.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();

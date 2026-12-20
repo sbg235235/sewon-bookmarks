@@ -82,18 +82,15 @@
   }
 
   // ===== RT 요청 순서 (백화점 2025.01 기준 · 온라인 FY27 기준) =====
-  // 백화점: 위(1)일수록 상위 매장. 재고 같으면 하위 매장(숫자 큰 쪽)부터 요청
+  // 백화점: 위(1)일수록 상위 매장. (신세계 강남·현대 목동·롯데 대구는 철수해서 뺌) 재고 같으면 하위 매장(숫자 큰 쪽)부터 요청
   var RT_DEPT = [
-    { nm: '신세계 강남', lv: 1, top3: 1, re: /강남/ },
     { nm: '현대 판교', lv: 1, top3: 1, code: '561', re: /판교/ },
     { nm: '롯데 본점', lv: 1, top3: 1, code: '552', re: function (s) { return /본점/.test(s) && !/부산/.test(s); } },
     { nm: '스타필드 하남', lv: 2, code: '567', re: /하남/ },
     { nm: '롯데 월드타워', lv: 3, code: '554', re: /월드|타워|잠실/ },
     { nm: '롯데 수원', lv: 4, code: '573', re: /수원/ },
     { nm: '롯데 부산', lv: 5, code: '551', re: /부산/ },
-    { nm: '신세계 대전', lv: 6, code: '569', re: /대전/ },
-    { nm: '현대 목동', lv: 7, re: /목동/ },
-    { nm: '롯데 대구', lv: 8, re: /대구/ }
+    { nm: '신세계 대전', lv: 6, code: '569', re: /대전/ }
   ];
   // 온라인(M.COM) 순서
   var RT_ONL = ['554', '551', '569', '573', '567', '552', '561'];
@@ -145,8 +142,8 @@
     var sm = 'color:#666;font-size:11px;line-height:1.55;margin:4px 0 2px';
     return '<details open style="' + box + ';background:#fbf9fd"><summary style="cursor:pointer;font-weight:bold;color:#6b3d8f;padding:2px 0">🏬 백화점 RT 요청 순서</summary>' + dept +
       '<details style="' + sm + '"><summary style="cursor:pointer">규칙 보기</summary>' +
-      '· 재고 많은 매장부터 (3개 이상 있으면 그 매장)<br>· 재고 같으면 하위 매장부터: 대구 → 목동 → 대전 → 부산 → 수원 → 월드타워 → 하남 → 강남·판교·본점<br>' +
-      '· Top3(신세계강남·현대판교·롯데본점)는 SKU당 2pcs 유지<br>· 메일 제목 맨 앞에 <b>[매장RT]</b><br>· 고객 상태 비교로는 요청 불가 · 홀딩 중이어도 다른 매장 판매면 이동<br>' +
+      '· 재고 많은 매장부터 (3개 이상 있으면 그 매장)<br>· 재고 같으면 하위 매장부터: 대전 → 부산 → 수원 → 월드타워 → 하남 → 판교·본점<br>' +
+      '· 현대판교·롯데본점(Top3)은 SKU당 2pcs 유지<br>· 메일 제목 맨 앞에 <b>[매장RT]</b><br>· 고객 상태 비교로는 요청 불가 · 홀딩 중이어도 다른 매장 판매면 이동<br>' +
       '· 불량은 수선 먼저, 수선 불가는 MD 레포트 · 사소한 스크래치·DP 상품은 상태 공유 후 합의<br>· MD 지시가 있으면 MD 지시 우선</details></details>' +
       '<details style="' + box + ';background:#f8fbff"><summary style="cursor:pointer;font-weight:bold;color:#2e5e8f;padding:2px 0">💻 온라인(디지털 오더) 요청 순서</summary>' + onl +
       '<div style="' + sm + '">· 재고 많은 매장부터 · 같으면 M.COM 순(월드타워 → 부산 → 대전 → 수원 → 하남 → 본점 → 판교)<br>· Retail 공유메일 기준 <b>행사 진행 매장은 빼고</b> 다음 순서로<br>· 재고 이동·전산 처리는 <b>오후 3시까지</b> · 오배송은 최종 출고 매장이 고객 연락·전산 처리</div></details>';
