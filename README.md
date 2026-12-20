@@ -94,6 +94,14 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/weekly.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
 ```
 
+### 판매 내역 복사 (매장 일일 노트용)
+
+`sales-list.js` — 기간(기본: 주간 리포트와 같은 주) 판매를 영수증(날짜·직원·고객) 단위로 모아 한 줄씩 복사: 일자 | 직원 | 고객(가운데 글자 가림) | 신규/기존 | 상품명(품번) 판매구분 수량 | 금액. 연락처는 넣지 않음. 매장 일일 노트의 ‘세원 판매내역으로 구매완료 메모 채우기’에 붙여넣으면 구매완료 메모에 실제 구매 내용이 붙는다.
+
+```
+javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/sales-list.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
+```
+
 ## 같은 모델 묶기 (`groups.json`)
 
 품번 앞부분이 달라도 같은 모델(가죽만 다름)인 것을 한 줄에 묶어 둔다. 예: `["HH0032", "HH9888"]` (Mini Roxanne). 우리 매장 재고 상세창과 폰 품번 조회의 "다른 컬러·같은 모델"에 같이 나온다. 판매 내역에 제품명이 있는 품번은 이름(가죽 이름 뺀 모델명)으로도 자동으로 묶인다.
