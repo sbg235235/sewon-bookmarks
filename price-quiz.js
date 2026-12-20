@@ -254,6 +254,7 @@
       '<button class="nx" data-nx>다음 문제 →</button> <span style="color:#888;font-size:12px">답하면 자동으로 넘어가요</span>' +
       (s.ok || s.ng ? '<div style="color:#888;font-size:12px;margin-top:8px">이 품번 지금까지 맞힘 ' + (s.ok || 0) + ' / 틀림 ' + (s.ng || 0) + '</div>' : '') +
       '</div></div></div>';
+    fit();
     var im = $('.pic img');
     im.onerror = function () { im.parentNode.innerHTML = '공식몰 사진 없음'; };
     if (mode === 'input') setTimeout(function () { var i = $('[data-in]'); if (i) i.focus(); }, 30);
@@ -263,6 +264,17 @@
       var t = kindTag(q0, r); el.className = 'kd ' + t[0]; el.textContent = t[1];
     });
   }
+  // 사진이 위에 쌓이는 좁은 화면(폰): 스크롤 없이 한 화면에 들어오는 만큼 사진을 최대한 크게
+  function fit() {
+    var pic = $('.pic'), body = $('[data-body]'); if (!pic || !body) return;
+    var side = $('.side');
+    if (side && side.getBoundingClientRect().top < pic.getBoundingClientRect().bottom - 5) { pic.style.removeProperty('height'); return; } // 옆으로 나란히(PC)
+    pic.style.setProperty('height', '60vh', 'important');
+    var over = body.scrollHeight - body.clientHeight;
+    var h = Math.max(130, Math.min(pic.getBoundingClientRect().height - over - 4, 460));
+    pic.style.setProperty('height', h + 'px', 'important');
+  }
+  host.addEventListener('resize', function () { if (P.isConnected) fit(); });
   function answer(v) {
     if (answered || !cur) return;
     answered = true;
