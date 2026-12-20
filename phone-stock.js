@@ -462,7 +462,7 @@ return null;
 /* 실시간 바코드 스캔: 카메라에 비치면 바로 조회 */
 let scanStream=null,scanOn=false,dz=1;
 async function liveScan(){
-if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return $('camf').click();
+if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){if(!window.isSecureContext&&!sessionStorage.getItem('camwarn')){sessionStorage.setItem('camwarn','1');alert('지금은 http 주소라서 실시간 인식이 안 돼요. https 주소로 열면 카메라를 비추기만 해도 인식돼요. 이번엔 사진 찍기로 할게요.');}return $('camf').click();}
 const ov=document.createElement('div');ov.id='scan';
 ov.innerHTML='<video id="sv" playsinline muted autoplay></video><div class="frame" id="sfr"></div><div class="shint" id="sh">카메라 준비 중…</div><div class="sbar"><button id="sz">1x</button><button id="sphoto">사진으로</button><button id="sx">닫기</button></div>';
 document.body.appendChild(ov);
