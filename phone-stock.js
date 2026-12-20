@@ -33,7 +33,7 @@ const img=q=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q);
     rows.forEach(function (r) { var k = r.size || ''; (bySize[k] = bySize[k] || []).push(r); });
     var sizes = Object.keys(bySize), multi = sizes.length > 1;
     var td = 'padding:2px 5px;border-bottom:1px solid #eee';
-    var dept = '', onl = '';
+    var dept = '', onl = '', top = null;
     sizes.forEach(function (sz) {
       var list = bySize[sz];
       var head = multi ? '<div style="font-weight:bold;margin:6px 0 2px">사이즈 ' + __rtEsc(sz || '-') + '</div>' : '';
@@ -46,14 +46,15 @@ const img=q=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q);
         if (d.top3 && r.real < 3) no.push(x); else ok.push(x);
       });
       ok.sort(function (a, b) { return b.r.real - a.r.real || b.d.lv - a.d.lv; });
+      if (!top) top = ok.slice(0, 2).map(function (x, i) { return (i + 1) + '순위 <b>' + __rtEsc(x.d.nm) + ' ' + x.r.real + '개</b>'; });
       var h = '';
       ok.forEach(function (x, i) {
         var tag = x.r.real >= 3 ? '<span style="color:#1a7f37">3개 이상</span>' : '';
         if (x.d.top3) tag = '<span style="color:#b36b00">Top3 · 2개는 남기기</span>';
-        h += '<tr' + (i === 0 ? ' style="background:#e9f7ec;font-weight:bold"' : '') + '><td style="' + td + ';width:18px">' + (i + 1) + '</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + '</td><td style="' + td + '">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:12px">' + tag + '</td></tr>';
+        h += '<tr' + (i === 0 ? ' style="background:#e9f7ec;font-weight:bold"' : '') + '><td style="' + td + ';width:18px">' + (i + 1) + '</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + '</td><td style="' + td + '">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:11px">' + tag + '</td></tr>';
       });
       no.forEach(function (x) {
-        h += '<tr style="color:#aaa"><td style="' + td + '">–</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + '</td><td style="' + td + '">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:12px">Top3 최소 2pcs 유지 · 요청 X</td></tr>';
+        h += '<tr style="color:#aaa"><td style="' + td + '">–</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + '</td><td style="' + td + '">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:11px">Top3 최소 2pcs 유지 · 요청 X</td></tr>';
       });
       dept += head + (h ? '<table style="width:100%;border-collapse:collapse;margin:0">' + h + '</table>' : '<div style="color:#888">요청할 수 있는 백화점 매장이 없어요.</div>');
       // 온라인
@@ -61,20 +62,23 @@ const img=q=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q);
       on.sort(function (a, b) { return b.real - a.real || RT_ONL.indexOf(a.storeCode) - RT_ONL.indexOf(b.storeCode); });
       var g = '';
       on.forEach(function (r, i) {
-        g += '<tr' + (i === 0 ? ' style="background:#e8f0fb;font-weight:bold"' : '') + '><td style="' + td + ';width:18px">' + (i + 1) + '</td><td style="' + td + ';text-align:left">' + __rtEsc(r.store) + (r.storeCode === me ? ' <span style="color:#6b3d8f">(우리)</span>' : '') + '</td><td style="' + td + '">' + r.real + '개</td><td style="' + td + ';font-size:12px;color:#888">M.COM ' + (RT_ONL.indexOf(r.storeCode) + 1) + '위</td></tr>';
+        g += '<tr' + (i === 0 ? ' style="background:#e8f0fb;font-weight:bold"' : '') + '><td style="' + td + ';width:18px">' + (i + 1) + '</td><td style="' + td + ';text-align:left">' + __rtEsc(r.store) + (r.storeCode === me ? ' <span style="color:#6b3d8f">(우리)</span>' : '') + '</td><td style="' + td + '">' + r.real + '개</td><td style="' + td + ';font-size:11px;color:#888">M.COM ' + (RT_ONL.indexOf(r.storeCode) + 1) + '위</td></tr>';
       });
       onl += head + (g ? '<table style="width:100%;border-collapse:collapse;margin:0">' + g + '</table>' : '<div style="color:#888">재고 있는 온라인 대상 매장이 없어요.</div>');
     });
-    var box = 'margin:8px 0;border:1px solid #d9cce6;border-radius:6px;padding:6px 10px;font-size:14px';
-    var sm = 'color:#666;font-size:12px;line-height:1.55;margin:4px 0 2px';
-    return '<details open style="' + box + ';background:#fbf9fd"><summary style="cursor:pointer;font-weight:bold;color:#6b3d8f;padding:2px 0">🏬 백화점 RT 요청 순서</summary>' + dept +
-      '<details style="' + sm + '"><summary style="cursor:pointer">규칙 보기</summary>' +
+    var sm = 'color:#666;font-size:11px;line-height:1.55;margin:4px 0 2px';
+    var line = top && top.length ? top.join(' · ') : '<span style="color:#888">요청할 매장 없음</span>';
+    if (multi) line = '사이즈별로 보기';
+    return '<details style="margin:6px 0;border:1px solid #d9cce6;border-radius:6px;padding:3px 8px;font-size:12px;background:#fbf9fd">' +
+      '<summary style="cursor:pointer;padding:2px 0;color:#444"><b style="color:#6b3d8f">RT</b> ' + line + '</summary>' + dept +
+      '<details style="' + sm + '"><summary style="cursor:pointer">백화점 규칙</summary>' +
       '· 재고 많은 매장부터 (3개 이상 있으면 그 매장)<br>· 재고 같으면 하위 매장부터: 대전 → 부산 → 수원 → 월드타워 → 하남 → 판교·본점<br>' +
       '· 현대판교·롯데본점(Top3)은 SKU당 2pcs 유지<br>· 메일 제목 맨 앞에 <b>[매장RT]</b><br>· 고객 상태 비교로는 요청 불가 · 홀딩 중이어도 다른 매장 판매면 이동<br>' +
-      '· 불량은 수선 먼저, 수선 불가는 MD 레포트 · 사소한 스크래치·DP 상품은 상태 공유 후 합의<br>· MD 지시가 있으면 MD 지시 우선</details></details>' +
-      '<details style="' + box + ';background:#f8fbff"><summary style="cursor:pointer;font-weight:bold;color:#2e5e8f;padding:2px 0">💻 온라인(디지털 오더) 요청 순서</summary>' + onl +
-      '<div style="' + sm + '">· 재고 많은 매장부터 · 같으면 M.COM 순(월드타워 → 부산 → 대전 → 수원 → 하남 → 본점 → 판교)<br>· Retail 공유메일 기준 <b>행사 진행 매장은 빼고</b> 다음 순서로<br>· 재고 이동·전산 처리는 <b>오후 3시까지</b> · 오배송은 최종 출고 매장이 고객 연락·전산 처리</div></details>';
+      '· 불량은 수선 먼저, 수선 불가는 MD 레포트 · 사소한 스크래치·DP 상품은 상태 공유 후 합의<br>· MD 지시가 있으면 MD 지시 우선</details>' +
+      '<details style="margin:4px 0 2px"><summary style="cursor:pointer;color:#2e5e8f;font-weight:bold">💻 온라인 요청 순서</summary>' + onl +
+      '<div style="' + sm + '">· 재고 많은 매장부터 · 같으면 M.COM 순(월드타워 → 부산 → 대전 → 수원 → 하남 → 본점 → 판교)<br>· Retail 공유메일 기준 <b>행사 진행 매장은 빼고</b> 다음 순서로<br>· 재고 이동·전산 처리는 <b>오후 3시까지</b> · 오배송은 최종 출고 매장이 고객 연락·전산 처리</div></details></details>';
   }
+
 
 /* 품번 검색 (일부 입력 가능) */
 async function searchStyle(q){
@@ -343,8 +347,8 @@ show('<div class="card">'+imgTag(t.code,true)+'<div class="nm">'+esc(t.code)+'</
 '<a class="btn" href="https://m.brand.naver.com/mulberry/search?q='+encodeURIComponent(t.name&&t.name!==t.code?t.name:t.code.split('/')[0])+'" target="_blank">🟢 네이버 스토어</a>'+
 '<a class="btn" href="https://www.mulberry.com/kr/search?q='+encodeURIComponent(t.code.split('/')[0])+'" target="_blank">🛍 공식몰</a>'+
 (list.length>1?'<button class="btn" id="back">← 목록</button>':'')+
-'</div>'+'<div id="colors"></div>'+
-__rtOrder(rows.map(r=>({store:r.store,storeCode:r.code,size:r.size,real:r.real})),ME)+
+'</div>'+__rtOrder(rows.map(r=>({store:r.store,storeCode:r.code,size:r.size,real:r.real})),ME)+
+'<div id="colors"></div>'+
 '<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 2px 8px"><b>매장별 실재고</b><button class="btn" id="tg" style="margin:0">'+(onlyHas?'전체 매장 보기':'재고 있는 곳만')+'</button></div>'+
 (vis.length?vis.map(r=>'<div class="row '+(r.code===ME?'me':r.real>0?'has':'zero')+'"><div class="s">'+esc(r.store)+' <small>'+esc(r.code)+'</small></div><div class="z">'+esc(r.size)+'</div><div class="r">'+r.real+'</div></div>').join(''):(rows.length?'<div class="msg">재고 있는 매장이 없어요.</div>':'<div class="msg">세원에서 매장 재고를 받아오지 못했어요.'+(badSession?'<br>세원 로그인이 풀렸거나 덜 된 상태예요. <a href="'+BASE+'/" style="color:#5b2c83">세원에서 직접 로그인</a>한 뒤 다시 눌러 주세요.':'')+'<br><small style="color:#aaa">v6.2 · '+esc(lastDiag)+'</small></div>')));
 const tg=$('tg');if(tg)tg.onclick=()=>{onlyHas=!onlyHas;render();};

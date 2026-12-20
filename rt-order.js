@@ -26,7 +26,7 @@
     rows.forEach(function (r) { var k = r.size || ''; (bySize[k] = bySize[k] || []).push(r); });
     var sizes = Object.keys(bySize), multi = sizes.length > 1;
     var td = 'padding:2px 5px;border-bottom:1px solid #eee';
-    var dept = '', onl = '';
+    var dept = '', onl = '', top = null;
     sizes.forEach(function (sz) {
       var list = bySize[sz];
       var head = multi ? '<div style="font-weight:bold;margin:6px 0 2px">사이즈 ' + __rtEsc(sz || '-') + '</div>' : '';
@@ -39,6 +39,7 @@
         if (d.top3 && r.real < 3) no.push(x); else ok.push(x);
       });
       ok.sort(function (a, b) { return b.r.real - a.r.real || b.d.lv - a.d.lv; });
+      if (!top) top = ok.slice(0, 2).map(function (x, i) { return (i + 1) + '순위 <b>' + __rtEsc(x.d.nm) + ' ' + x.r.real + '개</b>'; });
       var h = '';
       ok.forEach(function (x, i) {
         var tag = x.r.real >= 3 ? '<span style="color:#1a7f37">3개 이상</span>' : '';
@@ -58,15 +59,17 @@
       });
       onl += head + (g ? '<table style="width:100%;border-collapse:collapse;margin:0">' + g + '</table>' : '<div style="color:#888">재고 있는 온라인 대상 매장이 없어요.</div>');
     });
-    var box = 'margin:8px 0;border:1px solid #d9cce6;border-radius:6px;padding:4px 8px;font-size:12px';
     var sm = 'color:#666;font-size:11px;line-height:1.55;margin:4px 0 2px';
-    return '<details open style="' + box + ';background:#fbf9fd"><summary style="cursor:pointer;font-weight:bold;color:#6b3d8f;padding:2px 0">🏬 백화점 RT 요청 순서</summary>' + dept +
-      '<details style="' + sm + '"><summary style="cursor:pointer">규칙 보기</summary>' +
+    var line = top && top.length ? top.join(' · ') : '<span style="color:#888">요청할 매장 없음</span>';
+    if (multi) line = '사이즈별로 보기';
+    return '<details style="margin:6px 0;border:1px solid #d9cce6;border-radius:6px;padding:3px 8px;font-size:12px;background:#fbf9fd">' +
+      '<summary style="cursor:pointer;padding:2px 0;color:#444"><b style="color:#6b3d8f">RT</b> ' + line + '</summary>' + dept +
+      '<details style="' + sm + '"><summary style="cursor:pointer">백화점 규칙</summary>' +
       '· 재고 많은 매장부터 (3개 이상 있으면 그 매장)<br>· 재고 같으면 하위 매장부터: 대전 → 부산 → 수원 → 월드타워 → 하남 → 판교·본점<br>' +
       '· 현대판교·롯데본점(Top3)은 SKU당 2pcs 유지<br>· 메일 제목 맨 앞에 <b>[매장RT]</b><br>· 고객 상태 비교로는 요청 불가 · 홀딩 중이어도 다른 매장 판매면 이동<br>' +
-      '· 불량은 수선 먼저, 수선 불가는 MD 레포트 · 사소한 스크래치·DP 상품은 상태 공유 후 합의<br>· MD 지시가 있으면 MD 지시 우선</details></details>' +
-      '<details style="' + box + ';background:#f8fbff"><summary style="cursor:pointer;font-weight:bold;color:#2e5e8f;padding:2px 0">💻 온라인(디지털 오더) 요청 순서</summary>' + onl +
-      '<div style="' + sm + '">· 재고 많은 매장부터 · 같으면 M.COM 순(월드타워 → 부산 → 대전 → 수원 → 하남 → 본점 → 판교)<br>· Retail 공유메일 기준 <b>행사 진행 매장은 빼고</b> 다음 순서로<br>· 재고 이동·전산 처리는 <b>오후 3시까지</b> · 오배송은 최종 출고 매장이 고객 연락·전산 처리</div></details>';
+      '· 불량은 수선 먼저, 수선 불가는 MD 레포트 · 사소한 스크래치·DP 상품은 상태 공유 후 합의<br>· MD 지시가 있으면 MD 지시 우선</details>' +
+      '<details style="margin:4px 0 2px"><summary style="cursor:pointer;color:#2e5e8f;font-weight:bold">💻 온라인 요청 순서</summary>' + onl +
+      '<div style="' + sm + '">· 재고 많은 매장부터 · 같으면 M.COM 순(월드타워 → 부산 → 대전 → 수원 → 하남 → 본점 → 판교)<br>· Retail 공유메일 기준 <b>행사 진행 매장은 빼고</b> 다음 순서로<br>· 재고 이동·전산 처리는 <b>오후 3시까지</b> · 오배송은 최종 출고 매장이 고객 연락·전산 처리</div></details></details>';
   }
 
   window.sewonRtOrder = __rtOrder;
