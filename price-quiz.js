@@ -57,7 +57,9 @@
     '#' + ID + ' .kd.n{background:#e3f1e7;color:#1a7f37}#' + ID + ' .kd.s{background:#fde4e4;color:#c62828}#' + ID + ' .kd.p{background:#fff1dc;color:#b26a00}' +
     '#' + ID + ' .nm{font-size:22px;font-weight:bold;line-height:1.3;margin:4px 0 2px;word-break:keep-all}' +
     '#' + ID + ' .en{color:#666;font-size:13px;margin-bottom:8px}' +
-    '#' + ID + ' .cd{font:bold 13px Consolas,monospace;color:' + C + '}' +
+    '#' + ID + ' .cd{font:bold 17px Consolas,monospace;color:' + C + ';line-height:1.4}' +
+    '#' + ID + ' .cd .cl{font:bold 16px "Malgun Gothic",sans-serif;color:#333}' +
+    '#' + ID + ' .cd .st{display:inline-block;font:bold 16px "Malgun Gothic",sans-serif;color:#fff;background:#1a7f37;border-radius:10px;padding:1px 10px;margin-left:2px}' +
     '#' + ID + ' .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}' +
     '#' + ID + ' .opt{min-height:56px;font-size:18px!important;font-weight:bold;border:1px solid #d8cfe2;background:#fff;border-radius:10px}' +
     '#' + ID + ' .opt:hover{border-color:' + C + '}' +
@@ -263,8 +265,8 @@
     var title = cur.ko || cur.name || cur.code;
     $('[data-body]').innerHTML = '<div class="wrap"><div class="q">' +
       '<div class="pic"><img src="' + IMG + imgId(cur.code) + '.webp?w=600" alt=""></div>' +
-      '<div class="side"><div class="cd">' + esc(cur.code) + ' <span data-col style="color:#555;font-weight:normal">' + esc(cur.color || '') + '</span>' +
-        ' <span style="color:#1a7f37">· 우리 매장 ' + cur.real + '개</span></div>' +
+      '<div class="side"><div class="cd">' + esc(cur.code) + ' <span data-col class="cl">' + esc(cur.color || '') + '</span>' +
+        ' <span class="st">재고 ' + cur.real + '개</span></div>' +
       '<div class="kd" data-kd>판매구분 확인 중…</div>' +
       '<div class="nm">' + esc(title) + '</div>' +
       (cur.name && cur.name !== title ? '<div class="en">' + esc(cur.name) + '</div>' : '<div class="en"></div>') +
