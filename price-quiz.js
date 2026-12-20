@@ -50,21 +50,23 @@
     '#' + ID + ' .chip.on{background:' + C + ';color:#fff}' +
     '#' + ID + ' .wrap{max-width:760px;margin:0 auto;padding:14px 16px}' +
     '#' + ID + ' .q{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.1);padding:16px;display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}' +
-    '#' + ID + ' .pic{flex:0 0 260px;max-width:100%;aspect-ratio:4/5;background:#f3f1f5;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#aaa;overflow:hidden}' +
+    '#' + ID + ' .pic{flex:0 0 200px;max-width:100%;height:250px;background:#f3f1f5;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#aaa;overflow:hidden}' +
     '#' + ID + ' .pic img{width:100%;height:100%;object-fit:contain}' +
     '#' + ID + ' .side{flex:1 1 280px;min-width:0}' +
+    '#' + ID + ' .kd{display:inline-block;margin:4px 0 2px;padding:2px 10px;border-radius:10px;font-weight:bold;font-size:13px;background:#eee;color:#555}' +
+    '#' + ID + ' .kd.n{background:#e3f1e7;color:#1a7f37}#' + ID + ' .kd.s{background:#fde4e4;color:#c62828}#' + ID + ' .kd.p{background:#fff1dc;color:#b26a00}' +
     '#' + ID + ' .nm{font-size:22px;font-weight:bold;line-height:1.3;margin:4px 0 2px;word-break:keep-all}' +
-    '#' + ID + ' .en{color:#666;font-size:13px;margin-bottom:12px}' +
+    '#' + ID + ' .en{color:#666;font-size:13px;margin-bottom:8px}' +
     '#' + ID + ' .cd{font:bold 13px Consolas,monospace;color:' + C + '}' +
     '#' + ID + ' .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}' +
     '#' + ID + ' .opt{min-height:56px;font-size:18px!important;font-weight:bold;border:1px solid #d8cfe2;background:#fff;border-radius:10px}' +
     '#' + ID + ' .opt:hover{border-color:' + C + '}' +
     '#' + ID + ' .opt.good{background:#1a7f37;border-color:#1a7f37;color:#fff}' +
     '#' + ID + ' .opt.bad{background:#c62828;border-color:#c62828;color:#fff}' +
-    '#' + ID + ' .res{min-height:44px;margin-top:10px;font-size:15px;line-height:1.5}' +
+    '#' + ID + ' .res{min-height:22px;margin-top:8px;font-size:15px;line-height:1.5}' +
     '#' + ID + ' .ok{color:#1a7f37;font-weight:bold}#' + ID + ' .ng{color:#c62828;font-weight:bold}' +
     '#' + ID + ' .inp{width:100%;font-size:20px;padding:10px 12px;border:1px solid #d8cfe2;border-radius:10px;text-align:right;box-sizing:border-box}' +
-    '#' + ID + ' .nx{margin-top:10px;padding:8px 16px;border:1px solid ' + C + ';background:#f5effa;color:' + C + ';border-radius:8px;font-weight:bold}' +
+    '#' + ID + ' .nx{margin-top:6px;padding:8px 16px;border:1px solid ' + C + ';background:#f5effa;color:' + C + ';border-radius:8px;font-weight:bold}' +
     '</style>' +
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
     '<b style="font-size:15px">가격 퀴즈</b><span data-sum style="opacity:.9"></span><span style="flex:1"></span>' +
@@ -88,7 +90,7 @@
     var seen = {};
     return Array.prototype.map.call(doc.querySelectorAll('tr[onclick*="Pop_StyleDetail"]'), function (tr) {
       var c = Array.prototype.map.call(tr.children, function (td) { return td.textContent.replace(/\s+/g, ' ').trim(); });
-      return { code: c[0].toUpperCase(), color: c[1], fp: num(c[3]), np: num(c[4]), real: num(c[7]), name: '', ko: '' };
+      return { code: c[0].toUpperCase(), color: c[1], size: c[2], fp: num(c[3]), np: num(c[4]), real: num(c[7]), name: '', ko: '' };
     }).filter(function (x) {
       if (!/^[A-Z]{2}\d{4}/.test(x.code) || !x.np || seen[x.code]) return false; // 사이즈만 다른 줄은 한 문제로
       seen[x.code] = 1; return true;
@@ -131,6 +133,29 @@
     var off = await window.sewonOfficial();
     items.forEach(function (x) { x.ko = off.byCode[x.code] || ''; });
   } catch (e) {}
+
+  // 판매구분 (세원 판매등록이 쓰는 가격정보 조회 · 조회만)
+  var KIND = { '0': '정상', '1': '할인', '2': '가격인하', '3': '균일', '8': '수선', '9': '기획', '10': 'MFO', '11': 'SPECIALS', '12': 'MFS' };
+  var kindCache = {};
+  async function kindOf(x) {
+    if (kindCache[x.code] !== undefined) return kindCache[x.code];
+    var r = null;
+    try {
+      var q = await fetch('/mulberry/00_Common/lib/CommInfoPrcs.asp?mode=price&styleno=' + encodeURI(x.code) + '&color=' + encodeURI(x.color || '') +
+        '&size=' + encodeURI(x.size || 'F') + '&sdate=' + today.replace(/-/g, '') + '&type=0', { credentials: 'include' });
+      var t = new TextDecoder('euc-kr').decode(await q.arrayBuffer());
+      var g = function (n) { var m = t.match(new RegExp(n + '\\s*=\\s*"([^"]*)"')); return m ? m[1] : null; };
+      if (g('g_slekind') != null) r = { k: g('g_slekind'), dc: +g('g_dc') || 0, p: +g('g_sdanga') || 0 };
+    } catch (e) {}
+    return (kindCache[x.code] = r);
+  }
+  function kindTag(x, r) {
+    var off = x.fp && x.np < x.fp ? Math.round((1 - x.np / x.fp) * 100) : 0;
+    if (r && r.k === '1' && r.dc > 0) return ['p', '기간행사 ' + r.dc + '% → ' + won(r.p)];
+    if (r && r.k === '0') return off ? ['n', '정상 (가격조정 ' + off + '%↓)'] : ['n', '정상'];
+    if (r && KIND[r.k]) return ['s', KIND[r.k] + (off ? ' ' + off + '%↓' : '')];
+    return off ? ['s', '세일 ' + off + '%↓'] : ['n', '정상'];
+  }
 
   // 3) 퀴즈
   var stats = {};
@@ -208,19 +233,25 @@
     $('[data-body]').innerHTML = '<div class="wrap"><div class="q">' +
       '<div class="pic"><img src="' + IMG + imgId(cur.code) + '.webp?w=600" alt=""></div>' +
       '<div class="side"><div class="cd">' + esc(cur.code) + (cur.color ? ' <span style="color:#888;font-weight:normal">' + esc(cur.color) + '</span>' : '') + '</div>' +
+      '<div class="kd" data-kd>판매구분 확인 중…</div>' +
       '<div class="nm">' + esc(title) + '</div>' +
       (cur.name && cur.name !== title ? '<div class="en">' + esc(cur.name) + '</div>' : '<div class="en"></div>') +
       (mode === 'choice'
         ? '<div class="opts">' + opts.map(function (v, i) { return '<button class="opt" data-v="' + v + '">' + won(v) + '</button>'; }).join('') + '</div>' +
-          '<div style="color:#888;font-size:12px;margin-top:6px">숫자키 1~4로 골라도 돼요</div>'
+          ''
         : '<input class="inp" data-in inputmode="numeric" placeholder="현재판매가 (125 = 125만원)" autocomplete="off">') +
       '<div class="res" data-res></div>' +
-      '<button class="nx" data-nx>다음 문제 →</button> <span style="color:#888;font-size:12px">답한 뒤 Enter로 다음</span>' +
+      '<button class="nx" data-nx>다음 문제 →</button> <span style="color:#888;font-size:12px">답하면 자동으로 넘어가요</span>' +
       (s.ok || s.ng ? '<div style="color:#888;font-size:12px;margin-top:8px">이 품번 지금까지 맞힘 ' + (s.ok || 0) + ' / 틀림 ' + (s.ng || 0) + '</div>' : '') +
       '</div></div></div>';
     var im = $('.pic img');
     im.onerror = function () { im.parentNode.innerHTML = '공식몰 사진 없음'; };
     if (mode === 'input') setTimeout(function () { var i = $('[data-in]'); if (i) i.focus(); }, 30);
+    var q0 = cur, k0 = qid;
+    kindOf(q0).then(function (r) {
+      var el = $('[data-kd]'); if (!el || k0 !== qid) return;
+      var t = kindTag(q0, r); el.className = 'kd ' + t[0]; el.textContent = t[1];
+    });
   }
   function answer(v) {
     if (answered || !cur) return;
@@ -238,7 +269,7 @@
     var gap = mode === 'input' && !ok && v != null ? '<br><span style="color:#888">입력 ' + won(v) + ' (' + (v > cur.np ? '+' : '') + (v - cur.np).toLocaleString('ko-KR') + '원)</span>' : '';
     $('[data-res]').innerHTML = (ok ? '<span class="ok">정답! ' + won(cur.np) + '</span>' : '<span class="ng">정답은 ' + won(cur.np) + '</span>') + sale + gap;
     sum();
-    if (ok) { var t = qid; setTimeout(function () { if (t === qid && P.isConnected) next(); }, 1200); }
+    var t = qid; setTimeout(function () { if (t === qid && P.isConnected) next(); }, ok ? 1000 : 2300); // 틀리면 정답 볼 시간을 조금 더
   }
   $('[data-body]').addEventListener('click', function (e) {
     var o = e.target.closest('.opt'); if (o) { answer(+o.getAttribute('data-v')); return; }
