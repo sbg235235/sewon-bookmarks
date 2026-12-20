@@ -187,6 +187,16 @@
   });
   $('[data-wo]').onclick = function () { wrongOnly = !wrongOnly; setTop(); next(); };
 
+  // 가방·지갑을 더 자주 (이름으로 구분, 모르면 품번 앞자리로)
+  var BAG = /BAG|TOTE|SHOULDER|CROSSBODY|SATCHEL|BUCKET|BACKPACK|CLUTCH|HOBO|MESSENGER|BRIEFCASE|BAYSWATER|ALEXA|LILY|IRIS|ROXANNE|DARLEY|AMBERLEY|PIMLICO|ISLINGTON|ANTONY|BELTED|REPORTER|BOSTON|CLOVELLY|백|토트|숄더|크로스바디|버킷|백팩|클러치|베이스워터|알렉사|릴리|아이리스|록산/i;
+  var WAL = /WALLET|PURSE|CARD|COIN|지갑|카드|코인/i;
+  function catW(x) {
+    var t = (x.ko || '') + ' ' + (x.name || '');
+    if (WAL.test(t)) return 3;
+    if (BAG.test(t)) return 3;
+    if (!t.trim() && /^(HH|RL|RK)/.test(x.code)) return 2;
+    return 1;
+  }
   function pool() {
     var ks = Object.keys(sel);
     return items.filter(function (x) { return (!ks.length || sel[x.code.slice(0, 2)]) && (!wrongOnly || (stats[x.code] || {}).last === 0); });
@@ -197,7 +207,7 @@
       var s = stats[x.code] || {}, v = 1 + (s.ng || 0) * 2 - (s.ok || 0) * 0.4;
       if (!s.ok && !s.ng) v += 1; if (s.last === 0) v += 2;
       if (recent.indexOf(x.code) >= 0) v *= L.length > 6 ? 0.02 : 0.3;
-      return Math.max(0.2, v);
+      return Math.max(0.2, v) * catW(x);
     });
     var r = Math.random() * w.reduce(function (a, b) { return a + b; }, 0);
     for (var i = 0; i < L.length; i++) { r -= w[i]; if (r <= 0) return L[i]; }
