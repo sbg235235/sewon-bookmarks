@@ -104,6 +104,12 @@
   // ===== RT 요청 메일: 내용이 채워진 새 메일 창만 연다(보내기는 직접). 매장별 주소·참조는 이 PC(localStorage)에만 저장, 코드에는 넣지 않음 =====
   var __mk = 'sewon_rt_mail';
   function __mBook() { try { var b = JSON.parse(localStorage.getItem(__mk) || '{}'); return { to: b.to || {}, cc: b.cc || '' }; } catch (e) { return { to: {}, cc: '' }; } }
+  // 매장 주소는 '매장코드@회사주소' 구성 → 한 매장만 저장돼 있으면 나머지는 같은 뒷부분으로 만든다 (주소를 코드에 적지 않으려고)
+  function __mTo(b, code) {
+    if (b.to[code]) return b.to[code];
+    for (var k in b.to) { var m = String(b.to[k]).match(/^([^@;]+)(@[^@;]+)$/); if (m && m[1] === k) return code + m[2]; }
+    return '';
+  }
   function __mText(it, size) {
     var line = [it.code, [it.name, it.color, size && size !== 'F' ? '사이즈 ' + size : ''].filter(Boolean).join(' · ')].filter(Boolean).join('\r\n'); // 품번 한 줄, 제품명 · 색상 한 줄
     return { subj: '[매장RT] 롯데부산본점_' + it.code,
@@ -152,18 +158,18 @@
     var clean = function (v) { return String(v || '').split(/[;,\n]/).map(function (s) { return s.trim(); }).filter(Boolean).join(';'); };
     var open = function () {
       var b = __mBook(), a = D.createElement('a'), enc = function (v) { return encodeURIComponent(v).replace(/%3B/g, ';').replace(/%40/g, '@'); };
-      a.href = 'mailto:' + enc(b.to[code] || '') + '?' + (b.cc ? 'cc=' + enc(b.cc) + '&' : '') + 'subject=' + encodeURIComponent(tx.subj) + '&body=' + encodeURIComponent(tx.body);
+      a.href = 'mailto:' + enc(__mTo(b, code)) + '?' + (b.cc ? 'cc=' + enc(b.cc) + '&' : '') + 'subject=' + encodeURIComponent(tx.subj) + '&body=' + encodeURIComponent(tx.body);
       D.body.appendChild(a); a.click(); a.remove();
       var L = __mLog(key), n = new Date(); L[code] = { d: (n.getMonth() + 1) + '/' + n.getDate() }; __mLog(key, L);
       __mPaint(rt, it); __mStat(btn, it, true);
     };
     if (!edit) { var had = __mLog(key)[code]; if (had && !had.no) return __mStat(btn, it); } // 이미 요청한 매장은 메일을 또 열지 않음
-    if (bk.to[code] && !edit) return open();
+    if (__mTo(bk, code) && !edit) return open();
     box.innerHTML = '<div><b>' + __rtEsc(store) + '</b> 메일 주소를 한 번만 넣어 주세요. 이 PC에만 저장돼요.</div>' +
       '<label>받는 사람<input data-m="to" placeholder="여러 명이면 ; 로 구분"></label><label>참조<input data-m="cc" placeholder="모든 매장에 똑같이 들어가요"></label>' +
       '<div class="r"><button data-m="ok">저장하고 메일 열기</button><button data-m="no">닫기</button></div>';
     var to = box.querySelector('[data-m=to]'), cc = box.querySelector('[data-m=cc]');
-    to.value = bk.to[code] || ''; cc.value = bk.cc;
+    to.value = __mTo(bk, code); cc.value = bk.cc;
     var save = function () {
       if (!clean(to.value)) { to.focus(); return; }
       var b = __mBook(); b.to[code] = clean(to.value); b.cc = clean(cc.value);
