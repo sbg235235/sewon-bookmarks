@@ -47,6 +47,8 @@
     '<style>' +
     '#' + ID + ' button{font:13px "Malgun Gothic",sans-serif;cursor:pointer}' +
     '#' + ID + ' .chip{border:1px solid ' + C + ';background:#fff;color:' + C + ';border-radius:12px;padding:3px 10px;margin:2px}' +
+    '#' + ID + ' .ft{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}' +
+    '#' + ID + ' .top .chip{background:none;border-color:#cdb8dd;color:#fff}#' + ID + ' .top .chip.on{background:#fff;color:' + C + ';font-weight:bold}' +
     '#' + ID + ' .chip.on{background:' + C + ';color:#fff}' +
     '#' + ID + ' .wrap{max-width:760px;margin:0 auto;padding:14px 16px}' +
     '#' + ID + ' .q{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.1);padding:16px;display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}' +
@@ -68,9 +70,11 @@
     '#' + ID + ' .res{min-height:22px;margin-top:8px;font-size:15px;line-height:1.5}' +
     '#' + ID + ' .ok{color:#1a7f37;font-weight:bold}#' + ID + ' .ng{color:#c62828;font-weight:bold}' +
     '#' + ID + ' .inp{width:100%;font-size:20px;padding:10px 12px;border:1px solid #d8cfe2;border-radius:10px;text-align:right;box-sizing:border-box}' +
-    '#' + ID + ' .nx{margin-top:6px;padding:8px 16px;border:1px solid ' + C + ';background:#f5effa;color:' + C + ';border-radius:8px;font-weight:bold}' +
+    '#' + ID + ' .nx{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:38px;padding:6px 10px;line-height:1.2;font-size:13px;text-decoration:none;border:1px solid ' + C + ';background:#f5effa;color:' + C + ';border-radius:8px;font-weight:bold}' +
+    // PC: 품번 조회 창과 같은 크기(640px)·오른쪽 위. 폰은 phone-stock.js 쪽 스타일을 씀
+    '@media(min-width:900px){#' + ID + '{inset:16px 10px auto auto!important;width:640px;box-sizing:border-box;height:min(580px,calc(100vh - 28px))}#' + ID + ' [data-sum]{order:9;flex:0 0 100%;font-size:12px}#' + ID + ' .top .chip{min-width:76px}#' + ID + ' [data-chips]{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px}#' + ID + ' .chip{margin:0;padding:0 4px;height:26px;font-size:12px;box-sizing:border-box}#' + ID + ' .wrap{padding:10px}#' + ID + ' .q{padding:12px;gap:14px;flex-wrap:nowrap}#' + ID + ' .pic{flex-basis:210px;height:262px}#' + ID + ' .cd{font-size:14px}#' + ID + ' .cd .cl,#' + ID + ' .cd .st{font-size:13px}#' + ID + ' .nm{font-size:18px}#' + ID + ' .opt{min-height:46px;font-size:16px!important}}' +
     '</style>' +
-    '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+    '<div class="top" style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
     '<b style="font-size:15px">가격 퀴즈</b><span data-sum style="opacity:.9"></span><span style="flex:1"></span>' +
     '<button data-mode="choice" class="chip">보기 4개</button><button data-mode="input" class="chip">직접 입력</button>' +
     '<button data-wo class="chip">틀린 것만</button>' +
@@ -275,8 +279,8 @@
           ''
         : '<input class="inp" data-in inputmode="numeric" placeholder="현재판매가 (125 = 125만원)" autocomplete="off">') +
       '<div class="res" data-res></div>' +
-      '<button class="nx" data-nx>다음 문제 →</button> ' +
-      '<a class="nx" style="display:inline-block;text-decoration:none;background:#fff" target="_blank" rel="noopener" href="https://www.mulberry.com/kr/search?q=' + encodeURIComponent(cur.code.split('/')[0]) + '">공식몰 상세 ↗</a>' +
+      '<div class="ft"><button class="nx" data-nx>다음 문제 →</button>' +
+      '<a class="nx" style="background:#fff" target="_blank" rel="noopener" href="https://www.mulberry.com/kr/search?q=' + encodeURIComponent(cur.code.split('/')[0]) + '">공식몰 상세 ↗</a></div>' +
       ' <span style="color:#888;font-size:12px">답하면 자동으로 넘어가요 · 상세는 새 탭(가격도 나와요)</span>' +
       (s.ok || s.ng ? '<div style="color:#888;font-size:12px;margin-top:8px">이 품번 지금까지 맞힘 ' + (s.ok || 0) + ' / 틀림 ' + (s.ng || 0) + '</div>' : '') +
       '</div></div></div>';

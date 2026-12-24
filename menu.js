@@ -90,7 +90,7 @@
   function tabBar(doc, pg, idx) {
     var bar = doc.createElement('div');
     bar.className = TAB;
-    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:0 0 7px;margin:0 0 7px;border-bottom:2px solid #e6dcef;' +
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:7px 10px;margin:0;border-bottom:2px solid #e6dcef;' +
       'font:12px "Malgun Gothic",sans-serif;position:relative;z-index:1';
     var hh = '<b style="color:#6b3d8f;margin-right:4px">' + pg[0] + '</b>';
     pg[2].forEach(function (t, j) {
@@ -99,7 +99,7 @@
         'border:1px solid #6b3d8f;font:bold 12px \'Malgun Gothic\',sans-serif;' +
         (on ? 'background:#6b3d8f;color:#fff' : 'background:#fff;color:#6b3d8f') + '">' + t[0] + '</button>';
     });
-    hh += '<button data-menu="1" title="세원 메뉴" style="margin-left:auto;padding:4px 9px;border-radius:14px;cursor:pointer;border:1px solid #bbb;background:#fff;color:#666;font:12px \'Malgun Gothic\',sans-serif">메뉴</button>';
+    hh += '<button data-menu="1" title="세원 메뉴" style="margin-left:auto;padding:4px 11px;border-radius:14px;cursor:pointer;border:1px solid #bbb;background:#fff;color:#666;font:12px \'Malgun Gothic\',sans-serif">메뉴</button>';
     bar.innerHTML = hh;
     bar.onclick = function (e) {
       var b = e.target.closest && e.target.closest('button');
