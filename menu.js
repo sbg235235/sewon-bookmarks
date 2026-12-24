@@ -19,11 +19,12 @@
       ['전 매장 재고', 'all-stock.js'],
       ['프로모션 미리보기', 'promo.js']
     ]],
-    ['리포트', '주간 · 전년 · 판매 내역 · 신규/기존', [
+    ['리포트', '주간 · 전년 · 판매 내역 · 타겟', [
       ['주간 리포트', 'weekly.js'],
       ['전년 동요일 비교', 'yoy.js'],
       ['판매 내역 복사', 'sales-list.js'],
-      ['신규/기존 구분', 'new-existing.js']
+      ['신규/기존 구분', 'new-existing.js'],
+      ['타겟 달성', 'target.js']
     ]]
   ];
   var ID = 'sewon_menu';
@@ -66,6 +67,7 @@
   var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
     '<b style="font-size:14px;color:#6b3d8f">세원 메뉴</b>' +
     '<span data-x="1" style="cursor:pointer;font-size:16px;padding:0 4px">✕</span></div>' +
+    '<div data-tg="1" title="타겟 달성 자세히 보기" style="cursor:pointer;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#888">타겟 달성 불러오는 중…</div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">';
   PAGES.forEach(function (pg, i) {
     h += '<button data-i="' + i + '" style="text-align:left;padding:8px 10px;border:1px solid #6b3d8f;background:#f5effa;' +
@@ -188,7 +190,7 @@
     };
     cur = state;
     // 이미 떠 있는 기능 패널은 먼저 닫기 (기능 코드가 '이미 있으면 닫기'로 동작하는 경우 대비)
-    var KNOWN = ['__cust', '__rtauto', 'yn-quick', '__smsPanel', '__smsQR', '__pbx', 'sewon_stock_gallery', 'sewon_all_stock', 'sewon_promo', 'sewon_price_quiz',
+    var KNOWN = ['__cust', '__rtauto', 'yn-quick', '__smsPanel', '__smsQR', '__pbx', 'sewon_stock_gallery', 'sewon_all_stock', 'sewon_promo', 'sewon_tgt', 'sewon_price_quiz',
       'yn_yoy_panel', 'yn_weekly', 'yn_salelist', 'nvx_panel'];
     liveFrames().forEach(function (w) {
       KNOWN.forEach(function (id) { try { var o = w.document.getElementById(id); if (o) o.remove(); } catch (e) {} });
@@ -240,10 +242,33 @@
   P.onclick = function (e) {
     var t = e.target;
     if (t.closest && t.closest('[data-x]')) { P.remove(); return; }
+    if (t.closest && t.closest('[data-tg]')) {
+      P.remove();
+      PAGES.forEach(function (g) { g[2].forEach(function (f, j) { if (f[1] === 'target.js') launch(g, j); }); });
+      return;
+    }
     var b = t.closest && t.closest('[data-i]');
     if (!b) return;
     var pg = PAGES[+b.getAttribute('data-i')];
     P.remove();
     launch(pg, 0);
   };
+
+  // 맨 위 타겟 막대: 이번 주·이번 달 달성률 (계산은 target-core.js, 타겟은 이 PC에만 저장)
+  (async function () {
+    var box = P.querySelector('[data-tg]');
+    try {
+      if (!window.sewonTarget) (0, eval)(await (await fetch(REPO + 'target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
+      var T = window.sewonTarget, r = await T.calc();
+      if (!r) { box.innerHTML = '<b style="color:#6b3d8f">타겟 달성</b> · 눌러서 업무일지 엑셀을 넣으면 달성률이 보여요'; return; }
+      var bar = function (nm, o) {
+        var ok = o.t > 0 && o.rest <= 0, c = ok ? '#1a7f37' : '#6b3d8f';
+        return '<div style="display:grid;grid-template-columns:50px 1fr 46px 112px;gap:6px;align-items:center;line-height:20px;color:#222;white-space:nowrap"><b>' + nm + '</b>' +
+          '<span style="height:10px;border-radius:5px;background:#eee6f4;overflow:hidden"><i style="display:block;height:100%;background:' + c + ';width:' + Math.max(0, Math.min(100, o.pct * 100)) + '%"></i></span>' +
+          '<b style="text-align:right;color:' + c + '">' + (o.t ? T.pct(o.pct) : '-') + '</b><span style="text-align:right">' + (!o.t ? '타겟 없음' : ok ? '+' + T.won(-o.rest) + '원' : T.won(o.rest) + '원 남음') + '</span></div>';
+      };
+      box.innerHTML = bar('이번 주', r.week) + bar('이번 달', r.month) +
+        (r.week.miss || !r.inMonth ? '<div style="color:#c62828">타겟이 비어 있는 날이 있어요 · 눌러서 엑셀 넣기</div>' : r.month.need > 0 ? '<div style="color:#666">이번 달 타겟까지 오늘 <b>' + T.won(r.month.need) + '원</b></div>' : '');
+    } catch (e) { box.textContent = '타겟 달성 · 매출을 불러오지 못했어요 (로그인 확인)'; }
+  })();
 })();

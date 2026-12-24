@@ -72,6 +72,10 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 
 품번 조회(PC)의 RT 순서에서 ✉ 메일 → 받는 사람·참조·제목·본문이 채워진 새 메일 창(mailto)을 연다. 보내기는 직접. 매장 주소는 매장코드@회사주소 구성이라 한 매장만 저장하면 나머지는 자동. 주소(`sewon_rt_mail`)와 품번별 요청 기록(`sewon_rt_log`, 30일)은 그 PC의 localStorage에만 저장 — 주소를 코드에 넣지 말 것.
 
+### 타겟 달성
+
+`target.js`(화면) + `target-core.js`(계산, 세원 메뉴 맨 위 막대와 같이 씀). 업무일지 엑셀을 끌어다 놓으면 '매출' 시트의 WK·Date·Target만 읽어 그 PC(localStorage `sewon_target`)에 저장하고, 세원 매출과 비교한다. '이번 달'은 넣은 날짜 전체(35일이 넘으면 4·5·4주 기준). 타겟 금액을 저장소에 올리지 말 것.
+
 ### 프로모션 미리보기
 
 `promo.js` — 본사 엑셀(라인리스트·매장재고)을 끌어다 놓으면 새로 추가/계속 할인/정가로 환원 상품을 사진과 우리 매장 실재고로 보여 준다. 엑셀 내용은 그 PC(localStorage `sewon_promo_list`)에만 둔다 — 시작 전 행사 내용을 저장소에 올리지 말 것.

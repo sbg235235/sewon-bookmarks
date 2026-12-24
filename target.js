@@ -1,0 +1,127 @@
+// 타겟 달성: 오늘·이번 주·이번 달 타겟 대비 세원 매출 (계산은 target-core.js)
+(async function () {
+  var ID = 'sewon_tgt', C = '#6b3d8f', G = '#1a7f37', LIB = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', SRI = 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';
+  function frames(w, a) { a = a || []; try { a.push(w); for (var i = 0; i < w.frames.length; i++) frames(w.frames[i], a); } catch (e) {} return a; }
+  var all = frames(window.top), was = false, host = null, best = -1;
+  all.forEach(function (w) { try { var o = w.document.getElementById(ID); if (o) { o.remove(); was = true; } } catch (e) {} });
+  if (was) return;
+  all.forEach(function (w) {
+    try {
+      if (!w.document.body || w.document.body.tagName !== 'BODY') return;
+      var s = (w.innerWidth || 0) * (w.innerHeight || 0);
+      if (w.frameElement && w.frameElement.tagName === 'IFRAME') s /= 100;
+      if (/^mainframe$/i.test(w.name)) s *= 100;
+      if (s > best) { best = s; host = w; }
+    } catch (e) {}
+  });
+  host = host || window;
+  var D = host.document, P = D.createElement('div'), I = '#' + ID;
+  P.id = ID;
+  P.style.cssText = 'position:fixed;top:16px;right:10px;width:640px;max-width:calc(100vw - 20px);max-height:calc(100vh - 28px);box-sizing:border-box;overflow:auto;z-index:2147483646;background:#fff;' +
+    'border:2px solid ' + C + ';border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.35);font:13px "Malgun Gothic",sans-serif;color:#222';
+  P.innerHTML = '<style>' +
+    I + ' .r{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;padding:10px 0;border-bottom:1px solid #eee}' + I + ' .r>b{font-size:14px;color:' + C + '}' +
+    I + ' .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}' + I + ' .big{font-size:20px;font-weight:bold}' +
+    I + ' .bar{height:12px;border-radius:6px;background:#eee6f4;overflow:hidden;margin:4px 0}' + I + ' .bar i{display:block;height:100%;background:' + C + '}' + I + ' .bar i.ok{background:' + G + '}' +
+    I + ' .sub{color:#666;font-size:12px}' + I + ' .ok{color:' + G + '}' +
+    I + ' table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}' + I + ' th{background:#efe8f5;padding:4px 6px;text-align:right;white-space:nowrap}' + I + ' td{padding:4px 6px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap}' +
+    I + ' th:first-child,' + I + ' td:first-child{text-align:left}' + I + ' tr.now td{background:#f5effa;font-weight:bold}' +
+    I + ' .bt{display:flex;gap:6px;margin-top:10px}' + I + ' .bt button{flex:1 1 0;height:38px;border:1px solid ' + C + ';border-radius:6px;background:#f5effa;color:' + C + ';font:bold 12px "Malgun Gothic",sans-serif;white-space:nowrap;cursor:pointer}' +
+    I + ' .bt button.m{background:' + C + ';color:#fff}' + I + ' .drop{border:2px dashed ' + C + ';border-radius:8px;padding:24px 12px;text-align:center;line-height:1.8;color:#555;margin-top:10px}' + I + '.over .drop{background:#f5effa}' +
+    I + ' textarea{width:100%;height:70px;box-sizing:border-box;margin-top:8px;font:12px Consolas,monospace}' + I + ' input[type=date]{height:28px;box-sizing:border-box;border:1px solid #d8cfe2;border-radius:6px;font:12px "Malgun Gothic",sans-serif;padding:0 6px}' +
+    I + ' .er{color:#c62828;margin-top:8px}' +
+    '</style><div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="font-size:14px;flex:1">타겟 달성</b><span data-x style="cursor:pointer;font-size:18px">✕</span></div>' +
+    '<div data-b style="padding:4px 12px 12px"></div><input data-file type="file" accept=".xls,.xlsx,.xlsm" style="display:none">';
+  D.body.appendChild(P);
+  var $ = function (s) { return P.querySelector(s); }, B = $('[data-b]'), T;
+  $('[data-x]').onclick = function () { P.remove(); };
+  try {
+    if (!window.sewonTarget) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
+    T = window.sewonTarget;
+  } catch (e) { B.innerHTML = '<div class="er">불러오지 못했어요. 인터넷 연결을 확인해 주세요.</div>'; return; }
+  var md = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8); };
+
+  function lib() {
+    if (host.XLSX) return Promise.resolve(host.XLSX);
+    return new Promise(function (ok, no) {
+      var s = D.createElement('script'); s.src = LIB; s.integrity = SRI; s.crossOrigin = 'anonymous';
+      s.onload = function () { host.XLSX ? ok(host.XLSX) : no('엑셀 읽는 도구를 열지 못했어요.'); }; s.onerror = function () { no('엑셀 읽는 도구를 받지 못했어요.'); }; D.head.appendChild(s);
+    });
+  }
+  function day(v, X) {
+    if (typeof v === 'number' && v > 40000 && v < 60000 && X) { var o = X.SSF.parse_date_code(v); return o.y + '-' + String(o.m).padStart(2, '0') + '-' + String(o.d).padStart(2, '0'); }
+    var m = String(v).trim().match(/^(20\d\d)[-./]\s?(\d{1,2})[-./]\s?(\d{1,2})/); return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : '';
+  }
+  async function readFile(f) { // 매출 시트의 WK·Date·Target 칸만 읽음 (다른 시트는 열지 않음)
+    if (!f) return;
+    say('<b>매출 시트에서 타겟 읽는 중…</b>');
+    try {
+      var X = await lib(), wb = X.read(new Uint8Array(await f.arrayBuffer()), { type: 'array', sheets: '매출' }), ws = wb.Sheets['매출'];
+      if (!ws) throw '"매출" 시트가 없는 파일이에요. 업무일지 엑셀인지 확인해 주세요.';
+      var R = X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }), h = -1, cd = -1, ct = -1, cw = -1, days = {}, wk = {};
+      for (var i = 0; i < Math.min(R.length, 20) && h < 0; i++) { var t = R[i].map(function (v) { return String(v).trim().toLowerCase(); }); if (t.indexOf('date') >= 0 && t.indexOf('target') >= 0) { h = i; cd = t.indexOf('date'); ct = t.indexOf('target'); cw = t.indexOf('wk'); } }
+      if (h < 0) throw '매출 시트에서 Date, Target 칸을 찾지 못했어요.';
+      R.slice(h + 1).forEach(function (r) { var k = day(r[cd], X); if (!k) return; if (String(r[ct]).trim() !== '') days[k] = T.num(r[ct]); if (cw >= 0 && +r[cw] > 0 && +r[cw] < 54) wk[k] = +r[cw]; });
+      done(days, wk);
+    } catch (e) { say('', typeof e === 'string' ? e : '엑셀을 읽지 못했어요. 회사 보안이 걸린 파일이면 아래 칸에 붙여넣어 주세요.'); }
+  }
+  function paste(v) { // 매출 시트 C~F열(Date, LY, LY.Traffic, Target) 또는 날짜·타겟 두 칸
+    var days = {}, wk = {};
+    v.split(/\r?\n/).forEach(function (l) {
+      var c = l.split('\t'), i = c.findIndex(function (x) { return day(x); }); if (i < 0) return;
+      var x = c.length - i >= 4 ? c[i + 3] : c[i + 1]; if (x === undefined || !/\d/.test(x)) return;
+      days[day(c[i])] = T.num(x); if (i >= 2 && +c[i - 2] > 0 && +c[i - 2] < 54) wk[day(c[i])] = +c[i - 2];
+    });
+    done(days, wk);
+  }
+  function done(days, wk) {
+    if (!Object.keys(days).length) return say('', '날짜와 타겟을 찾지 못했어요. 매출 시트의 Date부터 Target까지 복사해 주세요.');
+    T.save(days, wk); T.fresh(); show();
+  }
+  function say(txt, err) {
+    B.innerHTML = '<div class="drop">' + (txt || '<b style="font-size:14px;color:' + C + '">업무일지 엑셀을 여기에 끌어다 놓으세요</b><br>매출 시트의 날짜와 타겟만 읽어서 이 PC에 저장해요.') + '</div>' +
+      (err ? '<div class="er">' + err + '</div>' : '') + '<textarea placeholder="또는 매출 시트의 Date~Target 칸(C~F열)을 복사해서 여기에 붙여넣기"></textarea>' +
+      '<div class="bt"><button class="m" data-a="file">엑셀 고르기</button>' + (T.get() ? '<button data-a="back">돌아가기</button>' : '') + '</div>';
+    B.querySelector('textarea').onpaste = function (e) { var v = (e.clipboardData || host.clipboardData).getData('text'); e.preventDefault(); paste(v); };
+  }
+  function row(nm, o, sub) {
+    var ok = o.rest <= 0 && o.t > 0;
+    return '<div class="r"><b>' + nm + '</b><div><div class="top"><span class="big' + (ok ? ' ok' : '') + '">' + (o.t ? T.pct(o.pct) : '-') + '</span><b class="' + (ok ? 'ok' : '') + '">' +
+      (!o.t ? '타겟 없음' : ok ? T.won(-o.rest) + '원 초과 달성' : T.won(o.rest) + '원 남음') + '</b></div>' +
+      '<div class="bar"><i class="' + (ok ? 'ok' : '') + '" style="width:' + Math.max(0, Math.min(100, o.pct * 100)) + '%"></i></div>' +
+      '<div class="sub">타겟 ' + T.won(o.t) + ' · 매출 ' + T.won(o.s) + (sub ? '<br>' + sub : '') + '</div></div></div>';
+  }
+  async function show() {
+    if (!T.get()) return say();
+    B.innerHTML = '<div style="padding:24px;color:#888;text-align:center">세원 매출 불러오는 중…</div>';
+    var r; try { r = await T.calc(); } catch (e) { B.innerHTML = '<div class="er">세원 매출을 불러오지 못했어요. 로그인 상태를 확인해 주세요.</div><div class="bt"><button data-a="fresh">다시 불러오기</button></div>'; return; }
+    if (!P.isConnected) return;
+    var w = r.week, m = r.month, tip = function (o) { return o.need > 0 ? '오늘 <b>' + T.won(o.need) + '원</b> 하면 타겟에 맞춰 가요 (남은 금액을 요일별 타겟대로 나눔)' : ''; };
+    var warn = w.miss ? '<div class="er">이번 주 타겟이 ' + w.miss + '일 비어 있어요. 업무일지 엑셀을 다시 넣어 주세요.</div>' : !r.inMonth ? '<div class="er">저장된 기간이 지났어요. 이번 달 업무일지 엑셀을 넣어 주세요.</div>' : '';
+    var line = (w.no ? w.no + '주' : '이번 주') + ' ' + T.pct(w.pct) + (w.rest > 0 ? ' (' + T.won(w.rest) + '원 남음)' : ' (' + T.won(-w.rest) + '원 초과)') + ' / 이번 달 ' + T.pct(m.pct) + (m.rest > 0 ? ' (' + T.won(m.rest) + '원 남음)' : ' (' + T.won(-m.rest) + '원 초과)');
+    B.innerHTML = warn + row('오늘', r.day, '') + row('이번 주', w, (w.no ? w.no + '주 ' : '') + md(w.from) + '~' + md(w.to) + (tip(w) ? '<br>' + tip(w) : '')) +
+      row('이번 달', m, md(m.from) + '~' + md(m.to) + (tip(m) ? '<br>' + tip(m) : '')) +
+      '<table><tr><th>주차</th><th>타겟</th><th>매출</th><th>달성률</th><th>남은 금액</th></tr>' + r.weeks.map(function (x) {
+        return '<tr class="' + (x.now ? 'now' : '') + '"><td>' + (x.no ? x.no + '주 ' : '') + md(x.from) + '~' + md(x.to) + '</td><td>' + T.won(x.t) + '</td><td>' + T.won(x.s) + '</td><td>' + (x.t ? T.pct(x.pct) : '-') + '</td><td class="' + (x.rest <= 0 ? 'ok' : '') + '">' + (x.rest > 0 ? T.won(x.rest) : '+' + T.won(-x.rest)) + '</td></tr>'; }).join('') + '</table>' +
+      '<div class="bt"><button class="m" data-a="copy">📋 한 줄 복사</button><button data-a="fresh">매출 새로고침</button><button data-a="new">타겟 바꾸기</button></div>' +
+      '<div class="sub" style="margin-top:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">이번 달 기간 <input type="date" data-d="from" value="' + m.from + '">~<input type="date" data-d="to" value="' + m.to + '"></div>';
+    B.dataset.line = line;
+  }
+  B.onclick = function (e) {
+    var b = e.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a;
+    if (a === 'file') $('[data-file]').click(); else if (a === 'new') say(); else if (a === 'back') show(); else if (a === 'fresh') { T.fresh(); show(); }
+    else if (a === 'copy') {
+      var t = D.createElement('textarea'), ok = false; t.value = B.dataset.line; t.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(t); t.select();
+      try { ok = D.execCommand('copy'); } catch (x) {} t.remove(); b.textContent = ok ? '복사됨 ✓' : '복사 실패';
+    }
+  };
+  B.onchange = function (e) {
+    var k = e.target.dataset && e.target.dataset.d, d = T.get(); if (!k || !d || !e.target.value) return;
+    d[k] = e.target.value; if (d.from > d.to) return; T.put(d); show();
+  };
+  $('[data-file]').onchange = function () { readFile(this.files[0]); this.value = ''; };
+  P.addEventListener('dragover', function (e) { e.preventDefault(); P.classList.add('over'); });
+  P.addEventListener('dragleave', function (e) { if (!P.contains(e.relatedTarget)) P.classList.remove('over'); });
+  P.addEventListener('drop', function (e) { e.preventDefault(); P.classList.remove('over'); readFile(e.dataTransfer.files[0]); });
+  show();
+})();

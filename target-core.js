@@ -1,0 +1,68 @@
+// 타겟 달성 계산 (target.js와 세원 메뉴가 같이 씀). 타겟은 이 PC(localStorage)에만 저장 — 금액을 코드에 넣지 말 것. 매출은 세원 판매내역(P01031FR) 조회만
+(function () {
+  var KEY = 'sewon_target', DAY = 864e5, cache = null;
+  var p2 = function (n) { return String(n).padStart(2, '0'); };
+  var fmt = function (d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+  var par = function (s) { var a = s.split('-'); return new Date(+a[0], a[1] - 1, +a[2]); };
+  var add = function (s, n) { var d = par(s); d.setDate(d.getDate() + n); return fmt(d); };
+  var sunday = function (s) { return add(s, -par(s).getDay()); };
+  var num = function (s) { return +String(s == null ? '' : s).replace(/[^\d.-]/g, '') || 0; };
+  function get() { try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); return d && d.days && Object.keys(d.days).length ? d : null; } catch (e) { return null; } }
+  function put(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
+  function weekNo(d, s) { // 저장된 주차 번호 하나를 기준으로 계산
+    var k = Object.keys(d.wk || {})[0]; if (!k) return 0;
+    return d.wk[k] + Math.round((par(sunday(s)) - par(sunday(k))) / DAY / 7);
+  }
+  // 새 타겟 저장: 같은 날짜는 새 값으로 바꾸고, 이번 달(회계 기간)을 정함
+  function save(days, wk) {
+    var ks = Object.keys(days).sort(); if (!ks.length) return null;
+    var d = get() || { days: {}, wk: {} }, from = ks[0], to = ks[ks.length - 1], t = fmt(new Date());
+    ks.forEach(function (k) { d.days[k] = days[k]; });
+    if (Object.keys(wk || {}).length) d.wk = wk;
+    if (Math.round((par(to) - par(from)) / DAY) + 1 > 35) { // 여러 달이 한 번에 들어온 파일: 4·5·4주 기준으로 오늘이 든 달을 고름(화면에서 고칠 수 있음)
+      var at = t < from ? from : t > to ? to : t, w = weekNo(d, at), a = 0;
+      if (w) { [4, 9, 13, 17, 22, 26, 30, 35, 39, 43, 48, 53].some(function (e) { if (w <= e) { from = add(sunday(at), (a + 1 - w) * 7); to = add(from, (e - a) * 7 - 1); return true; } a = e; }); }
+    }
+    d.from = from; d.to = to; put(d); return d;
+  }
+  async function sales(from, to) { // 날짜별 매출 합계 (주간 리포트와 같은 계산: 판매구분 0~8, 반품·바이백 포함)
+    if (cache && cache.k === from + to && Date.now() - cache.t < 3 * 60 * 1000) return cache.v;
+    var out = {};
+    await Promise.all(['0', '1', '2', '3', '4', '5', '6', '7', '8'].map(async function (st) {
+      var q = new URLSearchParams({ h_act_yn: 'Y', h_excel: 'N', txt_sdate: from, txt_edate: to, Txt_StyleNo: '', sel_zone: '', sel_sletype: st });
+      var r = await fetch('/mulberry/01_Sale/P01031FR.asp?' + q, { credentials: 'include' });
+      if (!r.ok) throw new Error(r.status);
+      var d = new DOMParser().parseFromString(new TextDecoder('euc-kr').decode(await r.arrayBuffer()), 'text/html');
+      d.querySelectorAll('tr').forEach(function (tr) {
+        if (tr.querySelector('table')) return;
+        var c = Array.prototype.map.call(tr.cells, function (x) { return x.textContent.replace(/\s+/g, ' ').trim(); });
+        if (c.length < 19 || !/^\d{4}-\d\d-\d\d$/.test(c[0]) || c[0] < from || c[0] > to) return;
+        out[c[0]] = (out[c[0]] || 0) + num(c[18]);
+      });
+    }));
+    cache = { k: from + to, t: Date.now(), v: out };
+    return out;
+  }
+  async function calc() {
+    var d = get(); if (!d) return null;
+    var today = fmt(new Date()), ws = sunday(today), we = add(ws, 6), lo = d.from < ws ? d.from : ws, hi = d.to > we ? d.to : we, S = await sales(lo, hi);
+    var span = function (a, b) {
+      var o = { from: a, to: b, t: 0, s: 0, sofar: 0, left: 0, miss: 0, days: 0 }, before = 0, w = 0;
+      for (var k = a; k <= b; k = add(k, 1)) {
+        var t = d.days[k]; if (t === undefined) o.miss++; t = t || 0;
+        o.t += t; o.s += S[k] || 0; if (k <= today) o.sofar += t;
+        if (k < today) before += S[k] || 0; else { w += t; o.days++; }
+      }
+      o.rest = o.t - o.s; o.pct = o.t ? o.s / o.t : 0; o.pace = o.sofar ? o.s / o.sofar : 0;
+      var td = d.days[today] || 0; // 오늘 할 몫: 남은 금액을 요일별 타겟 비율대로 나눔
+      o.need = o.days && w && td && a <= today && today <= b ? Math.max(0, (o.t - before) * td / w) : 0;
+      return o;
+    };
+    var weeks = [];
+    for (var k = sunday(d.from); k <= d.to; k = add(k, 7)) { var x = span(k < d.from ? d.from : k, add(k, 6) > d.to ? d.to : add(k, 6)); x.no = weekNo(d, k); x.now = k === ws; weeks.push(x); }
+    var W = span(ws, we); W.no = weekNo(d, ws);
+    return { data: d, today: today, day: span(today, today), week: W, month: span(d.from, d.to), weeks: weeks, inMonth: d.from <= today && today <= d.to };
+  }
+  window.sewonTarget = { get: get, put: put, save: save, calc: calc, num: num, fresh: function () { cache = null; },
+    won: function (n) { return Math.round(n).toLocaleString('ko-KR'); }, pct: function (v) { return (v * 100).toFixed(1).replace(/\.0$/, '') + '%'; } };
+})();
