@@ -8,7 +8,7 @@
   function __nm(t) {
     var c = String(t.code || '').toUpperCase(), ko = __off && __off.byCode[c] || '', en = '';
     try { var c0 = JSON.parse(localStorage.getItem('sewon_names') || '{}'); en = (c0.nm || {})[c] || (c0.nb || {})[c.split('/')[0]] || ''; } catch (e) {}
-    var a = [ko, en, t.name && t.name !== t.code ? t.name : ''].filter(function (v, i, arr) { return v && arr.indexOf(v) === i; });
+    var a = [en, t.name && t.name !== t.code ? t.name : '', ko].filter(function (v, i, arr) { return v && arr.indexOf(v) === i; });
     return a.length ? ' · ' + a.join(' · ') : '';
   }
   // 한글 검색: 한글 모델명·소재·색상을 영어 제품명 단어로 바꿔서 찾음 (모르는 단어는 알려 주면 추가)
@@ -119,15 +119,15 @@
         if (d.top3 && r.real < 3) no.push(x); else ok.push(x);
       });
       ok.sort(function (a, b) { return b.r.real - a.r.real || b.d.lv - a.d.lv; });
-      if (!top) top = ok.slice(0, 2).map(function (x, i) { return (i + 1) + '순위 <b>' + __rtEsc(x.d.nm) + ' ' + x.r.real + '개</b>'; });
+      if (!top) top = ok.slice(0, 2).map(function (x, i) { return (i + 1) + '순위 <b>' + __rtEsc(x.d.nm) + '(' + __rtEsc(x.r.storeCode) + ') ' + x.r.real + '개</b>'; });
       var h = '';
       ok.forEach(function (x, i) {
         var tag = x.r.real >= 3 ? '<span style="color:#1a7f37">3개 이상</span>' : '';
         if (x.d.top3) tag = '<span style="color:#b36b00">Top3 · 2개는 남기기</span>';
-        h += '<tr' + (i === 0 ? ' style="background:#e9f7ec;font-weight:bold"' : '') + '><td style="' + td + ';width:18px">' + (i + 1) + '</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + '</td><td style="' + td + '">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:11px">' + tag + '</td></tr>';
+        h += '<tr' + (i === 0 ? ' style="background:#e9f7ec;font-weight:bold"' : '') + '><td style="' + td + ';width:18px">' + (i + 1) + '</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + ' <b>' + __rtEsc(x.r.storeCode) + '</b></td><td style="' + td + '">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:11px">' + tag + '</td></tr>';
       });
       no.forEach(function (x) {
-        h += '<tr style="color:#aaa"><td style="' + td + '">–</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + '</td><td style="' + td + '">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:11px">Top3 최소 2pcs 유지 · 요청 X</td></tr>';
+        h += '<tr style="color:#aaa"><td style="' + td + '">–</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + ' <b>' + __rtEsc(x.r.storeCode) + '</b></td><td style="' + td + '">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:11px">Top3 최소 2pcs 유지 · 요청 X</td></tr>';
       });
       dept += head + (h ? '<table style="width:100%;border-collapse:collapse;margin:0">' + h + '</table>' : '<div style="color:#888">요청할 수 있는 백화점 매장이 없어요.</div>');
       // 온라인
@@ -135,7 +135,7 @@
       on.sort(function (a, b) { return b.real - a.real || RT_ONL.indexOf(a.storeCode) - RT_ONL.indexOf(b.storeCode); });
       var g = '';
       on.forEach(function (r, i) {
-        g += '<tr' + (i === 0 ? ' style="background:#e8f0fb;font-weight:bold"' : '') + '><td style="' + td + ';width:18px">' + (i + 1) + '</td><td style="' + td + ';text-align:left">' + __rtEsc(r.store) + (r.storeCode === me ? ' <span style="color:#6b3d8f">(우리)</span>' : '') + '</td><td style="' + td + '">' + r.real + '개</td><td style="' + td + ';font-size:11px;color:#888">M.COM ' + (RT_ONL.indexOf(r.storeCode) + 1) + '위</td></tr>';
+        g += '<tr' + (i === 0 ? ' style="background:#e8f0fb;font-weight:bold"' : '') + '><td style="' + td + ';width:18px">' + (i + 1) + '</td><td style="' + td + ';text-align:left">' + __rtEsc(r.store) + ' <b>' + __rtEsc(r.storeCode) + '</b>' + (r.storeCode === me ? ' <span style="color:#6b3d8f">(우리)</span>' : '') + '</td><td style="' + td + '">' + r.real + '개</td><td style="' + td + ';font-size:11px;color:#888">M.COM ' + (RT_ONL.indexOf(r.storeCode) + 1) + '위</td></tr>';
       });
       onl += head + (g ? '<table style="width:100%;border-collapse:collapse;margin:0">' + g + '</table>' : '<div style="color:#888">재고 있는 온라인 대상 매장이 없어요.</div>');
     });
