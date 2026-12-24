@@ -258,7 +258,7 @@
   (async function () {
     var box = P.querySelector('[data-tg]');
     try {
-      if (!window.sewonTarget) (0, eval)(await (await fetch(REPO + 'target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
+      if (!window.sewonTarget || !window.sewonTarget.diary) (0, eval)(await (await fetch(REPO + 'target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
       var T = window.sewonTarget, r = await T.calc();
       if (!r) { box.innerHTML = '<b style="color:#6b3d8f">타겟 달성</b> · 눌러서 업무일지 엑셀을 넣으면 달성률이 보여요'; return; }
       var bar = function (nm, o) {
@@ -271,7 +271,7 @@
       box.innerHTML = bar('오늘', d) + bar('이번 주', r.week) + bar('이번 달', r.month) +
         (r.week.miss || !r.inMonth ? '<div style="color:#c62828">타겟이 비어 있는 날이 있어요 · 눌러서 엑셀 넣기</div>' : '') +
         '<div style="color:#666">오늘 타겟 <b>' + T.won(d.t) + '원</b> · 매출 <b>' + T.won(d.s) + '원</b></div>' +
-        (r.week.miss ? '' : '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid #eee"><span title="어제까지 누계" style="flex:1;color:#222;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + T.diary(r) + '</span>' +
+        (r.week.miss || !T.diary ? '' : '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid #eee"><span title="어제까지 누계" style="flex:1;color:#222;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + T.diary(r) + '</span>' +
           '<button data-dc="1" style="flex:none;width:56px;height:26px;padding:0;border:1px solid #6b3d8f;border-radius:6px;background:#6b3d8f;color:#fff;font:bold 12px \'Malgun Gothic\',sans-serif;cursor:pointer">복사</button></div>');
       var cp = box.querySelector('[data-dc]');
       if (cp) cp.onclick = function (e) { e.stopPropagation(); cp.textContent = T.copy(D, T.diary(r)) ? '복사됨' : '실패'; };

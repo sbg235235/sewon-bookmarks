@@ -36,9 +36,10 @@
   var $ = function (s) { return P.querySelector(s); }, B = $('[data-b]'), T;
   $('[data-x]').onclick = function () { P.remove(); };
   try {
-    if (!window.sewonTarget) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
+    if (!window.sewonTarget || !window.sewonTarget.diary) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
     T = window.sewonTarget;
-  } catch (e) { B.innerHTML = '<div class="er">불러오지 못했어요. 인터넷 연결을 확인해 주세요.</div>'; return; }
+    if (!T.diary) throw 0;
+  } catch (e) { B.innerHTML = '<div class="er">새 버전을 받는 중이에요. 5분쯤 뒤에 F5를 누르고 다시 열어 주세요.</div>'; return; }
   var md = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8); };
 
   function lib() {
