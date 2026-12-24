@@ -261,9 +261,10 @@
         (x.name && x.name !== x.ko ? '<div class="nm" style="font-size:11px" title="' + esc(x.name) + '">' + esc(x.name) + '</div>' : '') +
         '<div>' + (x.price ? won(x.price) + '원' : '<span style="color:#aaa">가격 확인 중</span>') + tag(x) + '</div>' +
         '<div style="color:#888;font-size:12px">매장 ' + x.shops + '곳</div></div></div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + (!shown.length && items.length ? '<div style="padding:40px 16px;text-align:center;color:#555;font-size:14px;line-height:1.7">' + (terms.length ? '<b>' + esc(rawq.trim().toUpperCase()) + '</b> 재고를 못 찾았어요.<br>우리 매장이 다뤄본 품번만 나와요. 다른 품번은 메뉴의 <b>품번 조회</b>에서 찾아 주세요.' : '조건에 맞는 재고가 없어요.') + '</div>' : '');
   }
   $('[data-q]').oninput = draw;
+  if (window.__sewonAllQ) { $('[data-q]').value = window.__sewonAllQ; window.__sewonAllQ = ''; } // '우리 매장 재고'에서 넘어온 검색어
   ['[data-v]', '[data-f]', '[data-sort]'].forEach(function (s) { $(s).onchange = draw; });
 
   async function rtLoad() {

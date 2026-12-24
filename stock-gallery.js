@@ -221,6 +221,8 @@
       nin = await window.sewonNewIn(); ninSt = '';
     } catch (e) { ninSt = '신상·입고 내역을 불러오지 못했어요. 창을 다시 열어 주세요.'; }
   }
+  // 위쪽 '전 매장 재고' 탭 (메뉴에서 열었을 때만 있음)
+  function tabAll() { return Array.prototype.filter.call(D.querySelectorAll('[data-tab]'), function (b) { return b.textContent.trim() === '전 매장 재고'; })[0]; }
   function draw() {
     var rawq = $('[data-q]').value, terms = koTerms(rawq);
     var fl = $('[data-f]').value, srt = $('[data-sort]').value, ks = Object.keys(sel);
@@ -255,7 +257,11 @@
         '<div>' + won(x.np) + '원' + tag(x) + '</div>' +
         (x.size && x.size !== 'F' ? '<div style="color:#888">사이즈 ' + esc(x.size) + '</div>' : '') +
         (x.mi ? '<div style="color:#b26a00">미착 ' + x.mi + '</div>' : '') + '</div></div>';
-    }).join('') + '</div>' + (!shown.length && /^(new|hq)$/.test(fl) ? '<div style="padding:30px;color:#888">' + (ninSt || '해당하는 재고가 없어요.') + '</div>' : '');
+    }).join('') + '</div>' + (!shown.length && /^(new|hq)$/.test(fl) ? '<div style="padding:30px;color:#888">' + (ninSt || '해당하는 재고가 없어요.') + '</div>' : !shown.length && items.length ? // 빈 화면이면 고장으로 보이니 이유와 다음 할 일을 알려 줌
+      '<div style="padding:40px 16px;text-align:center;color:#555;font-size:14px;line-height:1.7">' + (!terms.length ? '조건에 맞는 재고가 없어요.' :
+        '우리 매장 재고 중에는 <b>' + esc(rawq.trim().toUpperCase()) + '</b>' + (fl || ks.length ? ' 중 고른 조건에 맞는 것이' : '이(가)') + ' 없어요.' +
+        (tabAll() ? '<br><button data-all style="margin-top:10px;height:38px;padding:0 18px;border:0;border-radius:8px;background:' + C + ';color:#fff;font:bold 14px \'Malgun Gothic\',sans-serif;white-space:nowrap;cursor:pointer">전 매장 재고에서 찾기</button>' : '')) + '</div>' : '');
+    var ab = $('[data-all]'); if (ab) ab.onclick = function () { window.__sewonAllQ = rawq.trim(); tabAll().click(); };
   }
   $('[data-q]').oninput = draw;
   $('[data-sort]').onchange = draw;

@@ -50,8 +50,19 @@
     return terms.every(function (t) { return t.charAt(0) !== '?' && (nm.indexOf(t) >= 0 || cd.indexOf(t) >= 0); });
   }
 
+  // 품번을 대충 쳐도 찾기: 7941275110, 7941/275110, HH7941275G110 → HH7941/275G110
+  async function __loose(q, find) {
+    var l = await find(q); if (l.length) return l;
+    var m = q.replace(/[\s\/\-.]/g, '').match(/^([A-Z]{0,2}\d{4})([0-9A-Z]{1,8})$/); if (!m) return l;
+    var dg = function (v) { return (v || '').replace(/\D/g, ''); };
+    // 컬러 앞 3자리까지로 찾고, 나머지는 영문자를 뺀 숫자로 비교. 영문자까지 쳤으면 그대로 맞는 것만
+    return (await find(m[1] + '/' + m[2].slice(0, 3))).filter(function (t) {
+      var c = String(t.code).toUpperCase().split('/')[1] || '';
+      return /\D/.test(m[2]) ? c.indexOf(m[2]) === 0 : dg(c).indexOf(m[2]) === 0;
+    });
+  }
   async function __yko(q, find) {
-    if (!/[가-힣]/.test(q)) return find(q);
+    if (!/[가-힣]/.test(q)) return __loose(q, find);
     var err = function (m) { var e = new Error(m); e.ko = 1; return e; };
     var bases = {}, offName = {};
     // 1) 공식몰 한글 제품명에서 찾기
