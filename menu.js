@@ -267,8 +267,14 @@
           '<span style="height:10px;border-radius:5px;background:#eee6f4;overflow:hidden"><i style="display:block;height:100%;background:' + c + ';width:' + Math.max(0, Math.min(100, o.pct * 100)) + '%"></i></span>' +
           '<b style="text-align:right;color:' + c + '">' + (o.t ? T.pct(o.pct) : '-') + '</b><span style="text-align:right">' + (!o.t ? '타겟 없음' : ok ? '+' + T.won(-o.rest) + '원' : T.won(o.rest) + '원 남음') + '</span></div>';
       };
-      box.innerHTML = bar('이번 주', r.week) + bar('이번 달', r.month) +
-        (r.week.miss || !r.inMonth ? '<div style="color:#c62828">타겟이 비어 있는 날이 있어요 · 눌러서 엑셀 넣기</div>' : r.month.need > 0 ? '<div style="color:#666">이번 달 타겟까지 오늘 <b>' + T.won(r.month.need) + '원</b></div>' : '');
+      var d = r.day;
+      box.innerHTML = bar('오늘', d) + bar('이번 주', r.week) + bar('이번 달', r.month) +
+        (r.week.miss || !r.inMonth ? '<div style="color:#c62828">타겟이 비어 있는 날이 있어요 · 눌러서 엑셀 넣기</div>' : r.month.need > 0 ? '<div style="color:#666">이번 달 타겟까지 오늘 <b>' + T.won(r.month.need) + '원</b></div>' : '') +
+        '<div style="color:#666">오늘 타겟 <b>' + T.won(d.t) + '원</b> · 매출 <b>' + T.won(d.s) + '원</b></div>' +
+        (r.week.miss ? '' : '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid #eee"><span title="어제까지 누계" style="flex:1;color:#222;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + T.diary(r) + '</span>' +
+          '<button data-dc="1" style="flex:none;width:56px;height:26px;padding:0;border:1px solid #6b3d8f;border-radius:6px;background:#6b3d8f;color:#fff;font:bold 12px \'Malgun Gothic\',sans-serif;cursor:pointer">복사</button></div>');
+      var cp = box.querySelector('[data-dc]');
+      if (cp) cp.onclick = function (e) { e.stopPropagation(); cp.textContent = T.copy(D, T.diary(r)) ? '복사됨' : '실패'; };
     } catch (e) { box.textContent = '타겟 달성 · 매출을 불러오지 못했어요 (로그인 확인)'; }
   })();
 })();

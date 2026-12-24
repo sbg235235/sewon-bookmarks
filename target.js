@@ -103,17 +103,15 @@
       row('이번 달', m, md(m.from) + '~' + md(m.to) + (tip(m) ? '<br>' + tip(m) : '')) +
       '<table><tr><th>주차</th><th>타겟</th><th>매출</th><th>달성률</th><th>남은 금액</th></tr>' + r.weeks.map(function (x) {
         return '<tr class="' + (x.now ? 'now' : '') + '"><td>' + (x.no ? x.no + '주 ' : '') + md(x.from) + '~' + md(x.to) + '</td><td>' + T.won(x.t) + '</td><td>' + T.won(x.s) + '</td><td>' + (x.t ? T.pct(x.pct) : '-') + '</td><td class="' + (x.rest <= 0 ? 'ok' : '') + '">' + (x.rest > 0 ? T.won(x.rest) : '+' + T.won(-x.rest)) + '</td></tr>'; }).join('') + '</table>' +
-      '<div class="bt"><button class="m" data-a="copy">📋 한 줄 복사</button><button data-a="fresh">매출 새로고침</button><button data-a="new">타겟 바꾸기</button></div>' +
+      '<div class="sub" style="margin-top:10px">업무일지용 (어제까지 누계): <b>' + T.diary(r) + '</b></div>' +
+      '<div class="bt"><button class="m" data-a="diary">📋 업무일지 줄 복사</button><button data-a="copy">📋 달성률 복사</button><button data-a="fresh">새로고침</button><button data-a="new">타겟 바꾸기</button></div>' +
       '<div class="sub" style="margin-top:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">이번 달 기간 <input type="date" data-d="from" value="' + m.from + '">~<input type="date" data-d="to" value="' + m.to + '"></div>';
-    B.dataset.line = line;
+    B.dataset.line = line; B.dataset.diary = T.diary(r);
   }
   B.onclick = function (e) {
     var b = e.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a;
     if (a === 'file') $('[data-file]').click(); else if (a === 'new') say(); else if (a === 'back') show(); else if (a === 'fresh') { T.fresh(); show(); }
-    else if (a === 'copy') {
-      var t = D.createElement('textarea'), ok = false; t.value = B.dataset.line; t.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(t); t.select();
-      try { ok = D.execCommand('copy'); } catch (x) {} t.remove(); b.textContent = ok ? '복사됨 ✓' : '복사 실패';
-    }
+    else if (a === 'copy' || a === 'diary') b.textContent = T.copy(D, a === 'copy' ? B.dataset.line : B.dataset.diary) ? '복사됨 ✓' : '복사 실패';
   };
   B.onchange = function (e) {
     var k = e.target.dataset && e.target.dataset.d, d = T.get(); if (!k || !d || !e.target.value) return;

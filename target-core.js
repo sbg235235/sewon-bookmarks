@@ -53,7 +53,7 @@
         o.t += t; o.s += S[k] || 0; if (k <= today) o.sofar += t;
         if (k < today) before += S[k] || 0; else { w += t; o.days++; }
       }
-      o.rest = o.t - o.s; o.pct = o.t ? o.s / o.t : 0; o.pace = o.sofar ? o.s / o.sofar : 0;
+      o.prev = before; o.rest = o.t - o.s; o.pct = o.t ? o.s / o.t : 0; o.pace = o.sofar ? o.s / o.sofar : 0;
       var td = d.days[today] || 0; // 오늘 할 몫: 남은 금액을 요일별 타겟 비율대로 나눔
       o.need = o.days && w && td && a <= today && today <= b ? Math.max(0, (o.t - before) * td / w) : 0;
       return o;
@@ -63,6 +63,15 @@
     var W = span(ws, we); W.no = weekNo(d, ws);
     return { data: d, today: today, day: span(today, today), week: W, month: span(d.from, d.to), weeks: weeks, inMonth: d.from <= today && today <= d.to };
   }
-  window.sewonTarget = { get: get, put: put, save: save, calc: calc, num: num, fresh: function () { cache = null; },
+  // 업무일지 '목표' 칸에 붙여넣을 줄: 아침에 적는 줄이라 누계는 어제까지 (오늘 매출은 뺌)
+  function diary(r) {
+    var w = r.week, left = w.t - w.prev, n = function (v) { return Math.round(v).toLocaleString('ko-KR'); };
+    return '이번주 목표: ' + n(w.t) + '/ 현재누계: ' + n(w.prev) + (left >= 0 ? '(잔여:' + n(left) + ')' : '(초과:' + n(-left) + ')');
+  }
+  function copy(D, v) {
+    var t = D.createElement('textarea'), ok = false; t.value = v; t.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(t); t.select();
+    try { ok = D.execCommand('copy'); } catch (e) {} t.remove(); return ok;
+  }
+  window.sewonTarget = { diary: diary, copy: copy, get: get, put: put, save: save, calc: calc, num: num, fresh: function () { cache = null; },
     won: function (n) { return Math.round(n).toLocaleString('ko-KR'); }, pct: function (v) { return (v * 100).toFixed(1).replace(/\.0$/, '') + '%'; } };
 })();
