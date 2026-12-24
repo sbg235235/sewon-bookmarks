@@ -14,7 +14,8 @@
   function __mAb(code, name) {
     var b = __mBook().ab[code]; if (b) return b; if (code === '554') return '롯타';
     var m = String(name).match(/\(([^)]*)\)?/), w = (m ? m[1] : String(name)).replace(/애비뉴엘/g, '').trim().split(/\s+/).pop();
-    return w.length > 2 ? w.replace(/점$/, '') : w;
+    w = w.length > 2 ? w.replace(/점$/, '') : w;
+    return /^(본점|강남)$/.test(w) ? String(name).split('(')[0] + w : w; // 롯데·신세계에 둘 다 있는 이름
   }
   // 앞 매장이 안 된 사유 줄: *컨디션이슈: 롯타 2PCS (같은 사유끼리 한 줄, 요청한 순서대로)
   function __mWhy(key) {
@@ -27,8 +28,8 @@
   // 직원 이름: 세원 메뉴 '엑셀 입력'에 저장한 이름을 같이 씀(이 PC에만, 코드에 적지 말 것). 마지막에 고른 이름이 계속 선택됨
   function __mNames() { try { var a = JSON.parse(localStorage.getItem('sewon_xl_staff') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function __mMe(v) { try { if (v !== undefined) localStorage.setItem('sewon_rt_me', v); return localStorage.getItem('sewon_rt_me') || ''; } catch (e) { return ''; } }
-  function __mText(it, size) {
-    var why = __mWhy(it.code + '|' + size), me = __mMe(); if (__mNames().indexOf(me) < 0) me = '';
+  function __mText(it, size, ex) { // ex: 원래 요청 X인 Top3 매장에 예외로
+    var why = (ex ? ['*고객 새상품 요청건'] : []).concat(__mWhy(it.code + '|' + size)), me = __mMe(); if (__mNames().indexOf(me) < 0) me = '';
     var line = [it.code, [it.name, it.color, size && size !== 'F' ? '사이즈 ' + size : ''].filter(Boolean).join(' · ')].filter(Boolean).join('\r\n'); // 품번 한 줄, 제품명 · 색상 한 줄
     return { subj: '[매장RT] 롯데부산본점_' + it.code,
       body: ['안녕하세요.😊', '롯데부산본점입니다.', '완주건 요청드립니다.', '', line, ''].concat(why.length ? why.concat('') : [], ['가능하시면 ' + (it.how || '행낭') + ' 출고부탁드립니다.', '확인 후 회신부탁드립니다.', '', (me ? me + ' ' : '') + '드림']).join('\r\n') };
@@ -67,7 +68,7 @@
     rt.querySelectorAll('[data-how]').forEach(function (b) { b.classList.toggle('on', b.dataset.how === (it.how || '행낭')); });
     rt.querySelectorAll('[data-rtm]').forEach(function (b) {
       var v = __mLog(__mKey(b, it))[b.dataset.rtm];
-      b.textContent = !v ? '✉ 메일' : v.no ? '안 됨' : '요청함';
+      b.textContent = !v ? (b.dataset.rtx ? '✉ 예외' : '✉ 메일') : v.no ? '안 됨' : '요청함';
       var tr = b.closest('tr'), c = tr.cells[3]; tr.style.opacity = v && v.no ? '.45' : '';
       if (c) { if (c.dataset.o === undefined) c.dataset.o = c.innerHTML; c.innerHTML = v && v.no && v.why ? __rtEsc(v.why) : c.dataset.o; }
       if (v && !v.no) wait = b;
@@ -76,9 +77,9 @@
   }
   function __mStat(btn, it, just) {
     var D = btn.ownerDocument, rt = btn.closest('.rt'), box = rt.querySelector('.rtm'), key = __mKey(btn, it), me = btn.dataset.rtm, log = __mLog(key);
-    var next = Array.prototype.filter.call(rt.querySelectorAll('[data-rtm]'), function (b) { return b.dataset.rts === btn.dataset.rts && b.dataset.rtm !== me && !log[b.dataset.rtm]; })[0];
+    var next = Array.prototype.filter.call(rt.querySelectorAll('[data-rtm]'), function (b) { return b.dataset.rts === btn.dataset.rts && b.dataset.rtm !== me && !log[b.dataset.rtm]; }).sort(function (a, b) { return (a.dataset.rtx ? 1 : 0) - (b.dataset.rtx ? 1 : 0); })[0]; // 예외 매장은 맨 나중
     box.innerHTML = '<div><b>' + __rtEsc(btn.dataset.rtn) + '</b> ' + (just ? '메일 창을 열었어요. 확인하고 보내기를 누르세요.' : __rtEsc((log[me] || {}).d) + '에 요청했어요.') + '</div>' +
-      '<div class="r"><button data-m="next"' + (next ? '' : ' disabled') + '>' + (next ? '안 된대요 → ' + __rtEsc(next.dataset.rtn) + '에 요청' : '더 요청할 매장이 없어요') + '</button></div>' +
+      '<div class="r"><button data-m="next"' + (next ? '' : ' disabled') + '>' + (next ? '안 된대요 → ' + __rtEsc(next.dataset.rtn) + (next.dataset.rtx ? '에 예외 요청' : '에 요청') : '더 요청할 매장이 없어요') + '</button></div>' +
       '<div class="r"><button data-m="s">제목 복사</button><button data-m="b">본문 복사</button><button data-m="e">주소 수정</button><button data-m="x">기록 지우기</button></div>';
     box.onkeydown = null;
     box.onclick = function (e) {
@@ -86,7 +87,7 @@
       if (k === 'e') __mail(btn, it, true);
       else if (k === 'x') { __mLog(key, null); __mPaint(rt, it); box.innerHTML = ''; }
       else if (k === 'next' && next) __mNo(btn, it, next);
-      else if (k === 's' || k === 'b') { var tx = __mText(it, btn.dataset.rts); e.target.textContent = __mCopy(D, k === 's' ? tx.subj : tx.body) ? '복사됨 ✓' : '복사 실패'; }
+      else if (k === 's' || k === 'b') { var tx = __mText(it, btn.dataset.rts, btn.dataset.rtx); e.target.textContent = __mCopy(D, k === 's' ? tx.subj : tx.body) ? '복사됨 ✓' : '복사 실패'; }
     };
   }
   // '안 된대요' → 사유 고르기: 누르면 바로 다음 매장 메일이 열림. 매장 줄임말·수량은 채워져 있고 고칠 수 있음
@@ -116,7 +117,7 @@
     var D = btn.ownerDocument, rt = btn.closest('.rt'), box = rt.querySelector('.rtm'), code = btn.dataset.rtm, store = btn.dataset.rtn, bk = __mBook(), key = __mKey(btn, it);
     var clean = function (v) { return String(v || '').split(/[;,\n]/).map(function (s) { return s.trim(); }).filter(Boolean).join(';'); };
     var open = function () {
-      var tx = __mText(it, btn.dataset.rts), b = __mBook(), a = D.createElement('a'), enc = function (v) { return encodeURIComponent(v).replace(/%3B/g, ';').replace(/%40/g, '@'); };
+      var tx = __mText(it, btn.dataset.rts, btn.dataset.rtx), b = __mBook(), a = D.createElement('a'), enc = function (v) { return encodeURIComponent(v).replace(/%3B/g, ';').replace(/%40/g, '@'); };
       a.href = 'mailto:' + enc(__mTo(b, code)) + '?' + (b.cc ? 'cc=' + enc(b.cc) + '&' : '') + 'subject=' + encodeURIComponent(tx.subj) + '&body=' + encodeURIComponent(tx.body);
       D.body.appendChild(a); a.click(); a.remove();
       var L = __mLog(key), n = new Date(); L[code] = { d: (n.getMonth() + 1) + '/' + n.getDate(), how: it.how || '행낭', q: parseInt(btn.closest('tr').cells[2].textContent, 10) || 0 }; __mLog(key, L);
