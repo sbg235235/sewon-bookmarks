@@ -71,7 +71,7 @@
     '<select data-sort style="font:12px \'Malgun Gothic\';padding:3px;border-radius:6px;border:0">' +
     '<option value="code">품번순</option><option value="pd">가격 높은순</option><option value="pa">가격 낮은순</option>' +
     '<option value="qty">수량 많은순</option><option value="dc">할인율 높은순</option></select>' +
-    '<select data-f style="font:12px \'Malgun Gothic\';padding:3px;border-radius:6px;border:0"><option value="">전체</option><option value="sale">세일 (가격인하·MFS 등)</option><option value="promo">기간행사</option><option value="norm">정상가</option></select>' +
+    '<select data-f style="font:12px \'Malgun Gothic\';padding:3px;border-radius:6px;border:0"><option value="">전체</option><option value="sale">세일 (가격인하·MFS 등)</option><option value="promo">기간행사</option><option value="norm">정상가</option><option value="new">신상만 (30일)</option><option value="in">최근 입고만 (7일)</option></select>' +
     '<button data-xl title="지금 보이는 목록(검색·필터 그대로)을 엑셀 파일로 받기" style="border:0;background:#fff;color:' + C + ';border-radius:6px;padding:4px 10px;font-weight:bold">⬇ 엑셀</button>' +
     '<button data-x style="border:0;background:none;color:#fff;font-size:18px">✕</button></div>' +
     '<div data-chips style="padding:6px 10px;border-bottom:1px solid #e5dced;background:#fff"></div>' +
@@ -199,6 +199,14 @@
       items.forEach(function (x) { x.ko = off.byCode[x.code] || ''; });
     } catch (e) {}
   }
+  // 신상·입고 표시 (newin.js)
+  var nin = {}, ninSt = '신상·입고 확인 중…';
+  async function loadNew() {
+    try {
+      if (!window.sewonNewIn) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/newin.js?t=' + Date.now(), { cache: 'no-store' })).text());
+      nin = await window.sewonNewIn(); ninSt = '';
+    } catch (e) { ninSt = '신상·입고 내역을 불러오지 못했어요. 창을 다시 열어 주세요.'; }
+  }
   function draw() {
     var rawq = $('[data-q]').value, terms = koTerms(rawq);
     var fl = $('[data-f]').value, srt = $('[data-sort]').value, ks = Object.keys(sel);
@@ -206,7 +214,9 @@
       '': function () { return true; },
       sale: function (x) { return x.dc > 0; },
       promo: function (x) { return !!x.promo; },
-      norm: function (x) { return !x.dc && !x.promo; }
+      norm: function (x) { return !x.dc && !x.promo; },
+      new: function (x) { return (nin[x.code] || {}).t === 'new'; },
+      in: function (x) { return (nin[x.code] || {}).t === 'in'; }
     }[fl];
     shown = items.filter(function (x) {
       return (!ks.length || sel[x.code.slice(0, 2)]) && (koMatch(x, terms) || (window.sewonKoHit && window.sewonKoHit(x.ko, rawq))) && ok(x);
@@ -216,12 +226,14 @@
       pd: function (a, b) { return b.np - a.np; }, pa: function (a, b) { return a.np - b.np; },
       qty: function (a, b) { return b.real - a.real; }, dc: function (a, b) { return Math.max(b.dc, b.promo ? b.promo.dc : 0) - Math.max(a.dc, a.promo ? a.promo.dc : 0) || b.np - a.np; }
     }[srt];
+    if ((fl === 'new' || fl === 'in') && srt === 'code') cmp = function (a, b) { var p = nin[a.code].d, q = nin[b.code].d; return p < q ? 1 : p > q ? -1 : a.code < b.code ? -1 : 1; }; // 최근 들어온 것부터
     shown.sort(cmp);
     var cnt = shown.reduce(function (s, x) { return s + x.real; }, 0);
     var amt = shown.reduce(function (s, x) { return s + x.real * x.np; }, 0);
     $('[data-sum]').textContent = shown.length + '개 품번 · ' + cnt + '개 · 현재가 합계 ' + won(amt) + '원 (' + today + ' 기준)';
     $('[data-body]').innerHTML = '<div class="grid">' + shown.map(function (x, i) {
       return '<div class="card" data-i="' + i + '"><span class="q">' + x.real + '</span>' +
+        (nin[x.code] ? '<span style="position:absolute;top:6px;left:6px">' + window.sewonNewTag(nin[x.code]) + '</span>' : '') +
         '<img loading="lazy" src="' + IMG + imgId(x.code) + '.webp?w=300" alt="">' +
         '<div class="b"><div class="c">' + esc(x.code) + '</div>' +
         (x.ko ? '<div class="nm" style="color:#222" title="' + esc(x.ko) + '">' + esc(x.ko) + '</div>' : '') +
@@ -229,7 +241,7 @@
         '<div>' + won(x.np) + '원' + tag(x) + '</div>' +
         (x.size && x.size !== 'F' ? '<div style="color:#888">사이즈 ' + esc(x.size) + '</div>' : '') +
         (x.mi ? '<div style="color:#b26a00">미착 ' + x.mi + '</div>' : '') + '</div></div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + (!shown.length && (fl === 'new' || fl === 'in') ? '<div style="padding:30px;color:#888">' + (ninSt || '해당하는 재고가 없어요.') + '</div>' : '');
   }
   $('[data-q]').oninput = draw;
   $('[data-sort]').onchange = draw;
@@ -482,6 +494,7 @@
   }
   var busy = true;
   // 제품명은 모이는 대로 바로 다시 그림 (판매구분 확인을 기다리지 않음)
+  loadNew().then(function () { if (P.isConnected) { var t = $('[data-sum]').textContent; draw(); if (busy) $('[data-sum]').textContent = t; } });
   var nameJob = names().then(function () { if (P.isConnected && busy) { var t = sum.textContent; draw(); sum.textContent = t; } });
   // 6) 판매구분·기간행사 확인 (전 품목)
   var k = 0, done = 0;

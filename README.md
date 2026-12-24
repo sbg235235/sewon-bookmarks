@@ -66,6 +66,10 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/new-existing.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
 ```
 
+### 신상·입고 표시
+
+`newin.js` — 우리 매장 재고·품번 조회가 불러 쓰는 공용 코드(북마크 아님). 신상 = 우리 매장에 처음 들어온 지 30일 이내, 입고 = 전에 있던 품번이 7일 안에 물류·RT로 다시 들어옴. 재매입·반품 제외. 날짜 기준은 파일 맨 위 NEW_DAYS·IN_DAYS.
+
 ### 가격 퀴즈
 
 `price-quiz.js` — 우리 매장 재고(사이즈만 다른 줄은 한 문제) + 공식몰 사진으로 현재판매가 맞히기. 보기 4개(같은 품번 앞 두 글자 상품 가격 중 가까운 값)·직접 입력(125 = 125만원), 품번 앞 두 글자 칩, 틀린 것만. 맞힘·틀림 기록은 이 브라우저(localStorage `sewon_quiz_stats`)에 쌓이고 자주 틀린 품번이 더 자주 나온다. PC 세원 메뉴 '품번' 페이지와 폰 재고조회 탭에 있다.
