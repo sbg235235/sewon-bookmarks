@@ -74,7 +74,7 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 
 ### 프로모션 미리보기
 
-`promo.js` — 본사 엑셀(라인리스트·매장재고)을 끌어다 놓으면 새로 시작/계속 할인/정가로 환원 상품을 사진과 우리 매장 실재고로 보여 준다. 엑셀 내용은 그 PC(localStorage `sewon_promo_list`)에만 둔다 — 시작 전 행사 내용을 저장소에 올리지 말 것.
+`promo.js` — 본사 엑셀(라인리스트·매장재고)을 끌어다 놓으면 새로 추가/계속 할인/정가로 환원 상품을 사진과 우리 매장 실재고로 보여 준다. 엑셀 내용은 그 PC(localStorage `sewon_promo_list`)에만 둔다 — 시작 전 행사 내용을 저장소에 올리지 말 것.
 
 ### 신상·입고 표시
 

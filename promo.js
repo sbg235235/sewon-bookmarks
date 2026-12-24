@@ -3,7 +3,7 @@
 (async function () {
   var ID = 'sewon_promo', KEY = 'sewon_promo_list', C = '#6b3d8f', IMG = 'https://images.mulberry.com/i/mulberrygroup/';
   var LIB = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', SRI = 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';
-  var KIND = { new: ['새로 시작', '#1a7f37'], keep: ['계속 할인', '#1c6fb8'], back: ['정가로', '#b85c00'] };
+  var KIND = { new: ['새로 추가', '#1a7f37'], keep: ['계속 할인', '#1c6fb8'], back: ['정가로', '#b85c00'] };
   function frames(w, a) { a = a || []; try { a.push(w); for (var i = 0; i < w.frames.length; i++) frames(w.frames[i], a); } catch (e) {} return a; }
   var all = frames(window.top), was = false, host = null, best = -1;
   all.forEach(function (w) { try { var o = w.document.getElementById(ID); if (o) { o.remove(); was = true; } } catch (e) {} });
