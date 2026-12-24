@@ -70,7 +70,9 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 
 ### RT 요청 메일
 
-품번 조회(PC)의 RT 순서에서 ✉ 메일 → 받는 사람·참조·제목·본문이 채워진 새 메일 창(mailto)을 연다. 보내기는 직접. 매장 주소는 매장코드@회사주소 구성이라 한 매장만 저장하면 나머지는 자동. 주소(`sewon_rt_mail`)와 품번별 요청 기록(`sewon_rt_log`, 30일)은 그 PC의 localStorage에만 저장 — 주소를 코드에 넣지 말 것.
+`product.js` 안의 코드 + `rt-mail.js`(우리 매장 재고 상세창용, 같은 코드라 둘 다 고칠 것).
+
+품번 조회·우리 매장 재고(PC)의 RT 순서에서 ✉ 메일 → 받는 사람·참조·제목·본문이 채워진 새 메일 창(mailto)을 연다. 보내기는 직접. 매장 주소는 매장코드@회사주소 구성이라 한 매장만 저장하면 나머지는 자동. 주소(`sewon_rt_mail`)와 품번별 요청 기록(`sewon_rt_log`, 30일)은 그 PC의 localStorage에만 저장 — 주소를 코드에 넣지 말 것.
 
 ### 타겟 달성
 

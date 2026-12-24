@@ -21,7 +21,7 @@
     return RT_DEPT.filter(function (d) { return !d.code && (typeof d.re === 'function' ? d.re(s) : d.re.test(s)); })[0] || null;
   }
   function __rtEsc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function __rtOrder(rows, me) {
+  function __rtOrder(rows, me, mail) { // mail: 요청 메일 단추 넣기 (rt-mail.js가 동작을 붙임)
     var bySize = {};
     rows.forEach(function (r) { var k = r.size || ''; (bySize[k] = bySize[k] || []).push(r); });
     var sizes = Object.keys(bySize), multi = sizes.length > 1;
@@ -44,10 +44,10 @@
       ok.forEach(function (x, i) {
         var tag = x.r.real >= 3 ? '<span style="color:#1a7f37">3개 이상</span>' : '';
         if (x.d.top3) tag = '<span style="color:#b36b00">Top3 · 2개는 남기기</span>';
-        h += '<tr' + (i === 0 ? ' style="background:#e9f7ec;font-weight:bold"' : '') + '><td style="' + td + ';width:18px">' + (i + 1) + '</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + ' <b>' + __rtEsc(x.r.storeCode) + '</b></td><td style="' + td + ';white-space:nowrap">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:11px">' + tag + '</td></tr>';
+        h += '<tr' + (i === 0 ? ' style="background:#e9f7ec;font-weight:bold"' : '') + '><td style="' + td + ';width:18px">' + (i + 1) + '</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + ' <b>' + __rtEsc(x.r.storeCode) + '</b></td><td style="' + td + ';white-space:nowrap">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:11px">' + tag + '</td>' + (mail ? '<td style="' + td + ';text-align:right;width:52px"><button class="ml" data-rtm="' + __rtEsc(x.r.storeCode) + '" data-rtn="' + __rtEsc(x.r.store) + '" data-rts="' + __rtEsc(x.r.size) + '">✉ 메일</button></td>' : '') + '</tr>';
       });
       no.forEach(function (x) {
-        h += '<tr style="color:#aaa"><td style="' + td + '">–</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + ' <b>' + __rtEsc(x.r.storeCode) + '</b></td><td style="' + td + ';white-space:nowrap">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:11px">Top3 최소 2pcs 유지 · 요청 X</td></tr>';
+        h += '<tr style="color:#aaa"><td style="' + td + '">–</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + ' <b>' + __rtEsc(x.r.storeCode) + '</b></td><td style="' + td + ';white-space:nowrap">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:11px"' + (mail ? ' colspan="2"' : '') + '>Top3 최소 2pcs 유지 · 요청 X</td></tr>';
       });
       dept += head + (h ? '<table style="width:100%;border-collapse:collapse;margin:0">' + h + '</table>' : '<div style="color:#888">요청할 수 있는 백화점 매장이 없어요.</div>');
       // 온라인
@@ -63,7 +63,7 @@
     var line = top && top.length ? top.join(' · ') : '<span style="color:#888">요청할 매장 없음</span>';
     if (multi) line = '사이즈별로 보기';
     return '<details style="margin:6px 0;border:1px solid #d9cce6;border-radius:6px;padding:3px 8px;font-size:12px;background:#fbf9fd">' +
-      '<summary style="cursor:pointer;padding:2px 0;color:#444"><b style="color:#6b3d8f">RT</b> ' + line + '</summary>' + dept +
+      '<summary style="cursor:pointer;padding:2px 0;color:#444"><b style="color:#6b3d8f">RT</b> ' + line + '</summary>' + (mail && dept.indexOf('data-rtm') >= 0 ? '<div class="how"><span>출고 방법</span><button data-how="행낭" class="on">행낭</button><button data-how="택배">택배</button></div>' : '') + dept +
       '<details style="' + sm + '"><summary style="cursor:pointer">백화점 규칙</summary>' +
       '· 재고 많은 매장부터 (3개 이상 있으면 그 매장)<br>· 재고 같으면 하위 매장부터: 대전 → 부산 → 수원 → 월드타워 → 하남 → 판교·본점<br>' +
       '· 현대판교·롯데본점(Top3)은 SKU당 2pcs 유지<br>· 메일 제목 맨 앞에 <b>[매장RT]</b><br>· 고객 상태 비교로는 요청 불가 · 홀딩 중이어도 다른 매장 판매면 이동<br>' +
