@@ -72,7 +72,7 @@
     '#' + ID + ' .me{position:absolute;top:6px;left:6px;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:bold}' +
     '#' + ID + ' .dc{color:#c62828;font-weight:bold}' +
     '#' + ID + ' .pr{color:#e65100;font-weight:bold}' +
-    '#' + ID + ' .mod{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}' +
+    '#' + ID + ' .mod{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}' +
     '#' + ID + ' .mod>div{background:#fff;border-radius:10px;padding:14px;max-width:900px;width:94%;max-height:92%;overflow:auto}' +
     '#' + ID + ' .mod .big{width:100%;max-height:380px;object-fit:contain;background:#f1f3f6;border-radius:8px}' +
     '#' + ID + ' .mod .th img{width:48px;height:60px;object-fit:cover;margin:3px;border:2px solid transparent;border-radius:4px;cursor:pointer;background:#f1f3f6}' +

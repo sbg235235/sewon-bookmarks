@@ -58,9 +58,14 @@
     '#' + ID + ' .dc{color:#c62828;font-weight:bold}' +
     '#' + ID + ' .pr{color:#e65100;font-weight:bold}' +
     '#' + ID + ' .nm{color:#555;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '#' + ID + ' .mod{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}' +
-    '#' + ID + ' .mod>div{background:#fff;border-radius:10px;padding:14px;max-width:1000px;width:94%;max-height:92%;overflow:auto}' +
-    '#' + ID + ' .mod .big{width:100%;max-height:340px;object-fit:contain;background:#f3f1f5;border-radius:8px}' +
+    '#' + ID + ' .mod{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}' +
+    '#' + ID + ' .mod>div{background:#fff;border-radius:10px;padding:12px 14px;max-width:1290px;width:97%;max-height:97%;box-sizing:border-box;overflow:auto}' +
+    '#' + ID + ' .cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:5px;margin-top:6px}' +
+    '#' + ID + ' .cg>div{display:flex;gap:7px;align-items:center;min-width:0;background:#faf8fc;border:1px solid #e0d6ea;border-radius:6px;padding:3px 6px 3px 3px;cursor:pointer;font-size:11px;line-height:1.35;color:#555}' +
+    '#' + ID + ' .cg>div:hover{border-color:' + C + '}#' + ID + ' .cg img{flex:none;width:36px;height:44px;object-fit:contain;background:#f3f1f5;border-radius:4px}' +
+    '#' + ID + ' .cg span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '@media(min-width:900px){#' + ID + ' [data-colors]{max-height:calc(100vh - 110px);overflow:auto}}' +
+    '#' + ID + ' .mod .big{width:100%;max-height:320px;object-fit:contain;background:#f3f1f5;border-radius:8px}' +
     '#' + ID + ' .mod .th img{width:44px;height:56px;object-fit:cover;margin:3px;border:2px solid transparent;border-radius:4px;cursor:pointer;background:#f3f1f5}' +
     '#' + ID + ' .mod .th img.on{border-color:' + C + '}' +
     '</style>' +
@@ -328,19 +333,19 @@
     P.querySelectorAll('.mod').forEach(function (m) { m.remove(); });
     var M = D.createElement('div'); M.className = 'mod';
     var g = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent('Mulberry ' + x.code.split('/')[0]);
-    M.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-      '<b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b>' + ' <span style="color:#555">' + esc([x.name, x.ko].filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(' · ')) + '</span>' +
+    M.innerHTML = '<div><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px">' +
+      '<b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b>' + ' <span style="color:#555;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc([x.name, x.ko].filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(' · ')) + '</span>' +
       '<button data-mx style="border:0;background:none;font-size:18px">✕</button></div>' +
       '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">' +
-      '<div style="flex:0 0 300px;max-width:100%"><img class="big" src="' + IMG + imgId(x.code) + '.webp?w=800">' +
+      '<div style="flex:0 0 250px;max-width:100%"><img class="big" src="' + IMG + imgId(x.code) + '.webp?w=800">' +
       '<div class="th" data-th></div></div>' +
-      '<div style="flex:1;min-width:320px"><div style="line-height:1.7">최초판매가 ' + won(x.fp) + '원 · <b>현재판매가 ' + won(x.np) + '원</b>' +
+      '<div style="flex:1 1 380px;min-width:320px"><div style="line-height:1.6">최초판매가 ' + won(x.fp) + '원 · <b>현재판매가 ' + won(x.np) + '원</b>' +
       (x.dc ? ' <span class="dc">(' + esc(x.kind) + ' ' + x.dc + '%)</span>' : '') + (x.promo ? '<br><span class="pr">기간행사 ' + x.promo.dc + '% 적용 중 → ' + won(x.promo.price) + '원</span>' : '') +
       '<br>우리 매장 실재고 <b>' + x.real + '개</b> · 전산 ' + x.sys +
       (x.mi ? ' · 미착 ' + x.mi : '') + (x.size && x.size !== 'F' ? ' · 사이즈 ' + esc(x.size) : '') + '</div>' +
-      '<button data-g style="margin-top:8px;padding:5px 12px;border:1px solid ' + C + ';background:#f5effa;border-radius:6px">🔍 구글 이미지</button>' +
-      '<div data-colors style="margin-top:12px;font-size:13px;color:#888">다른 컬러 찾는 중…</div>' +
-      '<div data-other style="margin-top:12px;color:#888">다른 매장 재고 조회 중…</div></div></div></div>';
+      '<button data-g style="margin-top:6px;height:28px;padding:0 12px;border:1px solid ' + C + ';background:#f5effa;border-radius:6px">🔍 구글 이미지</button>' +
+      '<div data-other style="margin-top:8px;color:#888">다른 매장 재고 조회 중…</div></div>' +
+      '<div data-colors style="flex:1.4 1 520px;min-width:320px;font-size:13px;color:#888">다른 컬러 찾는 중…</div></div></div>';
     P.appendChild(M);
     otherStores(x, M.querySelector('[data-other]'));
     otherColors(x, M.querySelector('[data-colors]'), openDetail);
@@ -395,16 +400,17 @@
       }));
       if (!box.isConnected) return;
       sib.sort(function (a, b) { return (a.rel !== 'same') - (b.rel !== 'same') || b.total - a.total; });
-      box.innerHTML = '<b style="color:' + C + '">다른 컬러·같은 모델 ' + sib.length + '개</b> <span style="color:#888;font-size:12px">누르면 그 컬러로 바뀌어요</span>' +
-        '<div style="display:flex;gap:8px;overflow-x:auto;padding:6px 0">' + sib.map(function (o, i) {
-          return '<div data-col="' + i + '" style="flex:0 0 110px;background:#faf8fc;border:1px solid #e0d6ea;border-radius:8px;padding:5px;cursor:pointer;font-size:11px;line-height:1.4">' +
-            '<img src="' + IMG + imgId(o.code) + '.webp?w=200" style="width:100%;aspect-ratio:4/5;object-fit:contain;background:#f3f1f5;border-radius:4px" onerror="this.style.visibility=\'hidden\'">' +
-            '<div style="font:bold 11px Consolas,monospace;color:' + C + ';word-break:break-all">' + esc(o.code) + '</div>' +
-            (o.cname ? '<div style="color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(o.cname) + '</div>' : '') +
-            (o.rel !== 'same' ? '<div style="color:#b26a00;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + esc(o.name) + '">다른 가죽' + (o.name ? ' · ' + esc(o.name) : '') + '</div>' : '') +
-            '<div>' + won(o.np) + '원' + (o.closed === 'Y' ? ' <span style="color:#c62828">마감</span>' : '') + '</div>' +
-            '<div>우리 <b style="color:#1a7f37">' + o.mine + '</b> · 전체 <b>' + o.total + '</b></div></div>';
-        }).join('') + '</div>';
+      // 작은 줄 카드로 한눈에: 재고 있는 컬러만 먼저, 없는 컬러는 눌러서 펼침 (가격은 마우스를 올리면)
+      var card = function (o, i) {
+        return '<div data-col="' + i + '" title="' + esc(o.code + (o.name ? ' ' + o.name : '') + ' · ' + won(o.np) + '원' + (o.closed === 'Y' ? ' · 판매마감' : '')) + '">' +
+          '<img loading="lazy" src="' + IMG + imgId(o.code) + '.webp?w=100" onerror="this.style.visibility=\'hidden\'"><div style="min-width:0">' +
+          '<span style="color:#222;font-weight:bold">' + (o.rel !== 'same' ? '<b style="color:#b26a00">다른 가죽</b> ' : '') + esc(o.cname || '-') + '</span>' +
+          '<span style="color:' + C + '">' + esc(o.code) + '</span><span>우리 <b style="color:#1a7f37">' + o.mine + '</b> · 전체 <b>' + o.total + '</b></span></div></div>';
+      };
+      var html = sib.map(card), on = html.filter(function (h, i) { return sib[i].total > 0; }), off = html.filter(function (h, i) { return !(sib[i].total > 0); });
+      box.innerHTML = '<b style="color:' + C + '">다른 컬러·같은 모델</b> <span style="font-size:12px">재고 있는 것 ' + on.length + '개 · 누르면 바뀌어요</span>' +
+        (on.length ? '<div class="cg">' + on.join('') + '</div>' : '') +
+        (off.length ? '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px">재고 없는 컬러 ' + off.length + '개</summary><div class="cg">' + off.join('') + '</div></details>' : '');
       box.onclick = function (e) {
         var c = e.target.closest('[data-col]'); if (!c) return;
         var o = sib[+c.getAttribute('data-col')];
