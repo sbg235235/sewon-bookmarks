@@ -270,13 +270,13 @@
       box.style.display = '';
       if (!open) { // 접힌 상태: 제목 한 줄만. 엑셀에 없는 담당자 매출이 있으면 그것만 표시
         var odd = names.length && W.days.some(function (x) { return x.d <= today && Object.keys(x.who).some(function (n) { return names.indexOf(n) < 0 && x.who[n].s; }); });
-        box.innerHTML = '<div data-op style="display:flex;gap:6px;cursor:pointer;white-space:nowrap"><b style="color:#6b3d8f">▸ 엑셀 입력</b><span style="flex:1;text-align:right;color:' + (odd ? '#c62828">다른 담당자 매출 있음' : '#888">매출 · 영수증 복사') + '</span></div>';
+        box.innerHTML = '<div data-op style="display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap"><b style="color:#6b3d8f">엑셀 입력</b><span style="flex:1;text-align:right;color:' + (odd ? '#c62828">다른 담당자 매출 있음' : '#888">매출 · 영수증 복사') + '</span><span style="height:26px;line-height:24px;box-sizing:border-box;width:64px;text-align:center;border:1px solid #6b3d8f;border-radius:6px;background:#f5effa;color:#6b3d8f;font-weight:bold;cursor:pointer">펼치기 ▼</span></div>';
         box.querySelector('[data-op]').onclick = function () { open = true; draw(); };
         return;
       }
       if (!names.length || edit) {
         var seen = {}; W.days.forEach(function (x) { Object.keys(x.who).forEach(function (n) { seen[n] = 1; }); });
-        box.innerHTML = '<div style="margin-bottom:6px"><b data-cl title="접기" style="color:#6b3d8f;cursor:pointer">▾ 엑셀 입력</b> · 엑셀 J·K·L 순서대로 담당자 이름을 적어 주세요 (한 번만)</div>' +
+        box.innerHTML = '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><span style="flex:1"><b style="color:#6b3d8f">엑셀 입력</b> · 엑셀 J·K·L 순서대로 담당자 이름 (한 번만)</span><span data-cl style="height:26px;line-height:24px;box-sizing:border-box;width:64px;text-align:center;border:1px solid #6b3d8f;border-radius:6px;background:#f5effa;color:#6b3d8f;font-weight:bold;cursor:pointer">접기 ▲</span></div>' +
           '<div style="display:flex;gap:6px"><input data-nm value="' + esc((names.length ? names : Object.keys(seen).sort()).join(' ')) + '" placeholder="이름 이름 이름" style="flex:1;min-width:0;box-sizing:border-box;height:26px;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;font:12px \'Malgun Gothic\',sans-serif"><span style="display:flex;width:56px">' + btn('data-ok', '저장', 1) + '</span></div>';
         box.querySelector('[data-cl]').onclick = function () { open = edit = false; draw(); };
         box.querySelector('[data-ok]').onclick = function () {
@@ -288,8 +288,8 @@
       var X = W.days.filter(function (x) { return x.d <= today; }), cur = X.filter(function (x) { return x.d === day; })[0], tm = new Date(W.t);
       var row = function (x) { return names.map(function (n) { var o = x.who[n]; return o && o.s ? o.s : ''; }).join('\t'); }; // 매출이 없으면 엑셀처럼 빈칸, 쉼표는 엑셀 칸 서식이 붙임
       var etc = X.map(function (x) { return Object.keys(x.who).filter(function (n) { return names.indexOf(n) < 0 && x.who[n].s; }).map(function (n) { return md(x.d) + ' ' + esc(n || '이름 없음') + ' ' + T.won(x.who[n].s); }).join(', '); }).filter(Boolean).join(', ');
-      box.innerHTML = '<div style="display:flex;align-items:center;gap:6px;white-space:nowrap"><b data-cl title="접기" style="color:#6b3d8f;cursor:pointer">▾ 엑셀 입력</b>' + ar('data-pv', '◀') + '<b style="width:66px;text-align:center">' + md(day) + '(' + '일월화수목금토'.charAt(W.days.indexOf(cur)) + ')</b>' + ar('data-nx', '▶', day >= today) +
-          '<span style="flex:1;text-align:right;color:#888;font-size:11px">' + tm.getHours() + ':' + ('0' + tm.getMinutes()).slice(-2) + ' 조회</span><span data-ed style="color:#888;font-size:11px;text-decoration:underline;cursor:pointer">이름</span></div>' +
+      box.innerHTML = '<div style="display:flex;align-items:center;gap:6px;white-space:nowrap"><b style="color:#6b3d8f">엑셀 입력</b>' + ar('data-pv', '◀') + '<b style="width:66px;text-align:center">' + md(day) + '(' + '일월화수목금토'.charAt(W.days.indexOf(cur)) + ')</b>' + ar('data-nx', '▶', day >= today) +
+          '<span style="flex:1;text-align:right;color:#888;font-size:11px">' + tm.getHours() + ':' + ('0' + tm.getMinutes()).slice(-2) + ' 조회</span><span data-ed style="color:#888;font-size:11px;text-decoration:underline;cursor:pointer">이름</span><span data-cl style="height:26px;line-height:24px;box-sizing:border-box;width:64px;text-align:center;border:1px solid #6b3d8f;border-radius:6px;background:#f5effa;color:#6b3d8f;font-weight:bold;cursor:pointer">접기 ▲</span></div>' +
         '<div style="display:grid;grid-template-columns:repeat(' + names.length + ',1fr);gap:0 6px;margin:6px 0;text-align:center;line-height:18px">' +
           names.map(function (n) { var o = cur.who[n] || { s: 0, n: 0 }; return '<div style="min-width:0;white-space:nowrap;overflow:hidden"><span style="color:#666">' + esc(n) + '</span><br><b>' + (o.s ? T.won(o.s) : '-') + '</b><br><span style="color:#888;font-size:11px">영수증 ' + (o.n || '-') + '</span></div>'; }).join('') + '</div>' +
         (etc ? '<div style="color:#c62828;margin-bottom:6px">엑셀에 없는 담당자 매출: ' + etc + '</div>' : '') +
