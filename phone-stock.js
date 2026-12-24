@@ -51,10 +51,10 @@ const img=q=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q);
       ok.forEach(function (x, i) {
         var tag = x.r.real >= 3 ? '<span style="color:#1a7f37">3개 이상</span>' : '';
         if (x.d.top3) tag = '<span style="color:#b36b00">Top3 · 2개는 남기기</span>';
-        h += '<tr' + (i === 0 ? ' style="background:#e9f7ec;font-weight:bold"' : '') + '><td style="' + td + ';width:18px">' + (i + 1) + '</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + ' <b>' + __rtEsc(x.r.storeCode) + '</b></td><td style="' + td + '">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:11px">' + tag + '</td></tr>';
+        h += '<tr' + (i === 0 ? ' style="background:#e9f7ec;font-weight:bold"' : '') + '><td style="' + td + ';width:18px">' + (i + 1) + '</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + ' <b>' + __rtEsc(x.r.storeCode) + '</b></td><td style="' + td + ';white-space:nowrap">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:11px">' + tag + '</td></tr>';
       });
       no.forEach(function (x) {
-        h += '<tr style="color:#aaa"><td style="' + td + '">–</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + ' <b>' + __rtEsc(x.r.storeCode) + '</b></td><td style="' + td + '">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:11px">Top3 최소 2pcs 유지 · 요청 X</td></tr>';
+        h += '<tr style="color:#aaa"><td style="' + td + '">–</td><td style="' + td + ';text-align:left">' + __rtEsc(x.r.store) + ' <b>' + __rtEsc(x.r.storeCode) + '</b></td><td style="' + td + ';white-space:nowrap">' + x.r.real + '개</td><td style="' + td + ';text-align:left;font-size:11px">Top3 최소 2pcs 유지 · 요청 X</td></tr>';
       });
       dept += head + (h ? '<table style="width:100%;border-collapse:collapse;margin:0">' + h + '</table>' : '<div style="color:#888">요청할 수 있는 백화점 매장이 없어요.</div>');
       // 온라인
@@ -62,7 +62,7 @@ const img=q=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q);
       on.sort(function (a, b) { return b.real - a.real || RT_ONL.indexOf(a.storeCode) - RT_ONL.indexOf(b.storeCode); });
       var g = '';
       on.forEach(function (r, i) {
-        g += '<tr' + (i === 0 ? ' style="background:#e8f0fb;font-weight:bold"' : '') + '><td style="' + td + ';width:18px">' + (i + 1) + '</td><td style="' + td + ';text-align:left">' + __rtEsc(r.store) + ' <b>' + __rtEsc(r.storeCode) + '</b>' + (r.storeCode === me ? ' <span style="color:#6b3d8f">(우리)</span>' : '') + '</td><td style="' + td + '">' + r.real + '개</td><td style="' + td + ';font-size:11px;color:#888">M.COM ' + (RT_ONL.indexOf(r.storeCode) + 1) + '위</td></tr>';
+        g += '<tr' + (i === 0 ? ' style="background:#e8f0fb;font-weight:bold"' : '') + '><td style="' + td + ';width:18px">' + (i + 1) + '</td><td style="' + td + ';text-align:left">' + __rtEsc(r.store) + ' <b>' + __rtEsc(r.storeCode) + '</b>' + (r.storeCode === me ? ' <span style="color:#6b3d8f">(우리)</span>' : '') + '</td><td style="' + td + ';white-space:nowrap">' + r.real + '개</td><td style="' + td + ';font-size:11px;color:#888">M.COM ' + (RT_ONL.indexOf(r.storeCode) + 1) + '위</td></tr>';
       });
       onl += head + (g ? '<table style="width:100%;border-collapse:collapse;margin:0">' + g + '</table>' : '<div style="color:#888">재고 있는 온라인 대상 매장이 없어요.</div>');
     });
