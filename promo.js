@@ -134,6 +134,12 @@
       draw(); if (stock !== null) loadTot();
     } catch (e) { msg(esc(typeof e === 'string' ? e : '엑셀을 읽지 못했어요. 파일이 잠겨 있거나 손상됐는지 확인해 주세요.'), true); }
   }
+  // 정가로 돌아가는 날 = 같은 파일의 새 프로모션 시작일 (엑셀에는 따로 안 적혀 있음). 시작일이 여러 개면 알 수 없어 비움
+  function when(x) {
+    if (x.start) return x.start;
+    var a = data.items.map(function (y) { return y.start; }).filter(function (v, i, r) { return v && r.indexOf(v) === i; });
+    return a.length === 1 ? a[0] : '';
+  }
   function list() {
     var only = $('[data-st]').value && stock;
     return data.items.filter(function (x) { return !only || (stock[x.code] || 0) > 0; });
@@ -150,10 +156,10 @@
     $('[data-body]').innerHTML = '<div class="note">' + esc(data.file) + (stock ? '' : stock === null ? ' · 세원 재고 불러오는 중…' : ' · 세원 재고를 불러오지 못해 전체를 보여 줘요') + '</div>' +
       (V.length ? '<div class="grid">' + V.map(function (x) {
         var q = stock ? stock[x.code] || 0 : null, k = KIND[x.kind];
-        return '<div class="card">' + (q === null ? '' : '<span class="q' + (q ? '' : ' z') + '">' + q + '</span>') + '<span class="k" style="background:' + k[1] + '">' + k[0] + (x.start ? ' ' + esc(x.start) : '') + '</span>' +
+        return '<div class="card">' + (q === null ? '' : '<span class="q' + (q ? '' : ' z') + '">' + q + '</span>') + '<span class="k" style="background:' + k[1] + '">' + k[0] + (when(x) ? ' ' + esc(when(x)) : '') + '</span>' +
           '<img loading="lazy" src="' + IMG + 'G_' + esc(x.code.replace('/', '_')) + '.webp?w=300" alt=""><div class="b"><div class="c">' + esc(x.code) + '</div>' +
           '<div class="nm" title="' + esc(x.name) + '">' + esc(x.name) + '</div><div class="nm">' + esc(x.color) + '</div>' + totTag(x.code) +
-          (x.kind === 'back' ? '<div>정가 <b>' + won(x.rrp) + '원</b></div>' : '<div class="old">' + won(x.rrp) + '원</div><div class="pr">' + won(x.price) + '원 · ' + x.pct + '%</div>') + '</div></div>';
+          (x.kind === 'back' ? '<div>' + (when(x) ? esc(when(x)) + '부터 ' : '') + '정가</div><div><b>' + won(x.rrp) + '원</b></div>' : '<div class="old">' + won(x.rrp) + '원</div><div class="pr">' + won(x.price) + '원 · ' + x.pct + '%</div>') + '</div></div>';
       }).join('') + '</div>' : '<div class="drop">해당하는 상품이 없어요.</div>');
   }
   $('[data-chips]').onclick = function (e) { var b = e.target.closest('[data-k]'); if (b) { kind = b.dataset.k; draw(); } };
@@ -167,8 +173,8 @@
     if (!data) return;
     var b = this, V = list().filter(function (x) { return !kind || x.kind === kind; });
     try {
-      var X = await lib(), ws = X.utils.aoa_to_sheet([['구분', '시작', '품번', '제품명', '색상', '정가', '할인율', '프로모션가', '우리 재고', '전체 재고']].concat(V.map(function (x) {
-        return [KIND[x.kind][0], x.start, x.code, x.name, x.color, x.rrp, x.pct / 100, x.price, stock ? stock[x.code] || 0 : '', tot[x.code] ? tot[x.code].n : '']; })));
+      var X = await lib(), ws = X.utils.aoa_to_sheet([['구분', '적용일', '품번', '제품명', '색상', '정가', '할인율', '프로모션가', '우리 재고', '전체 재고']].concat(V.map(function (x) {
+        return [KIND[x.kind][0], when(x), x.code, x.name, x.color, x.rrp, x.pct / 100, x.price, stock ? stock[x.code] || 0 : '', tot[x.code] ? tot[x.code].n : '']; })));
       V.forEach(function (x, i) { ['F', 'H'].forEach(function (c) { ws[c + (i + 2)].z = '#,##0'; }); ws['G' + (i + 2)].z = '0%'; });
       ws['!cols'] = [10, 8, 18, 42, 20, 12, 8, 12, 9, 9].map(function (w) { return { wch: w }; });
       var wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, '프로모션'); X.writeFile(wb, '프로모션_미리보기.xlsx');
