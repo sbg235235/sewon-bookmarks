@@ -68,6 +68,7 @@
     '<b style="font-size:14px;color:#6b3d8f">세원 메뉴</b>' +
     '<span data-x="1" style="cursor:pointer;font-size:16px;padding:0 4px">✕</span></div>' +
     '<div data-tg="1" title="타겟 달성 자세히 보기" style="cursor:pointer;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#888">타겟 달성 불러오는 중…</div>' +
+    '<div data-xs="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">';
   PAGES.forEach(function (pg, i) {
     h += '<button data-i="' + i + '" style="text-align:left;padding:8px 10px;border:1px solid #6b3d8f;background:#f5effa;' +
@@ -254,12 +255,61 @@
     launch(pg, 0);
   };
 
+  // 엑셀 입력: 업무일지 '매출' 시트 J~L에 붙여넣을 담당자별 매출 (이름·순서는 이 PC에만 저장, 코드에 넣지 말 것). 응대수 칸은 건드리지 않음
+  async function xlBox(T) {
+    var box = P.querySelector('[data-xs]'), KEY = 'sewon_xl_staff', names = [], edit = false, n0 = new Date();
+    var today = n0.getFullYear() + '-' + ('0' + (n0.getMonth() + 1)).slice(-2) + '-' + ('0' + n0.getDate()).slice(-2), day = today;
+    try { names = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+    var md = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10); };
+    var btn = function (k, t, main) { return '<button ' + k + ' style="flex:1 1 0;min-width:0;height:26px;padding:0 4px;border:1px solid #6b3d8f;border-radius:6px;background:' + (main ? '#6b3d8f;color:#fff' : '#f5effa;color:#6b3d8f') + ';font:bold 12px \'Malgun Gothic\',sans-serif;white-space:nowrap;overflow:hidden;cursor:pointer">' + t + '</button>'; };
+    var ar = function (k, t, off) { return '<button ' + k + (off ? ' disabled' : '') + ' style="width:26px;height:26px;padding:0;border:1px solid #d8cfe2;border-radius:6px;background:#fff;color:' + (off ? '#ccc' : '#6b3d8f') + ';font-size:11px;cursor:pointer">' + t + '</button>'; };
+    async function draw() {
+      var W;
+      try { W = await T.staff(day); } catch (e) { box.style.display = ''; box.textContent = '엑셀 입력 · 매출을 불러오지 못했어요 (로그인 확인)'; return; }
+      box.style.display = '';
+      if (!names.length || edit) {
+        var seen = {}; W.days.forEach(function (x) { Object.keys(x.who).forEach(function (n) { seen[n] = 1; }); });
+        box.innerHTML = '<div style="margin-bottom:6px"><b style="color:#6b3d8f">엑셀 입력</b> · 엑셀 J·K·L 순서대로 담당자 이름을 적어 주세요 (한 번만)</div>' +
+          '<div style="display:flex;gap:6px"><input data-nm value="' + esc((names.length ? names : Object.keys(seen).sort()).join(' ')) + '" placeholder="이름 이름 이름" style="flex:1;min-width:0;box-sizing:border-box;height:26px;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;font:12px \'Malgun Gothic\',sans-serif"><span style="display:flex;width:56px">' + btn('data-ok', '저장', 1) + '</span></div>';
+        box.querySelector('[data-ok]').onclick = function () {
+          var v = box.querySelector('[data-nm]').value.split(/[\s,]+/).filter(Boolean); if (!v.length) return;
+          names = v; edit = false; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} draw();
+        };
+        return;
+      }
+      var X = W.days.filter(function (x) { return x.d <= today; }), cur = X.filter(function (x) { return x.d === day; })[0], tm = new Date(W.t);
+      var row = function (x) { return names.map(function (n) { var o = x.who[n]; return o && o.s ? o.s : ''; }).join('\t'); }; // 매출이 없으면 엑셀처럼 빈칸, 쉼표는 엑셀 칸 서식이 붙임
+      var etc = X.map(function (x) { return Object.keys(x.who).filter(function (n) { return names.indexOf(n) < 0 && x.who[n].s; }).map(function (n) { return md(x.d) + ' ' + esc(n || '이름 없음') + ' ' + T.won(x.who[n].s); }).join(', '); }).filter(Boolean).join(', ');
+      box.innerHTML = '<div style="display:flex;align-items:center;gap:6px;white-space:nowrap"><b style="color:#6b3d8f">엑셀 입력</b>' + ar('data-pv', '◀') + '<b style="width:66px;text-align:center">' + md(day) + '(' + '일월화수목금토'.charAt(W.days.indexOf(cur)) + ')</b>' + ar('data-nx', '▶', day >= today) +
+          '<span style="flex:1;text-align:right;color:#888;font-size:11px">' + tm.getHours() + ':' + ('0' + tm.getMinutes()).slice(-2) + ' 조회</span><span data-ed style="color:#888;font-size:11px;text-decoration:underline;cursor:pointer">이름</span></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(' + names.length + ',1fr);gap:0 6px;margin:6px 0;text-align:center;line-height:18px">' +
+          names.map(function (n) { var o = cur.who[n] || { s: 0, n: 0 }; return '<div style="min-width:0;white-space:nowrap;overflow:hidden"><span style="color:#666">' + esc(n) + '</span><br><b>' + (o.s ? T.won(o.s) : '-') + '</b><br><span style="color:#888;font-size:11px">영수증 ' + (o.n || '-') + '</span></div>'; }).join('') + '</div>' +
+        (etc ? '<div style="color:#c62828;margin-bottom:6px">엑셀에 없는 담당자 매출: ' + etc + '</div>' : '') +
+        '<div style="display:flex;gap:6px">' + btn('data-c="d" title="그날 줄의 J칸에 붙여넣기"', md(day) + ' 매출 복사', 1) + btn('data-c="w" title="일요일 줄의 J칸에 붙여넣기"', md(X[0].d) + '~' + md(X[X.length - 1].d) + ' 매출 복사', 1) + '</div>' +
+        '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span style="flex:none;color:#666;font-size:11px">주 영수증수</span>' + names.map(function (n, i) { return btn('data-c="' + i + '" title="일요일 줄의 ' + esc(n) + ' 영수증수 칸에 붙여넣기"', esc(n)); }).join('') + '</div>' +
+        '<div style="color:#888;font-size:11px;margin-top:4px">붙여넣는 칸: 하루는 그날 J칸 · 주는 ' + md(X[0].d) + '(일) 줄</div>';
+      box.querySelector('[data-pv]').onclick = function () { day = T.add(day, -1); draw(); };
+      box.querySelector('[data-nx]').onclick = function () { if (day < today) { day = T.add(day, 1); draw(); } };
+      box.querySelector('[data-ed]').onclick = function () { edit = true; draw(); };
+      Array.prototype.forEach.call(box.querySelectorAll('[data-c]'), function (b) {
+        var t0 = b.textContent;
+        b.onclick = function () {
+          var k = b.getAttribute('data-c'), v = k === 'd' ? row(cur) : k === 'w' ? X.map(row).join('\r\n') : X.map(function (x) { var o = x.who[names[+k]]; return o && o.n ? o.n : ''; }).join('\r\n');
+          b.textContent = T.copy(D, v) ? '복사됨 ✓' : '실패'; setTimeout(function () { b.textContent = t0; }, 1500);
+        };
+      });
+    }
+    draw();
+  }
+
   // 맨 위 타겟 막대: 이번 주·이번 달 달성률 (계산은 target-core.js, 타겟은 이 PC에만 저장)
   (async function () {
     var box = P.querySelector('[data-tg]');
     try {
-      if (!window.sewonTarget || !window.sewonTarget.diary) (0, eval)(await (await fetch(REPO + 'target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
+      if (!window.sewonTarget || !window.sewonTarget.staff) (0, eval)(await (await fetch(REPO + 'target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
       var T = window.sewonTarget, r = await T.calc();
+      if (T.staff) xlBox(T);
       if (!r) { box.innerHTML = '<b style="color:#6b3d8f">타겟 달성</b> · 눌러서 업무일지 엑셀을 넣으면 달성률이 보여요'; return; }
       var bar = function (nm, o) {
         var ok = o.t > 0 && o.rest <= 0, c = ok ? '#1a7f37' : '#6b3d8f';

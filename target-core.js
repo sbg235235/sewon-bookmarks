@@ -26,8 +26,8 @@
     d.from = from; d.to = to; put(d); return d;
   }
   async function sales(from, to) { // 날짜별 매출 합계 (주간 리포트와 같은 계산: 판매구분 0~8, 반품·바이백 포함)
-    if (cache && cache.k === from + to && Date.now() - cache.t < 3 * 60 * 1000) return cache.v;
-    var out = {};
+    if (cache && cache.k === from + to && Date.now() - cache.t < 60 * 1000) return cache.v;
+    var out = {}, who = {};
     await Promise.all(['0', '1', '2', '3', '4', '5', '6', '7', '8'].map(async function (st) {
       var q = new URLSearchParams({ h_act_yn: 'Y', h_excel: 'N', txt_sdate: from, txt_edate: to, Txt_StyleNo: '', sel_zone: '', sel_sletype: st });
       var r = await fetch('/mulberry/01_Sale/P01031FR.asp?' + q, { credentials: 'include' });
@@ -38,10 +38,24 @@
         var c = Array.prototype.map.call(tr.cells, function (x) { return x.textContent.replace(/\s+/g, ' ').trim(); });
         if (c.length < 19 || !/^\d{4}-\d\d-\d\d$/.test(c[0]) || c[0] < from || c[0] > to) return;
         out[c[0]] = (out[c[0]] || 0) + num(c[18]);
+        var dy = who[c[0]] = who[c[0]] || {}, w = dy[c[1]] = dy[c[1]] || { s: 0, c: {} }; // 담당자별 매출, 영수증수(산 손님 수)
+        w.s += num(c[18]); if (num(c[18]) > 0) w.c[c[10] || c[9] || '-'] = 1;
       });
     }));
-    cache = { k: from + to, t: Date.now(), v: out };
+    cache = { k: from + to, from: from, to: to, t: Date.now(), v: out, who: who };
     return out;
+  }
+  // 업무일지 '매출' 시트 J~L(담당자별 매출)에 넣을 값: 날짜 s가 든 주(일~토)의 담당자별 매출·영수증수
+  async function staff(s) {
+    var a = sunday(s), b = add(a, 6);
+    if (!(cache && Date.now() - cache.t < 60 * 1000 && cache.from <= a && cache.to >= b)) await sales(a, b);
+    var c = cache, days = [];
+    for (var k = a; k <= b; k = add(k, 1)) {
+      var d = c.who[k] || {}, o = {};
+      Object.keys(d).forEach(function (n) { o[n] = { s: d[n].s, n: Object.keys(d[n].c).length }; });
+      days.push({ d: k, who: o });
+    }
+    return { from: a, to: b, t: c.t, days: days };
   }
   async function calc() {
     var d = get(); if (!d) return null;
@@ -72,6 +86,6 @@
     var t = D.createElement('textarea'), ok = false; t.value = v; t.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(t); t.select();
     try { ok = D.execCommand('copy'); } catch (e) {} t.remove(); return ok;
   }
-  window.sewonTarget = { diary: diary, copy: copy, get: get, put: put, save: save, calc: calc, num: num, fresh: function () { cache = null; },
+  window.sewonTarget = { staff: staff, add: add, diary: diary, copy: copy, get: get, put: put, save: save, calc: calc, num: num, fresh: function () { cache = null; },
     won: function (n) { return Math.round(n).toLocaleString('ko-KR'); }, pct: function (v) { return (v * 100).toFixed(1).replace(/\.0$/, '') + '%'; } };
 })();
