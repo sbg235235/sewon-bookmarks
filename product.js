@@ -105,7 +105,7 @@
   var __mk = 'sewon_rt_mail';
   function __mBook() { try { var b = JSON.parse(localStorage.getItem(__mk) || '{}'); return { to: b.to || {}, cc: b.cc || '' }; } catch (e) { return { to: {}, cc: '' }; } }
   function __mText(it, size) {
-    var line = [it.code, it.name, it.color, size && size !== 'F' ? '사이즈 ' + size : '', '1개'].filter(Boolean).join(' · ');
+    var line = [it.code, [it.name, it.color, size && size !== 'F' ? '사이즈 ' + size : ''].filter(Boolean).join(' · ')].filter(Boolean).join('\r\n'); // 품번 한 줄, 제품명 · 색상 한 줄
     return { subj: '[매장RT] 롯데부산본점_' + it.code,
       body: ['안녕하세요.😊', '롯데부산본점입니다.', '완주건 요청드립니다.', '', line, '', '가능하시면 행낭 출고부탁드립니다.', '확인 후 회신부탁드립니다.', '', '드림'].join('\r\n') };
   }
