@@ -269,7 +269,7 @@
       };
       var d = r.day;
       box.innerHTML = bar('오늘', d) + bar('이번 주', r.week) + bar('이번 달', r.month) +
-        (r.week.miss || !r.inMonth ? '<div style="color:#c62828">타겟이 비어 있는 날이 있어요 · 눌러서 엑셀 넣기</div>' : r.month.need > 0 ? '<div style="color:#666">이번 달 타겟까지 오늘 <b>' + T.won(r.month.need) + '원</b></div>' : '') +
+        (r.week.miss || !r.inMonth ? '<div style="color:#c62828">타겟이 비어 있는 날이 있어요 · 눌러서 엑셀 넣기</div>' : '') +
         '<div style="color:#666">오늘 타겟 <b>' + T.won(d.t) + '원</b> · 매출 <b>' + T.won(d.s) + '원</b></div>' +
         (r.week.miss ? '' : '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid #eee"><span title="어제까지 누계" style="flex:1;color:#222;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + T.diary(r) + '</span>' +
           '<button data-dc="1" style="flex:none;width:56px;height:26px;padding:0;border:1px solid #6b3d8f;border-radius:6px;background:#6b3d8f;color:#fff;font:bold 12px \'Malgun Gothic\',sans-serif;cursor:pointer">복사</button></div>');

@@ -89,23 +89,23 @@
     return '<div class="r"><b>' + nm + '</b><div><div class="top"><span class="big' + (ok ? ' ok' : '') + '">' + (o.t ? T.pct(o.pct) : '-') + '</span><b class="' + (ok ? 'ok' : '') + '">' +
       (!o.t ? '타겟 없음' : ok ? T.won(-o.rest) + '원 초과 달성' : T.won(o.rest) + '원 남음') + '</b></div>' +
       '<div class="bar"><i class="' + (ok ? 'ok' : '') + '" style="width:' + Math.max(0, Math.min(100, o.pct * 100)) + '%"></i></div>' +
-      '<div class="sub">타겟 ' + T.won(o.t) + ' · 매출 ' + T.won(o.s) + (sub ? '<br>' + sub : '') + '</div></div></div>';
+      '<div class="sub">타겟 ' + T.won(o.t) + ' · 매출 ' + T.won(o.s) + (sub ? ' · ' + sub : '') + '</div></div></div>';
   }
   async function show() {
     if (!T.get()) return say();
     B.innerHTML = '<div style="padding:24px;color:#888;text-align:center">세원 매출 불러오는 중…</div>';
     var r; try { r = await T.calc(); } catch (e) { B.innerHTML = '<div class="er">세원 매출을 불러오지 못했어요. 로그인 상태를 확인해 주세요.</div><div class="bt"><button data-a="fresh">다시 불러오기</button></div>'; return; }
     if (!P.isConnected) return;
-    var w = r.week, m = r.month, tip = function (o) { return o.need > 0 ? '오늘 <b>' + T.won(o.need) + '원</b> 하면 타겟에 맞춰 가요 (남은 금액을 요일별 타겟대로 나눔)' : ''; };
+    var w = r.week, m = r.month, tip = function (o) { return o.need > 0 ? '<span title="남은 금액을 요일별 타겟 비율로 나눈 오늘 몫">오늘 <b>' + T.won(o.need) + '</b> 필요</span>' : ''; };
     var warn = w.miss ? '<div class="er">이번 주 타겟이 ' + w.miss + '일 비어 있어요. 업무일지 엑셀을 다시 넣어 주세요.</div>' : !r.inMonth ? '<div class="er">저장된 기간이 지났어요. 이번 달 업무일지 엑셀을 넣어 주세요.</div>' : '';
     var line = (w.no ? w.no + '주' : '이번 주') + ' ' + T.pct(w.pct) + (w.rest > 0 ? ' (' + T.won(w.rest) + '원 남음)' : ' (' + T.won(-w.rest) + '원 초과)') + ' / 이번 달 ' + T.pct(m.pct) + (m.rest > 0 ? ' (' + T.won(m.rest) + '원 남음)' : ' (' + T.won(-m.rest) + '원 초과)');
-    B.innerHTML = warn + row('오늘', r.day, '') + row('이번 주', w, (w.no ? w.no + '주 ' : '') + md(w.from) + '~' + md(w.to) + (tip(w) ? '<br>' + tip(w) : '')) +
-      row('이번 달', m, md(m.from) + '~' + md(m.to) + (tip(m) ? '<br>' + tip(m) : '')) +
+    B.innerHTML = warn + row('오늘', r.day, '') + row('이번 주', w, tip(w)) +
+      row('이번 달', m, tip(m)) +
       '<table><tr><th>주차</th><th>타겟</th><th>매출</th><th>달성률</th><th>남은 금액</th></tr>' + r.weeks.map(function (x) {
-        return '<tr class="' + (x.now ? 'now' : '') + '"><td>' + (x.no ? x.no + '주 ' : '') + md(x.from) + '~' + md(x.to) + '</td><td>' + T.won(x.t) + '</td><td>' + T.won(x.s) + '</td><td>' + (x.t ? T.pct(x.pct) : '-') + '</td><td class="' + (x.rest <= 0 ? 'ok' : '') + '">' + (x.rest > 0 ? T.won(x.rest) : '+' + T.won(-x.rest)) + '</td></tr>'; }).join('') + '</table>' +
-      '<div class="sub" style="margin-top:10px">업무일지용 (어제까지 누계): <b>' + T.diary(r) + '</b></div>' +
+        return '<tr class="' + (x.now ? 'now' : '') + '" title="' + md(x.from) + '~' + md(x.to) + '"><td>' + (x.no ? x.no + '주' : md(x.from) + '~') + '</td><td>' + T.won(x.t) + '</td><td>' + T.won(x.s) + '</td><td>' + (x.t ? T.pct(x.pct) : '-') + '</td><td class="' + (x.rest <= 0 ? 'ok' : '') + '">' + (x.rest > 0 ? T.won(x.rest) : '+' + T.won(-x.rest)) + '</td></tr>'; }).join('') + '</table>' +
+      '<div class="sub" style="margin-top:10px" title="누계는 어제까지">' + T.diary(r) + '</div>' +
       '<div class="bt"><button class="m" data-a="diary">📋 업무일지 줄 복사</button><button data-a="copy">📋 달성률 복사</button><button data-a="fresh">새로고침</button><button data-a="new">타겟 바꾸기</button></div>' +
-      '<div class="sub" style="margin-top:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">이번 달 기간 <input type="date" data-d="from" value="' + m.from + '">~<input type="date" data-d="to" value="' + m.to + '"></div>';
+      '<details class="sub" style="margin-top:10px"><summary style="cursor:pointer">이번 달 기간 바꾸기</summary><input type="date" data-d="from" value="' + m.from + '">~<input type="date" data-d="to" value="' + m.to + '"></details>';
     B.dataset.line = line; B.dataset.diary = T.diary(r);
   }
   B.onclick = function (e) {
