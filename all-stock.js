@@ -269,7 +269,7 @@
     var RT = (await rtLoad())(x.rows.map(function (r) { return { store: r.store, storeCode: r.code, size: r.size, real: r.real }; }), ME);
     var M = D.createElement('div'); M.className = 'mod';
     M.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-      '<span><b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b> <span style="color:#555">' + esc([x.ko, x.name].filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(' · ')) + '</span></span>' +
+      '<span><b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b> <span style="color:#555">' + esc([x.name, x.ko].filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(' · ')) + '</span></span>' +
       '<button data-mx style="border:0;background:none;font-size:18px">✕</button></div>' +
       '<div style="display:flex;gap:14px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><img class="big" src="' + IMG + imgId(x.code) + '.webp?w=800"><div class="th" data-th></div></div>' +
       '<div style="flex:1;min-width:300px">색상 ' + esc(x.color || '-') + '<br>' +

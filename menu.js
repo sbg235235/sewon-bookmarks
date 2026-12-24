@@ -111,6 +111,60 @@
     };
     return bar;
   }
+  // ===== PC 공통 화면 규격 (CLAUDE.md 규칙). 창마다 코드는 그대로 두고 모양만 여기서 맞춤 =====
+  function uiCss() {
+    var L = ['#__pbx', '#yn_weekly', '#yn_yoy_panel', '#yn_salelist', '#nvx_panel'], G = ['#sewon_stock_gallery', '#sewon_all_stock'];
+    var each = function (ids, tail) { return ids.map(function (i) { return tail.split(',').map(function (t) { return i + t; }).join(','); }).join(','); };
+    var H = '>.sewon_tabs+div', HG = '>.sewon_tabs+style+div';
+    return '@media(min-width:900px){' +
+      // 창: 오른쪽 위, 폭 640 (칸이 많은 품번 이력·전년 비교만 760)
+      each(L, '') + '{top:16px!important;right:10px!important;width:640px!important;min-width:0!important;max-width:calc(100vw - 20px);box-sizing:border-box!important;' +
+        'max-height:calc(100vh - 28px)!important;padding:0 12px 12px!important;border:2px solid #6b3d8f!important;border-radius:10px!important;font:13px "Malgun Gothic",sans-serif!important;color:#222}' +
+      '#__pbx,#yn_yoy_panel{width:760px!important}' +
+      each(L, '>.sewon_tabs') + '{margin:0 -12px!important}' +
+      // 제목 줄
+      each(L, H) + '{background:#6b3d8f;color:#fff;margin:0 -12px 10px!important;padding:8px 12px!important}' +
+      each(L, H + ' b') + '{color:#fff!important;font-size:14px!important}' + each(L, H + ' b span') + '{color:#e6dcef!important}' +
+      each(L, H + ' #__pb_x') + '{color:#fff!important;height:28px!important;padding:0 4px!important;font-size:18px!important;font-weight:normal!important;border:0!important;background:none!important}' +
+      // 단추·입력칸: 높이 28, 글자 12
+      each(L, ' button') + '{box-sizing:border-box;height:28px;margin:0!important;padding:0 10px!important;border:1px solid #6b3d8f!important;border-radius:6px!important;background:#f5effa!important;' +
+        'color:#6b3d8f!important;font:bold 12px "Malgun Gothic",sans-serif!important;white-space:nowrap;cursor:pointer}' +
+      each(L, ' input') + '{box-sizing:border-box;height:28px;margin:0;padding:0 6px!important;border:1px solid #d8cfe2!important;border-radius:6px;background:#fff;font:12px "Malgun Gothic",sans-serif!important}' +
+      each(L, ' input[type=date]') + '{width:122px}' +
+      '#__pbx #__pb_go,#yn_weekly #yn_wk_go,#yn_yoy_panel #yg,#yn_salelist #yn_sl_go,#nvx_panel #nvx_go,#yn_salelist #yn_sl_cp,#nvx_panel #nvx_cp{background:#6b3d8f!important;color:#fff!important}' +
+      // 탭 줄 단추는 원래 모양 유지
+      each(L, ' .sewon_tabs button') + '{height:27px;padding:0 11px!important;border-radius:14px!important;background:#fff!important}' +
+      each(L, ' .sewon_tabs button[style*="cursor:default"]') + '{background:#6b3d8f!important;color:#fff!important}' +
+      each(L, ' .sewon_tabs button[data-menu]') + '{margin-left:auto!important;border-color:#bbb!important;color:#666!important;font-weight:normal!important}' +
+      // 표: 이름·금액이 세로로 쪼개지지 않게
+      each(L, ' table') + '{font-size:12px!important}' + each(L, ' th') + '{white-space:nowrap;background:#efe8f5!important;color:#333!important}' +
+      // 품번 이력
+      '#__pbx #__pb_q{width:150px!important}#__pbx [data-m]{width:50px;padding:0!important}#__pb_go{width:56px}' +
+      // 주간 리포트: 요일 7개, 복사 2개는 같은 폭
+      '#yn_weekly td{white-space:nowrap}#yn_weekly [data-w]{width:34px;padding:0!important}#yn_weekly [data-c^=d],#yn_weekly [data-c=lyp],#yn_weekly [data-c=tk]{flex:1 1 0}' +
+      '#yn_weekly [data-c=ly],#yn_weekly [data-c=ty]{height:22px;padding:0 8px!important;font-size:11px!important}#yn_wk_ord{flex:1}' +
+      // 전년 비교
+      '#yn_yoy_panel [data-p]{width:64px;padding:0!important;margin-right:4px!important}#yn_yoy_panel #yg{width:64px;padding:0!important}' +
+      '#yn_yoy_panel table,#yn_yoy_panel td,#yn_yoy_panel th{border:1px solid #ddd!important}#yn_yoy_panel tr[data-i]>td{white-space:nowrap}' +
+      '#yn_yoy_panel .ydet table{font-size:11px!important}#yn_yoy_panel .ydet td:not(:nth-child(5)){white-space:nowrap}#yn_yoy_panel .ydet>td{white-space:normal!important}' +
+      // 판매 내역·신규/기존
+      '#yn_salelist td:not(:nth-child(5)){white-space:nowrap}#yn_salelist [data-w]{width:56px;padding:0!important}#yn_sl_go,#nvx_go{width:56px;padding:0!important}' +
+      '#nvx_line{flex:1}#nvx_panel details table{width:100%}#nvx_panel details td{text-align:center!important}' +
+      // 재고 사진 목록: 사진을 많이 보는 화면이라 크게 두고 단추 높이만 통일
+      each(G, HG + ' input') + ',' + each(G, HG + ' select') + ',' + each(G, HG + ' [data-xl]') + '{box-sizing:border-box;height:28px!important;border-radius:6px!important;padding:0 8px!important;font:12px "Malgun Gothic",sans-serif!important}' +
+      each(G, HG + ' select') + '{width:140px}' + each(G, HG + ' [data-xl]') + '{font-weight:bold!important}' +
+      each(G, ' [data-chips]') + '{display:flex;flex-wrap:wrap;gap:4px}' +
+      each(G, ' .chip') + '{box-sizing:border-box;min-width:52px;height:26px;margin:0!important;padding:0 6px!important;white-space:nowrap}' +
+      '}';
+  }
+  function addUi() {
+    liveFrames().forEach(function (w) {
+      try {
+        var d = w.document, o = d.getElementById('sewon_ui'); if (o) o.remove();
+        var s = d.createElement('style'); s.id = 'sewon_ui'; s.textContent = uiCss(); (d.head || d.documentElement).appendChild(s);
+      } catch (e) {}
+    });
+  }
   function closeCur() {
     if (!cur) return;
     cur.stop();
@@ -124,6 +178,7 @@
   function launch(pg, idx) {
     var t = pg[2][idx];
     closeCur();
+    addUi();
     var state = { els: [], panel: null, timers: [], obs: [] };
     state.stop = function () {
       state.obs.forEach(function (o) { o.disconnect(); });

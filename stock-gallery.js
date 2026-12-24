@@ -317,7 +317,7 @@
     var M = D.createElement('div'); M.className = 'mod';
     var g = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent('Mulberry ' + x.code.split('/')[0]);
     M.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-      '<b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b>' + ' <span style="color:#555">' + esc([x.ko, x.name].filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(' · ')) + '</span>' +
+      '<b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b>' + ' <span style="color:#555">' + esc([x.name, x.ko].filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(' · ')) + '</span>' +
       '<button data-mx style="border:0;background:none;font-size:18px">✕</button></div>' +
       '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">' +
       '<div style="flex:0 0 300px;max-width:100%"><img class="big" src="' + IMG + imgId(x.code) + '.webp?w=800">' +
