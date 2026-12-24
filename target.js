@@ -20,7 +20,7 @@
   P.style.cssText = 'position:fixed;top:16px;right:10px;width:640px;max-width:calc(100vw - 20px);max-height:calc(100vh - 28px);box-sizing:border-box;overflow:auto;z-index:2147483646;background:#fff;' +
     'border:2px solid ' + C + ';border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.35);font:13px "Malgun Gothic",sans-serif;color:#222';
   P.innerHTML = '<style>' +
-    I + ' .r{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;padding:10px 0;border-bottom:1px solid #eee}' + I + ' .r>b{font-size:14px;color:' + C + '}' +
+    I + ' .r{display:grid;grid-template-columns:76px 1fr;gap:4px 10px;padding:10px 0;border-bottom:1px solid #eee}' + I + ' .r>b{font-size:14px;color:' + C + '}' +
     I + ' .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}' + I + ' .big{font-size:20px;font-weight:bold}' +
     I + ' .bar{height:12px;border-radius:6px;background:#eee6f4;overflow:hidden;margin:4px 0}' + I + ' .bar i{display:block;height:100%;background:' + C + '}' + I + ' .bar i.ok{background:' + G + '}' +
     I + ' .sub{color:#666;font-size:12px}' + I + ' .ok{color:' + G + '}' +
@@ -40,7 +40,8 @@
     T = window.sewonTarget;
     if (!T.diary) throw 0;
   } catch (e) { B.innerHTML = '<div class="er">새 버전을 받는 중이에요. 5분쯤 뒤에 F5를 누르고 다시 열어 주세요.</div>'; return; }
-  var md = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8); };
+  var rng = function (a, b) { var f = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10); }; return f(a) + '~' + (a.slice(0, 7) === b.slice(0, 7) ? +b.slice(8, 10) : f(b)); },
+    dd = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10) + '(' + '일월화수목금토'.charAt(new Date(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10)).getDay()) + ')'; };
 
   function lib() {
     if (host.XLSX) return Promise.resolve(host.XLSX);
@@ -85,9 +86,9 @@
       '<div class="bt"><button class="m" data-a="file">엑셀 고르기</button>' + (T.get() ? '<button data-a="back">돌아가기</button>' : '') + '</div>';
     B.querySelector('textarea').onpaste = function (e) { var v = (e.clipboardData || host.clipboardData).getData('text'); e.preventDefault(); paste(v); };
   }
-  function row(nm, o, sub) {
+  function row(nm, o, sub, when) {
     var ok = o.rest <= 0 && o.t > 0;
-    return '<div class="r"><b>' + nm + '</b><div><div class="top"><span class="big' + (ok ? ' ok' : '') + '">' + (o.t ? T.pct(o.pct) : '-') + '</span><b class="' + (ok ? 'ok' : '') + '">' +
+    return '<div class="r"><b>' + nm + '<br><span class="sub" style="font-weight:normal">' + when + '</span></b><div><div class="top"><span class="big' + (ok ? ' ok' : '') + '">' + (o.t ? T.pct(o.pct) : '-') + '</span><b class="' + (ok ? 'ok' : '') + '">' +
       (!o.t ? '타겟 없음' : ok ? T.won(-o.rest) + '원 초과 달성' : T.won(o.rest) + '원 남음') + '</b></div>' +
       '<div class="bar"><i class="' + (ok ? 'ok' : '') + '" style="width:' + Math.max(0, Math.min(100, o.pct * 100)) + '%"></i></div>' +
       '<div class="sub">타겟 ' + T.won(o.t) + ' · 매출 ' + T.won(o.s) + (sub ? ' · ' + sub : '') + '</div></div></div>';
@@ -100,10 +101,10 @@
     var w = r.week, m = r.month, tip = function (o) { return o.need > 0 ? '<span title="남은 금액을 요일별 타겟 비율로 나눈 오늘 몫">오늘 <b>' + T.won(o.need) + '</b> 필요</span>' : ''; };
     var warn = w.miss ? '<div class="er">이번 주 타겟이 ' + w.miss + '일 비어 있어요. 업무일지 엑셀을 다시 넣어 주세요.</div>' : !r.inMonth ? '<div class="er">저장된 기간이 지났어요. 이번 달 업무일지 엑셀을 넣어 주세요.</div>' : '';
     var line = (w.no ? w.no + '주' : '이번 주') + ' ' + T.pct(w.pct) + (w.rest > 0 ? ' (' + T.won(w.rest) + '원 남음)' : ' (' + T.won(-w.rest) + '원 초과)') + ' / 이번 달 ' + T.pct(m.pct) + (m.rest > 0 ? ' (' + T.won(m.rest) + '원 남음)' : ' (' + T.won(-m.rest) + '원 초과)');
-    B.innerHTML = warn + row('오늘', r.day, '') + row('이번 주', w, tip(w)) +
-      row('이번 달', m, tip(m)) +
+    B.innerHTML = warn + row('오늘', r.day, '', dd(r.today)) + row('이번 주', w, tip(w), w.no ? w.no + '주' : rng(w.from, w.to)) +
+      row('이번 달', m, tip(m), rng(m.from, m.to)) +
       '<table><tr><th>주차</th><th>타겟</th><th>매출</th><th>달성률</th><th>남은 금액</th></tr>' + r.weeks.map(function (x) {
-        return '<tr class="' + (x.now ? 'now' : '') + '" title="' + md(x.from) + '~' + md(x.to) + '"><td>' + (x.no ? x.no + '주' : md(x.from) + '~') + '</td><td>' + T.won(x.t) + '</td><td>' + T.won(x.s) + '</td><td>' + (x.t ? T.pct(x.pct) : '-') + '</td><td class="' + (x.rest <= 0 ? 'ok' : '') + '">' + (x.rest > 0 ? T.won(x.rest) : '+' + T.won(-x.rest)) + '</td></tr>'; }).join('') + '</table>' +
+        return '<tr class="' + (x.now ? 'now' : '') + '"><td>' + (x.no ? x.no + '주 ' : '') + '<span class="sub" style="font-weight:normal">' + rng(x.from, x.to) + '</span></td><td>' + T.won(x.t) + '</td><td>' + T.won(x.s) + '</td><td>' + (x.t ? T.pct(x.pct) : '-') + '</td><td class="' + (x.rest <= 0 ? 'ok' : '') + '">' + (x.rest > 0 ? T.won(x.rest) : '+' + T.won(-x.rest)) + '</td></tr>'; }).join('') + '</table>' +
       '<div class="sub" style="margin-top:10px" title="누계는 어제까지">' + T.diary(r) + '</div>' +
       '<div class="bt"><button class="m" data-a="diary">📋 업무일지 줄 복사</button><button data-a="copy">📋 달성률 복사</button><button data-a="fresh">새로고침</button><button data-a="new">타겟 바꾸기</button></div>' +
       '<details class="sub" style="margin-top:10px"><summary style="cursor:pointer">이번 달 기간 바꾸기</summary><input type="date" data-d="from" value="' + m.from + '">~<input type="date" data-d="to" value="' + m.to + '"></details>';

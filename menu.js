@@ -267,8 +267,8 @@
           '<span style="height:10px;border-radius:5px;background:#eee6f4;overflow:hidden"><i style="display:block;height:100%;background:' + c + ';width:' + Math.max(0, Math.min(100, o.pct * 100)) + '%"></i></span>' +
           '<b style="text-align:right;color:' + c + '">' + (o.t ? T.pct(o.pct) : '-') + '</b><span style="text-align:right">' + (!o.t ? '타겟 없음' : ok ? '+' + T.won(-o.rest) + '원' : T.won(o.rest) + '원 남음') + '</span></div>';
       };
-      var d = r.day;
-      box.innerHTML = bar('오늘', d) + bar('이번 주', r.week) + bar('이번 달', r.month) +
+      var d = r.day, rng = function (a, b) { var f = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10); }; return f(a) + '~' + (a.slice(0, 7) === b.slice(0, 7) ? +b.slice(8, 10) : f(b)); }, dd = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10) + '(' + '일월화수목금토'.charAt(new Date(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10)).getDay()) + ')'; };
+      box.innerHTML = '<div style="color:#222;margin-bottom:2px"><b style="color:#6b3d8f">' + dd(r.today) + (r.week.no ? ' · ' + r.week.no + '주' : '') + '</b> <span style="color:#888">' + rng(r.week.from, r.week.to) + '</span></div>' + bar('오늘', d) + bar('이번 주', r.week) + bar('이번 달', r.month) +
         (r.week.miss || !r.inMonth ? '<div style="color:#c62828">타겟이 비어 있는 날이 있어요 · 눌러서 엑셀 넣기</div>' : '') +
         '<div style="color:#666">오늘 타겟 <b>' + T.won(d.t) + '원</b> · 매출 <b>' + T.won(d.s) + '원</b></div>' +
         (r.week.miss || !T.diary ? '' : '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid #eee"><span title="어제까지 누계" style="flex:1;color:#222;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + T.diary(r) + '</span>' +
