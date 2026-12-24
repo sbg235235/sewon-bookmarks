@@ -68,6 +68,10 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/new-existing.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
 ```
 
+### RT 요청 메일
+
+품번 조회(PC)의 RT 순서에서 ✉ 메일 → 받는 사람·참조·제목·본문이 채워진 새 메일 창(mailto)을 연다. 보내기는 직접. 매장별 주소(`sewon_rt_mail`)와 품번별 요청 기록(`sewon_rt_log`, 30일)은 그 PC의 localStorage에만 저장 — 주소를 코드에 넣지 말 것.
+
 ### 신상·입고 표시
 
 `newin.js` — 우리 매장 재고·품번 조회가 불러 쓰는 공용 코드(북마크 아님). 신상 = 우리 매장에 처음 들어온 지 30일 이내, 입고 = 전에 있던 품번이 7일 안에 본사에서 다시 들어옴. RT·재매입·반품 제외. 날짜 기준은 파일 맨 위 NEW_DAYS·IN_DAYS.
