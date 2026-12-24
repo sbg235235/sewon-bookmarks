@@ -30,6 +30,8 @@ javascript:(()=>{if(!/ubipos\.com$/i.test(location.hostname)){location.href='htt
 
 `helper.js`
 
+생년월일이 없으면 [고객관리 > 고객등록] 화면을 안 보이게 열어 그 화면의 저장으로 등록한다(이름·성별·휴대폰만 필수). 등록 전 같은 연락처가 있는지 먼저 확인한다.
+
 ```
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/helper.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
 ```
