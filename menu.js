@@ -14,9 +14,10 @@
       ['품번 이력', 'style-history.js'],
       ['가격 퀴즈', 'price-quiz.js']
     ]],
-    ['재고', '우리 매장 · 전 매장', [
+    ['재고', '우리 매장 · 전 매장 · 프로모션', [
       ['우리 매장 재고', 'stock-gallery.js'],
-      ['전 매장 재고', 'all-stock.js']
+      ['전 매장 재고', 'all-stock.js'],
+      ['프로모션 미리보기', 'promo.js']
     ]],
     ['리포트', '주간 · 전년 · 판매 내역 · 신규/기존', [
       ['주간 리포트', 'weekly.js'],
@@ -113,7 +114,7 @@
   }
   // ===== PC 공통 화면 규격 (CLAUDE.md 규칙). 창마다 코드는 그대로 두고 모양만 여기서 맞춤 =====
   function uiCss() {
-    var L = ['#__pbx', '#yn_weekly', '#yn_yoy_panel', '#yn_salelist', '#nvx_panel'], G = ['#sewon_stock_gallery', '#sewon_all_stock'];
+    var L = ['#__pbx', '#yn_weekly', '#yn_yoy_panel', '#yn_salelist', '#nvx_panel'], G = ['#sewon_stock_gallery', '#sewon_all_stock', '#sewon_promo'];
     var each = function (ids, tail) { return ids.map(function (i) { return tail.split(',').map(function (t) { return i + t; }).join(','); }).join(','); };
     var H = '>.sewon_tabs+div', HG = '>.sewon_tabs+style+div';
     return '@media(min-width:900px){' +
@@ -187,7 +188,7 @@
     };
     cur = state;
     // 이미 떠 있는 기능 패널은 먼저 닫기 (기능 코드가 '이미 있으면 닫기'로 동작하는 경우 대비)
-    var KNOWN = ['__cust', '__rtauto', 'yn-quick', '__smsPanel', '__smsQR', '__pbx', 'sewon_stock_gallery', 'sewon_all_stock', 'sewon_price_quiz',
+    var KNOWN = ['__cust', '__rtauto', 'yn-quick', '__smsPanel', '__smsQR', '__pbx', 'sewon_stock_gallery', 'sewon_all_stock', 'sewon_promo', 'sewon_price_quiz',
       'yn_yoy_panel', 'yn_weekly', 'yn_salelist', 'nvx_panel'];
     liveFrames().forEach(function (w) {
       KNOWN.forEach(function (id) { try { var o = w.document.getElementById(id); if (o) o.remove(); } catch (e) {} });
