@@ -30,6 +30,29 @@
   var ID = 'sewon_menu';
 
   // 화면에서 가장 큰 본문 프레임 찾기 (메뉴를 띄울 곳)
+  // 최근 본 품번 5개: 품번 조회·품번 이력·재고 창이 같이 씀 (이 PC에만 저장). add를 주면 맨 앞에 넣고, 목록을 돌려줌
+  window.sewonRecent = function (add) {
+    var K = 'sewon_recent_code', L = []; try { L = JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) {}
+    if (!Array.isArray(L)) L = [];
+    if (add) { add = String(add).trim().toUpperCase(); L = [add].concat(L.filter(function (c) { return c !== add; })).slice(0, 5); try { localStorage.setItem(K, JSON.stringify(L)); } catch (e) {} }
+    return L;
+  };
+  // 대충 친 품번(7941275110, 7941/275110, 앞 영문자 생략) → 실제 품번 목록
+  window.sewonFindCode = async function (q) {
+    q = String(q || '').toUpperCase().replace(/\s+/g, '');
+    var find = async function (k) {
+      var h = new TextDecoder('euc-kr').decode(await (await fetch('/mulberry/00_Common/Popup/Pop_Style_Reg.asp?txt_styleno=' + encodeURIComponent(k) + '&sdate=', { credentials: 'include' })).arrayBuffer()), o = {};
+      (h.match(/SetValue\([^)]*\)/g) || []).forEach(function (s) {
+        var a = (s.match(/'[^']*'/g) || []).map(function (v) { return v.slice(1, -1).trim().toUpperCase(); });
+        var c = [a[3], a[1], a[2]].filter(function (v) { return /^[A-Z]{2}\d{4}\//.test(v || ''); })[0]; if (c) o[c] = 1;
+      });
+      return Object.keys(o).sort();
+    };
+    if (q.replace(/\W/g, '').length < 3) return [];
+    var l = await find(q); if (l.length) return l;
+    var m = q.replace(/[\/\-.]/g, '').match(/^([A-Z]{0,2}\d{4})([0-9A-Z]{1,8})$/); if (!m) return l;
+    return (await find(m[1] + '/' + m[2].slice(0, 3))).filter(function (c) { c = c.split('/')[1]; return (/\D/.test(m[2]) ? c : c.replace(/\D/g, '')).indexOf(m[2]) === 0; });
+  };
   function frames(w, a) {
     a = a || [];
     try { a.push(w); } catch (e) {}

@@ -72,7 +72,7 @@
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
     '<b style="font-size:15px">우리 매장 재고</b><span data-sum style="opacity:.9"></span>' +
     '<span style="flex:1"></span>' +
-    '<input data-q placeholder="품번·제품명 검색" style="font:13px Consolas,monospace;padding:4px 8px;border:0;border-radius:6px;width:150px;text-transform:uppercase">' +
+    '<datalist id="' + ID + '_rec"></datalist><input data-q list="' + ID + '_rec" autocomplete="off" placeholder="품번·제품명 검색" style="font:13px Consolas,monospace;padding:4px 8px;border:0;border-radius:6px;width:150px;text-transform:uppercase">' +
     '<select data-sort style="font:12px \'Malgun Gothic\';padding:3px;border-radius:6px;border:0">' +
     '<option value="code">품번순</option><option value="pd">가격 높은순</option><option value="pa">가격 낮은순</option>' +
     '<option value="qty">수량 많은순</option><option value="dc">할인율 높은순</option></select>' +
@@ -264,6 +264,9 @@
     var ab = $('[data-all]'); if (ab) ab.onclick = function () { window.__sewonAllQ = rawq.trim(); tabAll().click(); };
   }
   $('[data-q]').oninput = draw;
+  // 검색칸을 누르면 최근 본 품번 5개 (menu.js의 sewonRecent)
+  function recent(add) { var l = window.sewonRecent ? window.sewonRecent(add) : []; $('datalist').innerHTML = l.map(function (c) { return '<option value="' + esc(c) + '">'; }).join(''); }
+  recent();
   $('[data-sort]').onchange = draw;
   $('[data-f]').onchange = draw;
 
@@ -342,6 +345,7 @@
   // 3) 카드 클릭: 큰 사진 + 다른 각도
   $('[data-body]').onclick = function (e) {
     var card = e.target.closest('[data-i]'); if (!card) return;
+    recent(shown[+card.getAttribute('data-i')].code);
     openDetail(shown[+card.getAttribute('data-i')]);
   };
   async function openDetail(x) {

@@ -84,7 +84,7 @@
     '</style>' +
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
     '<b style="font-size:15px">전 매장 재고</b><span data-sum style="opacity:.9"></span><span style="flex:1"></span>' +
-    '<input data-q placeholder="품번·제품명 검색" style="font:13px Consolas,monospace;padding:4px 8px;border:0;border-radius:6px;width:150px;text-transform:uppercase">' +
+    '<datalist id="' + ID + '_rec"></datalist><input data-q list="' + ID + '_rec" autocomplete="off" placeholder="품번·제품명 검색" style="font:13px Consolas,monospace;padding:4px 8px;border:0;border-radius:6px;width:150px;text-transform:uppercase">' +
     '<select data-v style="' + sel + '"><option value="">전체</option><option value="none">우리 매장에 없는 것</option><option value="mine">우리 매장에 있는 것</option></select>' +
     '<select data-f style="' + sel + '"><option value="">구분 전체</option><option value="sale">세일 (가격인하·MFS 등)</option><option value="promo">기간행사</option><option value="norm">정상가</option></select>' +
     '<select data-sort style="' + sel + '"><option value="qty">전체 수량 많은순</option><option value="code">품번순</option><option value="pd">가격 높은순</option>' +
@@ -264,6 +264,9 @@
     }).join('') + '</div>' + (!shown.length && items.length ? '<div style="padding:40px 16px;text-align:center;color:#555;font-size:14px;line-height:1.7">' + (terms.length ? '<b>' + esc(rawq.trim().toUpperCase()) + '</b> 재고를 못 찾았어요.<br>우리 매장이 다뤄본 품번만 나와요. 다른 품번은 메뉴의 <b>품번 조회</b>에서 찾아 주세요.' : '조건에 맞는 재고가 없어요.') + '</div>' : '');
   }
   $('[data-q]').oninput = draw;
+  // 검색칸을 누르면 최근 본 품번 5개 (menu.js의 sewonRecent)
+  function recent(add) { var l = window.sewonRecent ? window.sewonRecent(add) : []; $('datalist').innerHTML = l.map(function (c) { return '<option value="' + esc(c) + '">'; }).join(''); }
+  recent();
   if (window.__sewonAllQ) { $('[data-q]').value = window.__sewonAllQ; window.__sewonAllQ = ''; } // '우리 매장 재고'에서 넘어온 검색어
   ['[data-v]', '[data-f]', '[data-sort]'].forEach(function (s) { $(s).onchange = draw; });
 
@@ -275,6 +278,7 @@
   $('[data-body]').onclick = async function (e) {
     var card = e.target.closest('[data-i]'); if (!card) return;
     var x = shown[+card.getAttribute('data-i')];
+    recent(x.code);
     var rs = x.rows.filter(function (r) { return r.real !== 0 || r.code === ME; }).sort(function (a, b) { return (b.code === ME) - (a.code === ME) || b.real - a.real; });
     var RT = (await rtLoad())(x.rows.map(function (r) { return { store: r.store, storeCode: r.code, size: r.size, real: r.real }; }), ME);
     var M = D.createElement('div'); M.className = 'mod';
