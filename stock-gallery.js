@@ -191,10 +191,19 @@
     });
     return out;
   }
+  // 품번을 대충 쳐도 찾기: 7941/275110, 7941275110, HH7941275G110 → HH7941/275G110
+  function numMatch(cd, t) {
+    var u = t.replace(/[\/\-.]/g, '');
+    if (u.length >= 5 && /\d/.test(u) && cd.replace('/', '').indexOf(u) >= 0) return true;
+    var m = t.match(/^([A-Z]{0,2})([\d\/\-.]+)$/); if (!m || cd.indexOf(m[1]) !== 0) return false;
+    var c = cd.split('/'), dg = function (v) { return (v || '').replace(/\D/g, ''); }, q = m[2].split(/[\/\-.]/);
+    if (q.length > 1) return !!q[1] && dg(c[0]).slice(-q[0].length || 9) === q[0] && dg(c[1]).indexOf(q[1]) === 0;
+    return q[0].length >= 5 && dg(cd).indexOf(q[0]) >= 0;
+  }
   function koMatch(x, terms) {
     if (!terms.length) return true;
     var nm = ((x.name || '') + (x.color || '')).toUpperCase().replace(/\s+/g, ''), cd = x.code;
-    return terms.every(function (t) { return t.charAt(0) !== '?' && (nm.indexOf(t) >= 0 || cd.indexOf(t) >= 0); });
+    return terms.every(function (t) { return t.charAt(0) !== '?' && (nm.indexOf(t) >= 0 || cd.indexOf(t) >= 0 || numMatch(cd, t)); });
   }
   // 공식몰 한글 제품명 붙이기 (siblings.js의 official-names.tsv)
   async function loadOfficial() {
