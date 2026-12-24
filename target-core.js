@@ -39,7 +39,7 @@
         if (c.length < 19 || !/^\d{4}-\d\d-\d\d$/.test(c[0]) || c[0] < from || c[0] > to) return;
         out[c[0]] = (out[c[0]] || 0) + num(c[18]);
         var dy = who[c[0]] = who[c[0]] || {}, w = dy[c[1]] = dy[c[1]] || { s: 0, c: {} }; // 담당자별 매출, 손님별 산 품번(영수증수용)
-        w.s += num(c[18]); var cu = c[10] || c[9] || '-', g = w.c[cu] = w.c[cu] || {}; g[c[3]] = (g[c[3]] || 0) + num(c[18]);
+        w.s += num(c[18]); var cu = c[10] || c[9] || '-', g = w.c[cu] = w.c[cu] || {}; var t = g[c[3]] = g[c[3]] || { a: 0, q: 0 }; t.a += num(c[18]); t.q += num(c[15]);
       });
     }));
     cache = { k: from + to, from: from, to: to, t: Date.now(), v: out, who: who };
@@ -52,7 +52,7 @@
     var c = cache, days = [];
     for (var k = a; k <= b; k = add(k, 1)) {
       var d = c.who[k] || {}, o = {};
-      Object.keys(d).forEach(function (n) { o[n] = { s: d[n].s, n: Object.keys(d[n].c).filter(function (u) { var g = d[n].c[u]; return Object.keys(g).some(function (k) { return g[k] > 0; }); }).length }; }); // 반품·당일 취소는 영수증수에서 뺌 (같은 품번끼리 합쳐서 남는 판매가 있는 손님만)
+      Object.keys(d).forEach(function (n) { o[n] = { s: d[n].s, n: 0, u: 0 }; Object.keys(d[n].c).forEach(function (cu) { var g = d[n].c[cu], u = 0, hit = 0; Object.keys(g).forEach(function (k) { if (g[k].a > 0) { hit = 1; u += Math.max(0, g[k].q); } }); o[n].n += hit; o[n].u += u; }); }); // n 영수증수, u 판매 수량. 반품·당일 취소는 영수증수에서 뺌 (같은 품번끼리 합쳐서 남는 판매가 있는 손님만)
       days.push({ d: k, who: o });
     }
     return { from: a, to: b, t: c.t, days: days };
