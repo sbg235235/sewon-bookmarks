@@ -43,7 +43,7 @@
     I + '.over .drop,' + I + '.over [data-body]{background:#f5effa}' + I + ' .note{padding:8px 12px 0;color:#666;font-size:12px}' +
     '</style>' +
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:15px">프로모션 미리보기</b><span data-sum style="opacity:.9"></span><span style="flex:1"></span>' +
-    '<select data-st style="border:0"><option value="1">우리 매장 재고만</option><option value="">전체 보기</option></select>' +
+    '<select data-st style="border:0"><option value="1">우리 매장 상품만</option><option value="">전체 상품</option></select>' +
     '<button data-xl data-open style="border:0;background:#fff;color:' + C + '">엑셀 불러오기</button><button data-xl data-save style="border:0;background:#fff;color:' + C + '">⬇ 목록 받기</button>' +
     '<button data-x style="border:0;background:none;color:#fff;font-size:18px">✕</button><input data-file type="file" accept=".xls,.xlsx" style="display:none"></div>' +
     '<div data-chips style="padding:6px 10px;border-bottom:1px solid #e5dced;background:#fff"></div><div data-body style="flex:1;overflow:auto"></div>';
@@ -87,7 +87,40 @@
     return out.filter(function (x) { return x.kind !== 'back'; }).concat(out.filter(function (x) { return x.kind === 'back'; })); // 할인 상품 먼저, 정가로 돌아가는 상품은 뒤에
   }
 
-  var data = null, stock = null, kind = '';
+  // 전 매장 실재고 (타매장 재고현황 P04011FR, 품번마다 조회만 · 4개씩). 품번 조회의 '전체 실재고'와 같은 값
+  var tot = {}, totJob = 0;
+  async function loadTot() {
+    var me = ++totJob, L = data.items.filter(function (x) { return !tot[x.code]; }), k = 0, n = new Date(), p2 = function (v) { return String(v).padStart(2, '0'); };
+    L.sort(function (a, b) { return ((stock && stock[b.code]) ? 1 : 0) - ((stock && stock[a.code]) ? 1 : 0); }); // 우리 매장에 있는 것부터
+    await Promise.all([0, 1, 2, 3].map(async function () {
+      while (k < L.length && me === totJob && P.isConnected) {
+        var c = L[k++].code;
+        try {
+          var r = await fetch('/mulberry/04_Stock/P04011FR.asp', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ h_act_yn: 'Y', h_colornm: '', txt_sizest: '', txt_styleno: c, txt_color: '', txt_size: '', Rdo_Gu: 'A', txt_stylename: '', txt_fprice: '', txt_nprice: '',
+              txt_sdate: n.getFullYear() + '-' + p2(n.getMonth() + 1) + '-' + p2(n.getDate()) }).toString() });
+          var d = new DOMParser().parseFromString(new TextDecoder('euc-kr').decode(await r.arrayBuffer()), 'text/html'), o = { n: 0, by: {} }, got = false;
+          d.querySelectorAll('tr').forEach(function (tr) {
+            var v = Array.prototype.map.call(tr.cells, function (t) { return t.textContent.trim(); });
+            if (v.length < 10 || !/^\d+$/.test(v[0])) return;
+            got = true; var q = num(v[9]); if (q > 0) { o.n += q; o.by[v[4]] = (o.by[v[4]] || 0) + q; }
+          });
+          if (got) { tot[c] = o; P.querySelectorAll('[data-t="' + c + '"]').forEach(function (e) { e.outerHTML = totTag(c); }); }
+        } catch (e) {}
+      }
+    }));
+    if (me === totJob && P.isConnected) sum();
+  }
+  function totTag(c) {
+    var o = tot[c], q = stock ? stock[c] || 0 : '-';
+    return '<div data-t="' + esc(c) + '" style="font-size:12px;color:#444"' + (o ? ' title="' + esc(Object.keys(o.by).map(function (k) { return k + ' ' + o.by[k]; }).join(' · ') || '재고 없음') + '"' : '') + '>우리 <b>' + q + '</b> · 전체 <b>' + (o ? o.n : '…') + '</b></div>';
+  }
+  var data = null, stock = null, kind = '', shown = [];
+  function sum() {
+    var starts = data.items.map(function (x) { return x.start; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }), done = shown.length && shown.every(function (x) { return tot[x.code]; });
+    $('[data-sum]').textContent = starts.join(', ') + '부터 · ' + shown.length + '개 품번' + (stock ? ' · 우리 재고 ' + shown.reduce(function (s, x) { return s + (stock[x.code] || 0); }, 0) + '개' : '') +
+      (done ? ' · 전체 재고 ' + shown.reduce(function (s, x) { return s + tot[x.code].n; }, 0) + '개' : '');
+  }
   try { data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   function msg(t, bad) { $('[data-body]').innerHTML = '<div class="drop"' + (bad ? ' style="color:#c62828"' : '') + '>' + t + '</div>'; }
   async function read(f) {
@@ -98,7 +131,7 @@
       if (!L.length) return msg('이 엑셀에서 프로모션 상품을 찾지 못했어요.<br>"Product"와 "Promo." 또는 "비고" 칸이 있는 파일인지 확인해 주세요.', true);
       data = { file: f.name, items: L }; kind = '';
       try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
-      draw();
+      draw(); if (stock !== null) loadTot();
     } catch (e) { msg(esc(typeof e === 'string' ? e : '엑셀을 읽지 못했어요. 파일이 잠겨 있거나 손상됐는지 확인해 주세요.'), true); }
   }
   function list() {
@@ -113,14 +146,13 @@
     $('[data-chips]').innerHTML = [['', '전체']].concat(Object.keys(KIND).map(function (k) { return [k, KIND[k][0]]; })).map(function (k) {
       return '<button class="chip' + (k[0] === kind ? ' on' : '') + '" data-k="' + k[0] + '">' + k[1] + ' ' + (n[k[0]] || 0) + '</button>'; }).join('');
     var V = L.filter(function (x) { return !kind || x.kind === kind; });
-    var starts = data.items.map(function (x) { return x.start; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; });
-    $('[data-sum]').textContent = starts.join(', ') + '부터 · ' + V.length + '개 품번' + (stock ? ' · 우리 재고 ' + V.reduce(function (s, x) { return s + (stock[x.code] || 0); }, 0) + '개' : '');
+    shown = V; sum();
     $('[data-body]').innerHTML = '<div class="note">' + esc(data.file) + (stock ? '' : stock === null ? ' · 세원 재고 불러오는 중…' : ' · 세원 재고를 불러오지 못해 전체를 보여 줘요') + '</div>' +
       (V.length ? '<div class="grid">' + V.map(function (x) {
         var q = stock ? stock[x.code] || 0 : null, k = KIND[x.kind];
         return '<div class="card">' + (q === null ? '' : '<span class="q' + (q ? '' : ' z') + '">' + q + '</span>') + '<span class="k" style="background:' + k[1] + '">' + k[0] + (x.start ? ' ' + esc(x.start) : '') + '</span>' +
           '<img loading="lazy" src="' + IMG + 'G_' + esc(x.code.replace('/', '_')) + '.webp?w=300" alt=""><div class="b"><div class="c">' + esc(x.code) + '</div>' +
-          '<div class="nm" title="' + esc(x.name) + '">' + esc(x.name) + '</div><div class="nm">' + esc(x.color) + '</div>' +
+          '<div class="nm" title="' + esc(x.name) + '">' + esc(x.name) + '</div><div class="nm">' + esc(x.color) + '</div>' + totTag(x.code) +
           (x.kind === 'back' ? '<div>정가 <b>' + won(x.rrp) + '원</b></div>' : '<div class="old">' + won(x.rrp) + '원</div><div class="pr">' + won(x.price) + '원 · ' + x.pct + '%</div>') + '</div></div>';
       }).join('') + '</div>' : '<div class="drop">해당하는 상품이 없어요.</div>');
   }
@@ -135,10 +167,10 @@
     if (!data) return;
     var b = this, V = list().filter(function (x) { return !kind || x.kind === kind; });
     try {
-      var X = await lib(), ws = X.utils.aoa_to_sheet([['구분', '시작', '품번', '제품명', '색상', '정가', '할인율', '프로모션가', '우리 재고']].concat(V.map(function (x) {
-        return [KIND[x.kind][0], x.start, x.code, x.name, x.color, x.rrp, x.pct / 100, x.price, stock ? stock[x.code] || 0 : '']; })));
+      var X = await lib(), ws = X.utils.aoa_to_sheet([['구분', '시작', '품번', '제품명', '색상', '정가', '할인율', '프로모션가', '우리 재고', '전체 재고']].concat(V.map(function (x) {
+        return [KIND[x.kind][0], x.start, x.code, x.name, x.color, x.rrp, x.pct / 100, x.price, stock ? stock[x.code] || 0 : '', tot[x.code] ? tot[x.code].n : '']; })));
       V.forEach(function (x, i) { ['F', 'H'].forEach(function (c) { ws[c + (i + 2)].z = '#,##0'; }); ws['G' + (i + 2)].z = '0%'; });
-      ws['!cols'] = [10, 8, 18, 42, 20, 12, 8, 12, 9].map(function (w) { return { wch: w }; });
+      ws['!cols'] = [10, 8, 18, 42, 20, 12, 8, 12, 9, 9].map(function (w) { return { wch: w }; });
       var wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, '프로모션'); X.writeFile(wb, '프로모션_미리보기.xlsx');
       b.textContent = '받았어요 ✓';
     } catch (e) { b.textContent = '받기 실패'; }
@@ -155,5 +187,5 @@
     doc.querySelectorAll('tr[onclick*="Pop_StyleDetail"]').forEach(function (tr) { var k = tr.children[0].textContent.trim().toUpperCase(); S[k] = (S[k] || 0) + num(tr.children[7].textContent); });
     stock = Object.keys(S).length ? S : false;
   } catch (e) { stock = false; }
-  if (P.isConnected && data) draw();
+  if (P.isConnected && data) { draw(); loadTot(); }
 })();
