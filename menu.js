@@ -92,9 +92,11 @@
   var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
     '<b style="font-size:14px;color:#6b3d8f">세원 메뉴</b>' +
     '<span style="display:flex;gap:6px;margin-left:auto;margin-right:8px"><span data-xo="1" style="display:none;padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">엑셀</span>' +
-    '<span data-do="1" title="팀즈 데일리 리포트" style="display:none;padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">데일리</span></span>' +
+    '<span data-do="1" title="팀즈 데일리 리포트" style="display:none;padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">데일리</span>' +
+    '<span data-po="1" title="전화번호 찾기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">전화</span></span>' +
     '<span data-x="1" style="cursor:pointer;font-size:16px;padding:0 4px">✕</span></div>' +
     '<div data-tg="1" title="타겟 달성 자세히 보기" style="cursor:pointer;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#888">타겟 달성 불러오는 중…</div>' +
+    '<div data-pb="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
     '<div data-xs="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
     '<div data-dr="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">';
@@ -107,6 +109,16 @@
   P.innerHTML = h;
   D.body.appendChild(P);
   var msg = P.querySelector('[data-m]');
+  // 전화 찾기: 번호는 이 PC에만 저장 (phonebook.js)
+  P.querySelector('[data-po]').onclick = async function () {
+    var chip = this, box = P.querySelector('[data-pb]'), show = box.style.display === 'none';
+    box.style.display = show ? '' : 'none'; chip.style.color = show ? '#6b3d8f' : '#aaa'; if (!show) return;
+    try {
+      box.textContent = '불러오는 중…';
+      var r = await fetch(REPO + 'phonebook.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0;
+      (0, eval)(await r.text()); window.sewonPhone(box);
+    } catch (e) { box.textContent = '전화 찾기를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'; }
+  };
 
   var TAB = 'sewon_tabs';
   var cur = null; // 지금 떠 있는 기능 {els: 새로 생긴 요소들, panel}
