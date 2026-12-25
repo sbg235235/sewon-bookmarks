@@ -150,7 +150,7 @@
     var why = __mWhy(it.code + '|' + size), me = __mMe(); if (__mNames().indexOf(me) < 0) me = '';
     var line = [it.code, [it.name, it.color, size && size !== 'F' ? '사이즈 ' + size : ''].filter(Boolean).join(' · ')].filter(Boolean).join('\r\n'); // 품번 한 줄, 제품명 · 색상 한 줄
     return { subj: '[매장RT] 롯데부산본점_' + it.code,
-      body: ['안녕하세요.😊', '롯데부산본점입니다.', '완주건 요청드립니다.', '', line, ''].concat(ex ? ['고객님께서 새상품을 원하셔서 부득이하게 ' + ex + 'PCS 보유매장에 요청드립니다.', ''] : [], why.length ? why.concat('') : [], ['가능하시면 ' + (it.how || '행낭') + ' 출고부탁드립니다.', '확인 후 회신부탁드립니다.', '', (me ? me + ' ' : '') + '드림']).join('\r\n') };
+      body: ['안녕하세요.😊', '롯데부산본점입니다.', '완주 건 요청드립니다.', '', line, ''].concat(ex ? ['고객님께서 새 상품을 원하셔서 부득이하게 ' + ex + 'PCS 보유 매장에 요청드립니다.', ''] : [], why.length ? why.concat('') : [], ['가능하시면 ' + (it.how || '행낭') + ' 출고 부탁드립니다.', '확인 후 회신 부탁드립니다.', '', (me ? me + ' ' : '') + '드림']).join('\r\n') };
   }
   // 요청한 매장에 보내는 답장 (그 매장 메일에서 회신을 눌러 붙여넣음). ok면 받겠다는 답장, 아니면 다른 매장에 요청하겠다는 답장
   function __mReply(it, ok) {
