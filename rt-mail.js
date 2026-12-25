@@ -35,6 +35,11 @@
     return { subj: '[매장RT] 롯데부산본점_' + it.code,
       body: ['안녕하세요.😊', '롯데부산본점입니다.', '완주건 요청드립니다.', '', line, ''].concat(ex ? ['고객님께서 새상품을 원하셔서 부득이하게 ' + ex + 'PCS 보유매장에 요청드립니다.', ''] : [], why.length ? why.concat('') : [], ['가능하시면 ' + (it.how || '행낭') + ' 출고부탁드립니다.', '확인 후 회신부탁드립니다.', '', (me ? me + ' ' : '') + '드림']).join('\r\n') };
   }
+  // 요청한 매장에 보내는 답장 (그 매장 메일에서 회신을 눌러 붙여넣음). ok면 받겠다는 답장, 아니면 다른 매장에 요청하겠다는 답장
+  function __mReply(it, ok) {
+    var me = __mMe(); if (__mNames().indexOf(me) < 0) me = '';
+    return ['안녕하세요.', '자세한 사진 감사합니다.', ok ? '해당 상품 ' + (it.how || '행낭') + (it.how === '택배' ? '로' : '으로') + ' 부탁드립니다.' : '타점 요청하겠습니다.', '오늘도 수고하세요!', '', (me ? me + ' ' : '롯데부산본점 ') + '드림'].join('\r\n');
+  }
   function __mCopy(D, v) {
     var t = D.createElement('textarea'), ok = false; t.value = v; t.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(t); t.select();
     try { ok = D.execCommand('copy'); } catch (e) {} t.remove(); return ok;
@@ -84,6 +89,7 @@
     var next = Array.prototype.filter.call(rt.querySelectorAll('[data-rtm]'), function (b) { return b.dataset.rts === btn.dataset.rts && b.dataset.rtm !== me && !log[b.dataset.rtm]; }).sort(function (a, b) { return (a.dataset.rtx ? 1 : 0) - (b.dataset.rtx ? 1 : 0); })[0]; // 예외 매장은 맨 나중
     box.innerHTML = '<div><b>' + __rtEsc(btn.dataset.rtn) + '</b> ' + (just ? '메일 창을 열었어요. 확인하고 보내기를 누르세요.' : __rtEsc((log[me] || {}).d) + '에 요청했어요.') + '</div>' +
       '<div class="r"><button data-m="next"' + (next ? '' : ' disabled') + '>' + (next ? '안 됨 → ' + __rtEsc(next.dataset.rtn) + (next.dataset.rtx ? ' 예외' : '') : '더 요청할 매장이 없어요') + '</button></div>' +
+      '<div class="r"><button data-m="ry" title="그 매장 메일에 회신으로 붙여넣기: 해당 상품 부탁드립니다">답장 복사 · 받기</button><button data-m="rn" title="그 매장 메일에 회신으로 붙여넣기: 타점 요청하겠습니다">답장 복사 · 안 됨</button></div>' +
       '<div class="r"><button data-m="s">제목 복사</button><button data-m="b">본문 복사</button><button data-m="e">주소 수정</button><button data-m="x">기록 지우기</button></div>';
     box.onkeydown = null;
     box.onclick = function (e) {
@@ -91,6 +97,7 @@
       if (k === 'e') __mail(btn, it, true);
       else if (k === 'x') { __mLog(key, null); __mPaint(rt, it); box.innerHTML = ''; }
       else if (k === 'next' && next) __mNo(btn, it, next);
+      else if (k === 'ry' || k === 'rn') { var rb = e.target; rb.textContent = __mCopy(D, __mReply(it, k === 'ry')) ? '복사됨 ✓' : '복사 실패'; setTimeout(function () { rb.textContent = k === 'ry' ? '답장 복사 · 받기' : '답장 복사 · 안 됨'; }, 1500); }
       else if (k === 's' || k === 'b') { var tx = __mText(it, btn.dataset.rts, __mEx(btn, it)); e.target.textContent = __mCopy(D, k === 's' ? tx.subj : tx.body) ? '복사됨 ✓' : '복사 실패'; }
     };
   }
