@@ -305,14 +305,14 @@
     var btn = function (k, t, main) { return '<button ' + k + ' style="flex:1 1 0;min-width:0;height:26px;padding:0 4px;border:1px solid #6b3d8f;border-radius:6px;background:' + (main ? '#6b3d8f;color:#fff' : '#f5effa;color:#6b3d8f') + ';font:bold 12px \'Malgun Gothic\',sans-serif;white-space:nowrap;overflow:hidden;cursor:pointer">' + t + '</button>'; };
     var ar = function (k, t, off) { return '<button ' + k + (off ? ' disabled' : '') + ' style="width:26px;height:26px;padding:0;border:1px solid #d8cfe2;border-radius:6px;background:#fff;color:' + (off ? '#ccc' : '#6b3d8f') + ';font-size:11px;cursor:pointer">' + t + '</button>'; };
     async function draw() {
-      var W;
+      var W; if (!open) box.style.display = 'none'; // 접을 때는 기다리지 않고 바로
       try { W = await T.staff(day); } catch (e) { box.style.display = ''; box.textContent = '엑셀 입력 · 매출을 불러오지 못했어요 (로그인 확인)'; return; }
-      box.style.display = open ? '' : 'none'; chip.style.display = open ? 'none' : '';
+      box.style.display = open ? '' : 'none'; chip.style.display = ''; chip.style.color = '#6b3d8f'; chip.title = '엑셀 입력 접기';
+      chip.onclick = function () { open = !open; edit = false; draw(); }; // 누를 때마다 펼치기·접기
       if (!open) { // 접힌 상태: 메뉴 제목 줄의 작은 회색 글자만. 엑셀에 없는 담당자 매출이 있으면 빨간색으로 표시
         var odd = names.length && W.days.some(function (x) { return x.d <= today && Object.keys(x.who).some(function (n) { return names.indexOf(n) < 0 && x.who[n].s; }); });
         chip.style.color = odd ? '#c62828' : '#aaa';
         chip.title = odd ? '엑셀 입력 · 다른 담당자 매출 있음' : '엑셀 입력 · 매출 · 영수증 복사';
-        chip.onclick = function () { open = true; draw(); };
         return;
       }
       if (!names.length || edit) {
