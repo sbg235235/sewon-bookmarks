@@ -72,6 +72,9 @@
     m = g.label.match(/^(\d{4})년/); return m ? m[1] + '-01-01 ~ ' + m[1] + '-12-31' : g.label;
   }
   function diary(c, g) { var t = now(), n = g.p.filter(function (p) { return c.sent[p.ph] === t; }).length || cnt(c, g); return span(g) + ' ' + n + '명 ' + memo(c); }
+  function when(c, g) { // 보낸 날: 하루면 12/21, 며칠이면 12/21~12/23
+    var L = g.p.map(function (p) { return c.sent[p.ph]; }).filter(Boolean).sort(); return !L.length ? '' : sd(L[0]) + (L[0] === L[L.length - 1] ? '' : '~' + sd(L[L.length - 1]));
+  }
   function copy(b, v) {
     var x = D.createElement('textarea'), ok = false, t = b.dataset.t || (b.dataset.t = b.textContent); x.value = v; x.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(x); x.select();
     try { ok = D.execCommand('copy'); } catch (e) {} x.remove(); b.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(function () { b.textContent = t; }, 1500);
@@ -86,7 +89,7 @@
         return '<div class="bx"><div class="hd"><b>' + esc(c.name) + '</b><span class="sub nw">보냄 ' + Object.keys(c.sent).length + '명</span><button data-a="pick" data-c="' + c.id + '">＋ 고객 추리기</button></div>' +
           (c.g.length ? c.g.map(function (g) {
             var s = cnt(c, g), l = left(d, c, g).length;
-            return '<div class="g"><span>' + esc(g.label) + '<br><span class="sub">' + (l ? g.p.length + '명 중 <b>' + s + '명</b> 보냄 · ' + l + '명 남음' : '<b class="ok">완료 ✓</b> ' + s + '명 보냄') + (s ? ' · <span class="lk" data-a="dia" data-c="' + c.id + '" data-g="' + g.id + '" title="' + esc(diary(c, g)) + '">일지 복사</span>' : '') + '</span></span>' +
+            return '<div class="g"><span>' + esc(g.label) + '<br><span class="sub">' + (l ? (s ? '<b>' + when(c, g) + '</b> · ' : '') + g.p.length + '명 중 <b>' + s + '명</b> 보냄 · ' + l + '명 남음' : '<b class="ok">완료 ✓</b> ' + (s ? '<b>' + when(c, g) + '</b> · ' : '') + s + '명 보냄') + (s ? ' · <span class="lk" data-a="dia" data-c="' + c.id + '" data-g="' + g.id + '" title="' + esc(diary(c, g)) + '">일지 복사</span>' : '') + '</span></span>' +
               '<button data-a="list" data-c="' + c.id + '" data-g="' + g.id + '">명단</button><button class="m" data-a="send" data-c="' + c.id + '" data-g="' + g.id + '"' + (l ? '' : ' disabled') + '>QR 보내기</button></div>';
           }).join('') : '<div class="sub" style="margin-top:6px">아직 추린 고객이 없어요.</div>') +
           '<div style="margin-top:6px;text-align:right"><span class="lk" data-a="edit" data-c="' + c.id + '">문구 보기·수정</span> &nbsp; <span class="lk" data-a="delc" data-c="' + c.id + '">지우기</span></div></div>';
