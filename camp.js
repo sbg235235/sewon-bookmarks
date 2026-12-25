@@ -1,0 +1,291 @@
+// 행사 문자: 바이백·신상품처럼 가끔 보내는 문자. 구매 기간·상품으로 고객을 추려(전화번호 기준 한 명으로 합침) QR로 한 명씩 보내고, 누구에게 보냈는지 기록
+// 고객 정보·기록은 이 PC의 이 브라우저(localStorage sewon_camp)에만 저장. 저장소나 인터넷에 올리지 말 것. 세원에는 판매내역(P01031FR) 조회만
+(async function () {
+  var ID = 'sewon_camp', KEY = 'sewon_camp', C = '#6b3d8f', RAW = 'https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/';
+  function frames(w, a) { a = a || []; try { a.push(w); for (var i = 0; i < w.frames.length; i++) frames(w.frames[i], a); } catch (e) {} return a; }
+  var all = frames(window.top), was = false, host = null, best = -1;
+  all.forEach(function (w) { try { var o = w.document.getElementById(ID); if (o) { o.remove(); was = true; } } catch (e) {} });
+  if (was) return;
+  all.forEach(function (w) {
+    try {
+      if (!w.document.body || w.document.body.tagName !== 'BODY') return;
+      var s = (w.innerWidth || 0) * (w.innerHeight || 0);
+      if (w.frameElement && w.frameElement.tagName === 'IFRAME') s /= 100;
+      if (/^mainframe$/i.test(w.name)) s *= 100;
+      if (s > best) { best = s; host = w; }
+    } catch (e) {}
+  });
+  host = host || window;
+  var D = host.document, P = D.createElement('div'), I = '#' + ID;
+  P.id = ID;
+  P.style.cssText = 'position:fixed;top:16px;right:10px;width:640px;max-width:calc(100vw - 20px);max-height:calc(100vh - 28px);box-sizing:border-box;overflow:auto;z-index:2147483646;background:#fff;' +
+    'border:2px solid ' + C + ';border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.35);font:13px "Malgun Gothic",sans-serif;color:#222';
+  P.innerHTML = '<style>' +
+    I + ' [data-b] button{box-sizing:border-box;height:28px;padding:0 10px;border:1px solid ' + C + ';border-radius:6px;background:#f5effa;color:' + C + ';font:bold 12px "Malgun Gothic",sans-serif;white-space:nowrap;cursor:pointer}' +
+    I + ' [data-b] button.m,' + I + ' [data-b] button.on{background:' + C + ';color:#fff}' + I + ' [data-b] button.w{height:38px;flex:1 1 0;padding:0 4px}' + I + ' button:disabled{opacity:.4;cursor:default}' +
+    I + ' .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}' + I + ' .row>.l{width:60px;flex:none;font-weight:bold;color:' + C + '}' +
+    I + ' [data-b] input,' + I + ' select{box-sizing:border-box;height:28px;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;background:#fff;font:12px "Malgun Gothic",sans-serif}' +
+    I + ' textarea{width:100%;box-sizing:border-box;height:190px;margin-top:6px;padding:8px;border:1px solid #d8cfe2;border-radius:6px;font:12px/1.5 "Malgun Gothic",sans-serif;resize:vertical}' +
+    I + ' .sub{color:#777;font-size:12px}' + I + ' .er{color:#c62828;margin-top:8px}' + I + ' .ok{color:#1a7f37}' + I + ' .lk{color:#888;font-size:12px;text-decoration:underline;cursor:pointer;white-space:nowrap}' +
+    I + ' .bx{border:1px solid #d8cfe2;border-radius:8px;padding:10px;margin-top:10px}' + I + ' .hd{display:flex;gap:8px;align-items:center}' + I + ' .hd>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:' + C + ';font-size:14px}' +
+    I + ' .g{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eee;margin-top:6px}' + I + ' .g>span:first-child{flex:1;min-width:0}' +
+    I + ' .pp{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #eee;line-height:18px}' + I + ' .pp>span:first-child{flex:1;min-width:0}' + I + ' .pp b,' + I + ' .nw{white-space:nowrap}' +
+    I + ' .list{max-height:300px;overflow:auto;border-top:1px solid #eee;margin-top:8px}' + I + ' .tag{color:#b26a00;font-size:12px}' +
+    I + ' .ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:5}' + I + ' .ov>div{background:#fff;padding:14px 20px;border-radius:12px;text-align:center;max-height:calc(100vh - 20px);overflow:auto;box-sizing:border-box;width:460px;max-width:calc(100vw - 20px)}' +
+    I + ' .ov img{display:block;margin:6px auto;width:min(380px,calc(100vh - 250px),calc(100vw - 80px));height:auto;image-rendering:pixelated}' +
+    '</style><div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="font-size:14px;flex:1">행사 문자</b><span data-x style="cursor:pointer;font-size:18px">✕</span></div>' +
+    '<div data-b style="padding:4px 12px 12px"></div><input data-file type="file" accept=".json" style="display:none">';
+  D.body.appendChild(P);
+  var $ = function (s) { return P.querySelector(s); }, B = $('[data-b]');
+  $('[data-x]').onclick = function () { P.remove(); };
+
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var num = function (s) { return +(String(s || '').replace(/[^\d-]/g, '') || 0) || 0; }, p2 = function (n) { return ('0' + n).slice(-2); };
+  var fmt = function (d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }, par = function (s) { var a = s.split('-'); return new Date(+a[0], a[1] - 1, +a[2]); };
+  var add = function (s, n) { var d = par(s); d.setDate(d.getDate() + n); return fmt(d); }, now = function () { return fmt(new Date()); }, sd = function (s) { return s ? (s.slice(0, 4) === now().slice(0, 4) ? '' : s.slice(2, 4) + '/') + +s.slice(5, 7) + '/' + +s.slice(8, 10) : ''; };
+  var tel = function (p) { return p.length === 11 ? p.slice(0, 3) + '-' + p.slice(3, 7) + '-' + p.slice(7) : p.slice(0, 3) + '-' + p.slice(3, 6) + '-' + p.slice(6); };
+  var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }, isD = function (s) { return /^\d{4}-\d\d-\d\d$/.test(s || ''); };
+
+  // 저장: 바꿀 때마다 먼저 새로 읽어서, 창을 두 개 띄워도 기록이 지워지지 않게 함
+  // {c:[{id,name,text,at,g:[{id,label,at,p:[{ph,nm,d,it}]}],sent:{번호:날짜}}], no:{번호:{nm,d}}}
+  function load() {
+    var s = localStorage.getItem(KEY); if (!s) return { c: [], no: {} };
+    var d = JSON.parse(s); if (!d || !Array.isArray(d.c) || !d.no) throw 0; return d;
+  }
+  function mut(f) { var d = load(); f(d); localStorage.setItem(KEY, JSON.stringify(d)); return d; }
+  var find = function (d, id) { return d.c.filter(function (c) { return c.id === id; })[0]; }, grp = function (c, id) { return c.g.filter(function (g) { return g.id === id; })[0]; };
+  var left = function (d, c, g) { return g.p.filter(function (p) { return !c.sent[p.ph] && !d.no[p.ph]; }); }, cnt = function (c, g) { return g.p.filter(function (p) { return c.sent[p.ph]; }).length; };
+  function guard(f) { return async function () { try { return await f.apply(null, arguments); } catch (e) { fail(e); } }; }
+  function fail(e) {
+    var o = $('.fail'); if (o) o.remove(); o = D.createElement('div'); o.className = 'er fail';
+    o.textContent = typeof e === 'string' ? e : e && /quota/i.test(e.name + e.message) ? '저장 공간이 부족해서 저장하지 못했어요. 백업한 뒤 오래된 문자를 지워 주세요.' : '저장된 기록을 읽거나 쓰지 못했어요. 이 화면을 캡처해 주세요.'; B.insertBefore(o, B.firstChild); P.scrollTop = 0;
+  }
+
+  var FOOT = '\n\nT. 051-810-3158\nM. 010-5177-7824\n주소: 부산 부산진구 가야대로 772 롯데백화점부산본점 1층 멀버리\n[영업시간]\n평일: 10:30 ~ 20:00\n금~일,공휴일 :10:30 ~ 20:30', HOLE = '(여기에 내용을 적어 주세요)';
+  var act = {}, F = null, PV = null, busy = false; // F 고른 조건, PV 뽑은 명단
+
+  // ── 첫 화면: 문자별 기록
+  function home() {
+    var d = load(), nos = Object.keys(d.no);
+    B.innerHTML = '<div class="row"><button class="m w" data-a="new">＋ 새 문자 만들기</button></div>' +
+      (d.c.length ? d.c.slice().reverse().map(function (c) {
+        return '<div class="bx"><div class="hd"><b>' + esc(c.name) + '</b><span class="sub nw">보냄 ' + Object.keys(c.sent).length + '명</span><button data-a="pick" data-c="' + c.id + '">＋ 고객 추리기</button></div>' +
+          (c.g.length ? c.g.map(function (g) {
+            var s = cnt(c, g), l = left(d, c, g).length;
+            return '<div class="g"><span>' + esc(g.label) + '<br><span class="sub">' + (l ? g.p.length + '명 중 <b>' + s + '명</b> 보냄 · ' + l + '명 남음' : '<b class="ok">완료 ✓</b> ' + s + '명 보냄') + '</span></span>' +
+              '<button data-a="list" data-c="' + c.id + '" data-g="' + g.id + '">명단</button><button class="m" data-a="send" data-c="' + c.id + '" data-g="' + g.id + '"' + (l ? '' : ' disabled') + '>QR 보내기</button></div>';
+          }).join('') : '<div class="sub" style="margin-top:6px">아직 추린 고객이 없어요.</div>') +
+          '<div style="margin-top:6px;text-align:right"><span class="lk" data-a="edit" data-c="' + c.id + '">문구 보기·수정</span> &nbsp; <span class="lk" data-a="delc" data-c="' + c.id + '">지우기</span></div></div>';
+      }).join('') : '<div class="bx sub" style="text-align:center;line-height:1.8">아직 만든 문자가 없어요.<br>예) 12월 바이백, 1월 신상품</div>') +
+      (nos.length ? '<details class="sub" style="margin-top:10px"><summary style="cursor:pointer">수신 거부 ' + nos.length + '명</summary>' + nos.map(function (p) { return '<div class="pp"><span>' + esc(d.no[p].nm) + ' ' + tel(p) + '</span><span class="lk" data-a="unno" data-p="' + p + '">해제</span></div>'; }).join('') + '</details>' : '') +
+      '<div class="sub" style="margin-top:12px">기록은 이 PC의 이 브라우저에만 저장돼요 · <span class="lk" data-a="csv">엑셀로 저장</span> · <span class="lk" data-a="bak">백업 파일</span> · <span class="lk" data-a="res">백업 불러오기</span></div>';
+  }
+  act.home = home;
+
+  // ── 문자 이름·문구
+  function edit(c) {
+    B.innerHTML = '<div class="row"><span class="l">문자 이름</span><input data-n maxlength="40" value="' + esc(c ? c.name : '') + '" placeholder="예) 12월 바이백" style="flex:1"></div>' +
+      '<textarea data-t></textarea><div class="sub" data-len></div>' +
+      '<div class="sub">사진은 QR로 안 넘어가요. 문자 앱이 열리면 직접 붙여 주세요.<br>행사·할인 안내는 (광고) 표시와 수신거부 안내가 필요할 수 있으니 본사 기준을 확인해 주세요.</div>' +
+      '<div class="row"><button class="m w" data-a="save" data-c="' + (c ? c.id : '') + '">저장</button><button class="w" data-a="home">돌아가기</button></div>';
+    var t = $('[data-t]'), len = function () { var n = new TextEncoder().encode(t.value).length; $('[data-len]').innerHTML = n > 1600 ? '<span class="er">문구가 길어서 QR이 잘 안 찍힐 수 있어요. 조금 줄여 주세요.</span>' : t.value.length + '자'; };
+    t.value = c ? c.text : '안녕하세요, 고객님.\n멀버리 롯데부산본점입니다.\n\n' + HOLE + '\n\n감사합니다 😊' + FOOT; t.oninput = len; len();
+  }
+  act['new'] = function () { edit(null); };
+  act.edit = function (b) { edit(find(load(), b.dataset.c)); };
+  act.save = function (b) {
+    var n = $('[data-n]').value.trim(), t = $('[data-t]').value.trim(), id = b.dataset.c;
+    if (!n) return fail('문자 이름을 적어 주세요.'); if (!t || t.indexOf(HOLE) >= 0) return fail('문구에 내용을 적어 주세요.');
+    if (new TextEncoder().encode(t).length > 2300) return fail('문구가 너무 길어서 QR로 만들 수 없어요. 줄여 주세요.');
+    if (load().c.some(function (c) { return c.name === n && c.id !== id; })) return fail('같은 이름의 문자가 이미 있어요. 이어서 보내려면 그 문자에서 고객 추리기를 눌러 주세요.');
+    var nid = id || uid();
+    mut(function (d) { var c = find(d, id); if (c) { c.name = n; c.text = t; } else d.c.push({ id: nid, name: n, text: t, at: now(), g: [], sent: {} }); });
+    if (id) home(); else pick(nid);
+  };
+  function twice(b, f) { // 지우기는 두 번 눌러야 됨
+    if (b.dataset.sure) return f(); var t = b.textContent; b.dataset.sure = 1; b.textContent = '한 번 더 누르면 돼요'; b.style.color = '#c62828';
+    setTimeout(function () { delete b.dataset.sure; b.textContent = t; b.style.color = ''; }, 3000);
+  }
+  act.delc = function (b) { twice(b, function () { mut(function (d) { d.c = d.c.filter(function (c) { return c.id !== b.dataset.c; }); }); home(); }); };
+  act.unno = function (b) { mut(function (d) { delete d.no[b.dataset.p]; }); home(); };
+
+  // ── 고객 추리기
+  var KIND = [['bag', '가죽가방'], ['allbag', '가방 전체'], ['slg', '지갑·소품'], ['', '전체 상품']];
+  var NOTBAG = /WALLET|PURSE|CARD|COIN|POUCH|STRAP|KEY ?RING|CHARM|지갑|카드|코인|파우치|스트랩|키링|참\b/i, NOLEA = /NYLON|CANVAS|나일론|캔버스/i;
+  var BAG = /BAG|TOTE|SHOULDER|CROSSBODY|SATCHEL|BUCKET|BACKPACK|CLUTCH|HOBO|MESSENGER|BRIEFCASE|BAYSWATER|ALEXA|LILY|IRIS|ROXANNE|AMBERLEY|PIMLICO|ISLINGTON|ANTONY|백|토트|숄더|크로스바디|버킷|클러치|베이스워터|알렉사|릴리|아이리스|록산/i;
+  function kind(k, i) { // 멀버리 품번: HH 가방, RL 지갑·소품. 그 외 품번은 상품명으로 봄
+    if (!k) return true; var hh = /^HH/i.test(i.c), rl = /^RL/i.test(i.c), bag = (hh || (!rl && BAG.test(i.n))) && !NOTBAG.test(i.n);
+    return k === 'allbag' ? bag : k === 'bag' ? bag && !NOLEA.test(i.n) : !bag && (rl || NOTBAG.test(i.n));
+  }
+  function pick(cid, keep) {
+    var c = find(load(), cid), y = new Date().getFullYear(), t = now();
+    if (!keep || !F || F.cid !== cid) F = { cid: cid, from: y + '-01-01', to: t, k: /바이백/.test(c.name) ? 'bag' : '', q: '', rec: 0 };
+    PV = null; var ys = []; for (var i = y; i > y - 7; i--) ys.push(i);
+    B.innerHTML = '<div class="row hd"><b>' + esc(c.name) + '</b><span class="lk" data-a="home">돌아가기</span></div>' +
+      (c.g.length ? '<div class="sub" style="margin-top:4px">이미 추린 고객: ' + c.g.map(function (g) { return esc(g.label); }).join(' / ') + '</div>' : '') +
+      '<div class="row"><span class="l">구매 연도</span>' + ys.map(function (v) { return '<button data-a="yr" data-y="' + v + '">' + v + '</button>'; }).join('') + '</div>' +
+      '<div class="row"><span class="l">기간</span><input type="date" data-f="from" max="' + t + '"> ~ <input type="date" data-f="to" max="' + t + '"></div>' +
+      '<div class="row"><span class="l">상품</span>' + KIND.map(function (k) { return '<button data-a="kd" data-k="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="row"><span class="l">검색어</span><input data-f="q" placeholder="품번이나 상품명 (안 적어도 돼요)" style="flex:1"></div>' +
+      '<div class="row"><span class="l">다른 문자</span><select data-f="rec"><option value="0">최근에 받았어도 넣고 날짜만 표시</option><option value="7">최근 7일 안에 받은 고객 빼기</option><option value="14">최근 14일 안에 받은 고객 빼기</option><option value="30">최근 30일 안에 받은 고객 빼기</option></select></div>' +
+      '<div class="row"><button class="m w" data-a="go">고객 추리기</button></div><div data-out></div>';
+    sync();
+  }
+  function sync() {
+    ['from', 'to', 'q', 'rec'].forEach(function (k) { $('[data-f="' + k + '"]').value = F[k]; });
+    var y = F.from.slice(0, 4), full = F.from === y + '-01-01' && (F.to === y + '-12-31' || F.to === now());
+    P.querySelectorAll('[data-y]').forEach(function (b) { b.classList.toggle('on', full && b.dataset.y === y); });
+    P.querySelectorAll('[data-k]').forEach(function (b) { b.classList.toggle('on', b.dataset.k === F.k); });
+  }
+  var stale = function () { PV = null; var o = $('[data-out]'); if (o && !busy) o.innerHTML = ''; }; // 조건을 바꾸면 전에 뽑은 명단은 지움
+  act.pick = function (b) { pick(b.dataset.c); };
+  act.yr = function (b) { if (busy) return; var y = b.dataset.y; F.from = y + '-01-01'; F.to = y === now().slice(0, 4) ? now() : y + '-12-31'; sync(); stale(); };
+  act.kd = function (b) { if (busy) return; F.k = b.dataset.k; sync(); stale(); };
+  B.addEventListener('input', function (e) { var k = e.target.dataset.f; if (!k) return; F[k] = k === 'rec' ? +e.target.value : e.target.value; if (k !== 'q') sync(); stale(); });
+  function label() {
+    var y = F.from.slice(0, 4), full = F.from === y + '-01-01' && F.to === y + '-12-31', k = KIND.filter(function (x) { return x[0] === F.k; })[0][1];
+    return (full ? y + '년 구매' : F.from.replace(/-/g, '.') + '~' + (F.to.slice(0, 4) === y ? F.to.slice(5) : F.to).replace(/-/g, '.') + ' 구매') + ' · ' + k + (F.q.trim() ? ' · ' + F.q.trim() : '');
+  }
+  var cache = {};
+  async function part(a, b, st) { // 판매내역: c[0]일자 c[3]품번 c[5]상품명 c[9]고객 c[10]연락처 c[15]수량 c[18]금액
+    var k = a + b + st; if (cache[k]) return cache[k];
+    var r = await fetch('/mulberry/01_Sale/P01031FR.asp?' + new URLSearchParams({ h_act_yn: 'Y', h_excel: 'N', txt_sdate: a, txt_edate: b, Txt_StyleNo: '', sel_zone: '', sel_sletype: st }), { credentials: 'include' });
+    if (!r.ok) throw '세원 조회가 실패했어요. 로그인을 확인하고 다시 눌러 주세요.';
+    var d = new DOMParser().parseFromString(new TextDecoder('euc-kr').decode(await r.arrayBuffer()), 'text/html'), o = [];
+    d.querySelectorAll('tr').forEach(function (tr) {
+      if (tr.querySelector('table')) return;
+      var c = Array.prototype.map.call(tr.cells, function (x) { return x.textContent.replace(/\s+/g, ' ').trim(); });
+      if (c.length >= 19 && isD(c[0]) && c[0] >= a && c[0] <= b) o.push({ d: c[0], c: c[3].toUpperCase(), n: c[5] && c[5] !== c[3] ? c[5] : '', nm: c[9], ph: c[10].replace(/\D/g, ''), q: num(c[15]), a: num(c[18]) });
+    });
+    return cache[k] = o;
+  }
+  async function rows(a, b, say) { // 6개월씩 나눠서, 한 번에 3개만 조회
+    var jobs = [], s = a, out = [], done = 0, i = 0;
+    while (s <= b) { var e = add(s, 181); if (e > b) e = b; for (var t = 0; t < 9; t++) jobs.push([s, e, String(t)]); s = add(e, 1); }
+    await Promise.all([0, 1, 2].map(async function () { while (i < jobs.length) { var j = jobs[i++]; var x = await part(j[0], j[1], j[2]); x.forEach(function (r) { out.push(r); }); say(Math.round(++done / jobs.length * 100)); } }));
+    return out;
+  }
+  // 전화번호로 한 명씩 합치기. 반품은 기간 뒤 90일까지 봐서, 산 품번이 남아 있는 고객만
+  function people(R, f, d, c) {
+    var by = {}, bad = {}, S = { ret: 0, dup: 0, no: 0, rec: 0, buys: 0 }, out = [], q = f.q.trim().toUpperCase(), listed = {};
+    c.g.forEach(function (g) { g.p.forEach(function (p) { listed[p.ph] = 1; }); });
+    R.forEach(function (r) {
+      if (/^ZAX/.test(r.c)) { if (r.ph && by[r.ph]) by[r.ph].bb = r.d; else if (r.ph) (by[r.ph] = { ph: r.ph, nm: r.nm, i: {} }).bb = r.d; return; }
+      if (!/^01\d{8,9}$/.test(r.ph)) { if (r.d <= f.to && r.q > 0 && kind(f.k, r) && (!q || (r.c + ' ' + r.n).toUpperCase().indexOf(q) >= 0)) bad[r.nm + r.ph || r.d + r.c] = 1; return; }
+      var o = by[r.ph] = by[r.ph] || { ph: r.ph, nm: r.nm, i: {} }; if (r.nm) o.nm = o.nm || r.nm;
+      var x = o.i[r.c] = o.i[r.c] || { c: r.c, n: r.n, q: 0, e: 0, d: '', days: {} }; x.n = x.n || r.n;
+      if (r.d <= f.to) { x.q += r.q; if (r.q > 0) { x.days[r.d] = 1; if (r.d > x.d) x.d = r.d; } } else x.e += r.q;
+    });
+    Object.keys(by).forEach(function (ph) {
+      var o = by[ph], hit = Object.keys(o.i).map(function (k) { return o.i[k]; }).filter(function (x) { return x.d && kind(f.k, x) && (!q || (x.c + ' ' + x.n).toUpperCase().indexOf(q) >= 0); });
+      if (!hit.length) return;
+      var keep = hit.filter(function (x) { return x.q + Math.min(0, x.e) > 0; }); if (!keep.length) { S.ret++; return; }
+      if (d.no[ph]) { S.no++; return; } if (c.sent[ph] || listed[ph]) { S.dup++; return; }
+      var last = null; d.c.forEach(function (k) { var v = k.id !== c.id && k.sent[ph]; if (v && (!last || v > last.d)) last = { d: v, n: k.name }; });
+      if (f.rec && last && last.d > add(now(), -f.rec)) { S.rec++; return; }
+      keep.sort(function (a, b) { return a.d < b.d ? 1 : -1; }); keep.forEach(function (x) { S.buys += Object.keys(x.days).length; });
+      out.push({ ph: ph, nm: o.nm || '이름 없음', d: keep[0].d, it: keep.slice(0, 6).map(function (x) { return sd(x.d) + ' ' + (x.n || x.c); }).join(', ') + (keep.length > 6 ? ' 외 ' + (keep.length - 6) + '개' : ''), n: keep.length, last: last, bb: o.bb });
+    });
+    out.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; }); S.bad = Object.keys(bad).length; return { p: out, s: S };
+  }
+  act.go = async function (b) {
+    if (busy) return; if (!isD(F.from) || !isD(F.to) || F.from > F.to) return fail('기간을 다시 확인해 주세요.');
+    if (F.to > now()) F.to = now();
+    var f = JSON.parse(JSON.stringify(F)), lb = label(), o = $('[data-out]'), er = $('.fail'); if (er) er.remove();
+    busy = true; b.disabled = true; o.innerHTML = '<div class="sub" style="padding:16px;text-align:center">세원 판매 내역 조회 중… <b data-pc>0</b>%</div>';
+    try {
+      var end = add(f.to, 90); if (end > now()) end = now();
+      var R = await rows(f.from, end, function (n) { var x = $('[data-pc]'); if (x) x.textContent = n; });
+      if (!o.isConnected) return;
+      if (!R.length) { o.innerHTML = '<div class="er">판매 내역이 없어요. 기간이 맞는지, 세원에 로그인되어 있는지 확인해 주세요.</div>'; return; }
+      var d = load(); PV = people(R, f, d, find(d, f.cid)); PV.label = lb; PV.cid = f.cid; view();
+    } catch (e) { if (o.isConnected) { o.innerHTML = ''; fail(typeof e === 'string' ? e : '세원 조회가 끊겼어요. 로그인을 확인하고 다시 눌러 주세요.'); } }
+    finally { busy = false; b.disabled = false; }
+  };
+  function view() {
+    var s = PV.s, L = PV.p, x = [[s.dup, '이 문자를 이미 받았거나 명단에 있음'], [s.ret, '반품'], [s.no, '수신 거부'], [s.rec, '최근 다른 문자 받음'], [s.bad, '휴대폰 번호 없음']].filter(function (v) { return v[0]; });
+    $('[data-out]').innerHTML = '<div class="bx"><div><b style="font-size:16px;color:' + C + '">' + L.length + '명</b> <span class="sub">' + (s.buys > L.length ? '구매 ' + s.buys + '건을 사람별로 합쳤어요' : esc(PV.label)) + '</span></div>' +
+      (x.length ? '<div class="sub">뺀 고객: ' + x.map(function (v) { return v[1] + ' ' + v[0] + '명'; }).join(' · ') + '</div>' : '') +
+      (L.length ? '<div class="list">' + L.map(function (p) {
+        return '<div class="pp"><span><b>' + esc(p.nm) + '</b> <span class="nw">' + tel(p.ph) + '</span>' + (p.n > 1 ? ' <span class="sub">' + p.n + '개 구매</span>' : '') + '<br><span class="sub">' + esc(p.it) + '</span>' +
+          (p.last ? '<br><span class="tag">' + sd(p.last.d) + ' ' + esc(p.last.n) + ' 문자 받음</span>' : '') + (p.bb ? '<br><span class="tag">' + sd(p.bb) + ' 바이백 이용</span>' : '') + '</span><span class="lk" data-a="out" data-p="' + p.ph + '">빼기</span></div>';
+      }).join('') + '</div><div class="row"><button class="m w" data-a="keep">이 명단 저장</button></div>' +
+        '<details class="sub" style="margin-top:8px"><summary style="cursor:pointer">이미 문자를 보낸 고객이에요 (기록만 남기기)</summary><div class="row">보낸 날 <input type="date" data-sd max="' + now() + '" value="' + now() + '"><button data-a="past">' + L.length + '명 보냄으로 기록</button></div></details>' : '<div class="sub" style="margin-top:6px">새로 보낼 고객이 없어요.</div>') + '</div>';
+  }
+  act.out = function (b) { PV.p = PV.p.filter(function (p) { return p.ph !== b.dataset.p; }); var l = $('.list'), t = l ? l.scrollTop : 0; view(); if ($('.list')) $('.list').scrollTop = t; };
+  function store(day) {
+    var v = PV, g = { id: uid(), label: v.label, at: now(), p: v.p.map(function (p) { return { ph: p.ph, nm: p.nm, d: p.d, it: p.it }; }) };
+    mut(function (d) { var c = find(d, v.cid); if (!c) throw '이 문자가 지워졌어요.'; c.g.push(g); if (day) g.p.forEach(function (p) { if (!c.sent[p.ph]) c.sent[p.ph] = day; }); }); PV = null; home();
+  }
+  act.keep = function () { store(''); };
+  act.past = function () { var v = $('[data-sd]').value; if (!isD(v) || v > now()) return fail('보낸 날을 확인해 주세요.'); store(v); };
+
+  // ── 명단 보기
+  function list(cid, gid) {
+    var d = load(), c = find(d, cid), g = grp(c, gid), l = left(d, c, g).length, at = ' data-c="' + cid + '" data-g="' + gid + '"';
+    B.innerHTML = '<div class="row hd"><b>' + esc(c.name) + '</b><span class="lk" data-a="home">돌아가기</span></div><div class="sub">' + esc(g.label) + ' · ' + g.p.length + '명 중 ' + cnt(c, g) + '명 보냄</div>' +
+      '<div class="row"><button class="m w" data-a="send"' + at + (l ? '' : ' disabled') + '>' + (l ? '남은 ' + l + '명 QR 보내기' : '모두 보냈어요') + '</button></div><div class="list" style="max-height:none">' + g.p.map(function (p) {
+        var s = c.sent[p.ph], n = d.no[p.ph], pa = at + ' data-p="' + p.ph + '"';
+        return '<div class="pp"><span><b>' + esc(p.nm) + '</b> <span class="nw">' + tel(p.ph) + '</span><br><span class="sub">' + esc(p.it) + '</span></span><span style="text-align:right">' + (s ? '<b class="ok">' + sd(s) + ' 보냄</b><br><span class="lk" data-a="undo"' + pa + '>취소</span>' : n ? '<span class="tag">수신 거부</span>' : '<button data-a="one"' + pa + '>QR</button>') + '</span></div>';
+      }).join('') + '</div><div style="margin-top:8px;text-align:right"><span class="lk" data-a="delg"' + at + '>아직 안 보낸 고객만 명단에서 지우기</span></div>';
+  }
+  act.list = function (b) { list(b.dataset.c, b.dataset.g); };
+  act.undo = function (b) { mut(function (d) { delete find(d, b.dataset.c).sent[b.dataset.p]; }); var t = P.scrollTop; list(b.dataset.c, b.dataset.g); P.scrollTop = t; };
+  act.delg = function (b) { // 보낸 기록은 남겨야 중복을 막을 수 있어서, 안 보낸 고객만 지움
+    twice(b, function () { mut(function (d) { var c = find(d, b.dataset.c), g = grp(c, b.dataset.g); g.p = g.p.filter(function (p) { return c.sent[p.ph]; }); if (!g.p.length) c.g = c.g.filter(function (x) { return x !== g; }); }); home(); });
+  };
+
+  // ── QR로 한 명씩 보내기
+  function url(ph, t) { return 'sms:' + ph + '&body=' + t.replace(/[%&#?+\n ]/g, function (c) { return { '\n': '%0A', ' ': '%20' }[c] || encodeURIComponent(c); }); }
+  async function qr(cid, gid, seq, back) {
+    if (!window.sewonQR) { var r = await fetch(RAW + 'qr-core.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 'QR 도구를 받지 못했어요. 5분쯤 뒤에 다시 눌러 주세요.'; (0, eval)(await r.text()); }
+    var i = 0, O = D.createElement('div'); O.className = 'ov'; P.appendChild(O);
+    var end = function () { O.remove(); back(); };
+    function draw() {
+      if (i >= seq.length) return end();
+      var d = load(), c = find(d, cid), p = seq[i], s = c.sent[p.ph], q;
+      try { q = window.sewonQR(0, 'L'); q.addData(url(p.ph, c.text)); q.make(); } catch (e) { O.remove(); return fail('문구가 너무 길어서 QR을 만들지 못했어요. 문구를 줄여 주세요.'); }
+      O.innerHTML = '<div><b style="font-size:16px">' + esc(p.nm) + ' ' + tel(p.ph) + '</b><div style="color:' + C + '">' + esc(c.name) + ' · <b>' + (i + 1) + ' / ' + seq.length + '</b></div>' +
+        '<div class="sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p.it) + '</div>' + q.createImgTag(Math.max(3, Math.floor(380 / q.getModuleCount())), 8) +
+        '<div class="sub">' + (s ? '<b class="ok">' + sd(s) + ' 보냄으로 기록됨</b>' : '아이폰 카메라로 찍고, 문자를 보낸 뒤 눌러 주세요') + '</div>' +
+        '<div data-b style="display:flex;gap:6px;margin-top:8px"><button class="w" data-q="prev"' + (i ? '' : ' disabled') + '>◀ 이전</button><button class="w" data-q="skip">건너뛰기</button><button class="w m" data-q="ok">' + (s ? '다음 ▶' : i + 1 < seq.length ? '보냄 · 다음 ▶' : '보냄 · 완료 ✓') + '</button></div>' +
+        '<div style="margin-top:8px"><span class="lk" data-q="no">수신 거부 고객</span> &nbsp; <span class="lk" data-q="end">닫기 (나중에 이어서)</span></div></div>';
+    }
+    O.onclick = guard(async function (e) {
+      e.stopPropagation(); var b = e.target.closest('[data-q]'); if (!b || b.disabled) return; var a = b.dataset.q, p = seq[i];
+      if (a === 'end') return end();
+      if (a === 'no') return twice(b, function () { mut(function (d) { d.no[p.ph] = { nm: p.nm, d: now() }; }); i++; draw(); });
+      if (a === 'ok') mut(function (d) { var c = find(d, cid); if (!c.sent[p.ph]) c.sent[p.ph] = now(); });
+      i += a === 'prev' ? -1 : 1; draw();
+    });
+    draw();
+  }
+  act.send = function (b) { var d = load(), c = find(d, b.dataset.c), g = grp(c, b.dataset.g); return qr(c.id, g.id, left(d, c, g), home); };
+  act.one = function (b) { var c = find(load(), b.dataset.c), g = grp(c, b.dataset.g), t = P.scrollTop; return qr(c.id, g.id, g.p.filter(function (p) { return p.ph === b.dataset.p; }), function () { list(c.id, g.id); P.scrollTop = t; }); };
+
+  // ── 엑셀 저장·백업
+  function down(name, txt, type) { var a = D.createElement('a'), u = URL.createObjectURL(new Blob([txt], { type: type })); a.href = u; a.download = name; D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 10000); }
+  act.csv = function () {
+    var d = load(), R = [['문자', '고객 조건', '이름', '연락처', '구매 내역', '보낸 날', '수신 거부']], q = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    d.c.forEach(function (c) { c.g.forEach(function (g) { g.p.forEach(function (p) { R.push([c.name, g.label, p.nm, tel(p.ph), p.it, c.sent[p.ph] || '', d.no[p.ph] ? 'O' : '']); }); }); });
+    down('행사문자_기록_' + now() + '.csv', '\ufeff' + R.map(function (r) { return r.map(q).join(','); }).join('\r\n'), 'text/csv;charset=utf-8');
+  };
+  act.bak = function () { down('행사문자_백업_' + now() + '.json', JSON.stringify(load()), 'application/json'); };
+  act.res = function () { $('[data-file]').click(); };
+  $('[data-file]').onchange = guard(async function (e) {
+    var f = e.target.files[0], n; if (!f) return; var tx = await f.text(); e.target.value = '';
+    var ph = /^01\d{8,9}$/, id = /^[a-z0-9]+$/, str = function (v) { return typeof v === 'string'; };
+    try { // 형식이 다른 파일은 받지 않음
+      n = JSON.parse(tx);
+      if (!n.no || !Object.keys(n.no).every(function (p) { return ph.test(p); }) || !n.c.every(function (c) { return id.test(c.id) && str(c.name) && str(c.text) && Object.keys(c.sent).every(function (p) { return ph.test(p) && isD(c.sent[p]); }) && c.g.every(function (g) { return id.test(g.id) && str(g.label) && g.p.every(function (p) { return ph.test(p.ph); }); }); })) throw 0;
+    } catch (e) { throw '행사 문자 백업 파일이 아니에요.'; }
+    mut(function (d) { // 지금 기록은 두고 합침
+      n.c.forEach(function (c) { var o = find(d, c.id); if (!o) return d.c.push(c); Object.keys(c.sent).forEach(function (p) { o.sent[p] = o.sent[p] || c.sent[p]; }); c.g.forEach(function (g) { if (!grp(o, g.id)) o.g.push(g); }); });
+      Object.keys(n.no).forEach(function (p) { d.no[p] = d.no[p] || n.no[p]; });
+    });
+    home();
+  });
+
+  B.addEventListener('click', guard(async function (e) { var b = e.target.closest('[data-a]'); if (b && !b.disabled && act[b.dataset.a]) { if (busy && b.dataset.a !== 'home') return; await act[b.dataset.a](b); } }));
+  guard(home)();
+})();

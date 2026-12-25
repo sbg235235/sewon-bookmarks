@@ -48,6 +48,10 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/sms.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
 ```
 
+### 행사 문자
+
+`camp.js` + `qr-core.js` — 바이백·신상품처럼 가끔 보내는 문자. 구매 기간·상품으로 고객을 추려 전화번호 기준 한 명으로 합치고(반품·수신 거부·이미 받은 고객 제외), QR로 한 명씩 보내며 기록한다. 고객 명단과 기록은 그 PC(localStorage `sewon_camp`)에만 둔다 — 저장소에 올리지 말 것.
+
 ### 품번 조회 (재고)
 
 `product.js` — 매장별 재고 표 위에 RT 요청 순서가 같이 나온다: 백화점(2025.01 재고 요청 순서 — 재고 많은 순, 같으면 하위 매장부터, Top3(판교·본점)는 2pcs 유지 · 강남·목동·대구는 철수로 제외)과 온라인(디지털 오더 — 재고 많은 순, 같으면 M.COM 순). 규칙 요약은 '규칙 보기'.
