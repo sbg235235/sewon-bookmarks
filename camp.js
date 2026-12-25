@@ -228,12 +228,17 @@
       '<div class="row"><button class="m w" data-a="send"' + at + (l ? '' : ' disabled') + '>' + (l ? '남은 ' + l + '명 QR 보내기' : '모두 보냈어요') + '</button></div><div class="list" style="max-height:none">' + g.p.map(function (p) {
         var s = c.sent[p.ph], n = d.no[p.ph], pa = at + ' data-p="' + p.ph + '"';
         return '<div class="pp"><span><b>' + esc(p.nm) + '</b> <span class="nw">' + tel(p.ph) + '</span><br><span class="sub">' + esc(p.it) + '</span></span><span style="text-align:right">' + (s ? '<b class="ok">' + sd(s) + ' 보냄</b><br><span class="lk" data-a="undo"' + pa + '>취소</span>' : n ? '<span class="tag">수신 거부</span>' : '<button data-a="one"' + pa + '>QR</button>') + '</span></div>';
-      }).join('') + '</div><div style="margin-top:8px;text-align:right"><span class="lk" data-a="delg"' + at + '>아직 안 보낸 고객만 명단에서 지우기</span></div>';
+      }).join('') + '</div><div style="margin-top:8px;text-align:right"><span class="lk" data-a="delg"' + at + '>안 보낸 고객만 지우기</span> &nbsp; <span class="lk" data-a="redo"' + at + ' title="문자는 그대로 두고 보냄 표시만 없앰">보낸 기록만 지우기</span> &nbsp; <span class="lk" data-a="dela"' + at + '>명단 통째로 지우기</span></div><div class="sub" style="text-align:right;margin-top:4px">기록을 지우면 다시 보낼 고객으로 바뀌어요. 이미 간 문자는 취소되지 않아요.</div>';
   }
   act.list = function (b) { list(b.dataset.c, b.dataset.g); };
   act.undo = function (b) { mut(function (d) { delete find(d, b.dataset.c).sent[b.dataset.p]; }); var t = P.scrollTop; list(b.dataset.c, b.dataset.g); P.scrollTop = t; };
   act.delg = function (b) { // 보낸 기록은 남겨야 중복을 막을 수 있어서, 안 보낸 고객만 지움
     twice(b, function () { mut(function (d) { var c = find(d, b.dataset.c), g = grp(c, b.dataset.g); g.p = g.p.filter(function (p) { return c.sent[p.ph]; }); if (!g.p.length) c.g = c.g.filter(function (x) { return x !== g; }); }); home(); });
+  };
+
+  act.redo = function (b) { twice(b, function () { mut(function (d) { var c = find(d, b.dataset.c); grp(c, b.dataset.g).p.forEach(function (p) { delete c.sent[p.ph]; }); }); list(b.dataset.c, b.dataset.g); }); };
+  act.dela = function (b) { // 같은 문자의 다른 명단에도 있는 고객은 그쪽 기록을 남김
+    twice(b, function () { mut(function (d) { var c = find(d, b.dataset.c), g = grp(c, b.dataset.g), o = {}; c.g = c.g.filter(function (x) { return x !== g; }); c.g.forEach(function (x) { x.p.forEach(function (p) { o[p.ph] = 1; }); }); g.p.forEach(function (p) { if (!o[p.ph]) delete c.sent[p.ph]; }); }); home(); });
   };
 
   // ── QR로 보내기 (1명씩, 또는 10·20명 묶음)
