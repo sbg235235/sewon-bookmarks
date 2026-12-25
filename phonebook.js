@@ -161,12 +161,18 @@
       var mine = get().filter(function (y) { return y.u; });
       if (!L.length) return load(raw ? '붙여넣은 내용에 전화번호가 없어요. 지금 복사된 것: "' + raw.trim().slice(0, 12) + '…"' : '전화 시트에서 번호를 못 찾았어요');
       L = L.filter(function (y) { return !mine.some(function (z) { return z.t === y.t || z.o === y.t; }); });
-      box.innerHTML = '<div style="margin-bottom:6px"><b style="color:' + C + '">번호 <span data-n></span>개를 찾았어요</b><br><span style="color:#888;font-size:11px">저장하기 전에 봐 주세요. 필요 없는 것은 ✕를 누르면 빠져요.' + (mine.length ? ' 직접 넣은 ' + mine.length + '개는 그대로 남아요.' : '') + '</span></div><div data-l style="max-height:220px;overflow-y:auto"></div><div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px">' + btn('data-no', '취소') + btn('data-ok', '이대로 저장', 1) + '</div>';
+      box.innerHTML = '<div style="margin-bottom:6px"><b style="color:' + C + '">번호 <span data-n></span>개를 찾았어요</b><br><span style="color:#888;font-size:11px">저장하기 전에 봐 주세요. 필요 없는 것은 ✕를 누르면 빠져요.' + (mine.length ? ' 직접 넣은 ' + mine.length + '개는 그대로 남아요.' : '') + '</span></div><div data-l style="max-height:220px;overflow-y:auto"></div><div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px">' + btn('data-no', '취소') + (get().length ? btn('data-ok', '전체 바꾸기') + btn('data-plus', '기존에 더하기', 1) : btn('data-ok', '이대로 저장', 1)) + '</div>';
       var l = box.querySelector('[data-l]');
       var draw = function () { var y = l.scrollTop; box.querySelector('[data-n]').textContent = L.length; l.innerHTML = L.map(function (x, i) { return line(x, '<span data-k="' + i + '" style="color:#c62828;padding:0 6px;cursor:pointer">✕</span>'); }).join(''); l.scrollTop = y; };
       draw();
       l.onclick = function (e) { var b = e.target.closest('[data-k]'); if (b) { L.splice(+b.dataset.k, 1); draw(); } };
       box.querySelector('[data-no]').onclick = function () { if (get().length) find(); else load(); };
+      // 더하기: 지금 번호는 두고 없는 것만 넣음. 직접 넣은 것(u: 1)으로 쳐서 나중에 엑셀을 다시 넣어도 남음
+      var pl = box.querySelector('[data-plus]'); if (pl) pl.onclick = function () {
+        var old = get(), add = L.filter(function (y) { return !old.some(function (z) { return z.n === y.n && z.t === y.t; }); }).map(function (y) { return { n: y.n, t: y.t, m: y.m, u: 1 }; });
+        try { localStorage.setItem(KEY, JSON.stringify(old.concat(add))); } catch (e) { return load('저장하지 못했어요'); }
+        find();
+      };
       box.querySelector('[data-ok]').onclick = function () { try { localStorage.setItem(KEY, JSON.stringify(L.concat(mine))); } catch (e) { return load('저장하지 못했어요'); } find(); };
     }
     find();
