@@ -91,6 +91,7 @@
     'font:13px "Malgun Gothic",sans-serif;color:#222;width:440px;max-height:calc(100vh - 54px);overflow-y:auto';
   var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
     '<b style="font-size:14px;color:#6b3d8f">세원 메뉴</b>' +
+    '<span data-xo="1" style="display:none;margin-left:auto;margin-right:8px;height:26px;line-height:24px;box-sizing:border-box;padding:0 10px;border:1px solid #6b3d8f;border-radius:6px;background:#f5effa;color:#6b3d8f;font-size:12px;font-weight:bold;white-space:nowrap;cursor:pointer">엑셀 입력 ▼</span>' +
     '<span data-x="1" style="cursor:pointer;font-size:16px;padding:0 4px">✕</span></div>' +
     '<div data-tg="1" title="타겟 달성 자세히 보기" style="cursor:pointer;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#888">타겟 달성 불러오는 중…</div>' +
     '<div data-xs="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
@@ -282,7 +283,7 @@
 
   // 엑셀 입력: 업무일지 '매출' 시트 J~L에 붙여넣을 담당자별 매출 (이름·순서는 이 PC에만 저장, 코드에 넣지 말 것). 응대수 칸은 건드리지 않음
   async function xlBox(T) {
-    var box = P.querySelector('[data-xs]'), KEY = 'sewon_xl_staff', names = [], edit = false, open = false, tf = {}, n0 = new Date();
+    var box = P.querySelector('[data-xs]'), chip = P.querySelector('[data-xo]'), KEY = 'sewon_xl_staff', names = [], edit = false, open = false, tf = {}, n0 = new Date();
     var today = n0.getFullYear() + '-' + ('0' + (n0.getMonth() + 1)).slice(-2) + '-' + ('0' + n0.getDate()).slice(-2), day = today;
     try { names = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
     var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
@@ -292,11 +293,12 @@
     async function draw() {
       var W;
       try { W = await T.staff(day); } catch (e) { box.style.display = ''; box.textContent = '엑셀 입력 · 매출을 불러오지 못했어요 (로그인 확인)'; return; }
-      box.style.display = '';
-      if (!open) { // 접힌 상태: 제목 한 줄만. 엑셀에 없는 담당자 매출이 있으면 그것만 표시
+      box.style.display = open ? '' : 'none'; chip.style.display = open ? 'none' : '';
+      if (!open) { // 접힌 상태: 메뉴 제목 줄의 작은 버튼만. 엑셀에 없는 담당자 매출이 있으면 빨간색으로 표시
         var odd = names.length && W.days.some(function (x) { return x.d <= today && Object.keys(x.who).some(function (n) { return names.indexOf(n) < 0 && x.who[n].s; }); });
-        box.innerHTML = '<div data-op style="display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap"><b style="color:#6b3d8f">엑셀 입력</b><span style="flex:1;text-align:right;color:' + (odd ? '#c62828">다른 담당자 매출 있음' : '#888">매출 · 영수증 복사') + '</span><span style="height:26px;line-height:24px;box-sizing:border-box;width:64px;text-align:center;border:1px solid #6b3d8f;border-radius:6px;background:#f5effa;color:#6b3d8f;font-weight:bold;cursor:pointer">펼치기 ▼</span></div>';
-        box.querySelector('[data-op]').onclick = function () { open = true; draw(); };
+        chip.style.color = chip.style.borderColor = odd ? '#c62828' : '#6b3d8f';
+        chip.title = odd ? '다른 담당자 매출 있음' : '매출 · 영수증 복사';
+        chip.onclick = function () { open = true; draw(); };
         return;
       }
       if (!names.length || edit) {
