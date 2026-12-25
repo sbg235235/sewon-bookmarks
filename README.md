@@ -50,7 +50,7 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 
 ### 행사 문자
 
-`camp.js` + `qr-core.js` — 바이백·신상품처럼 가끔 보내는 문자. 구매 기간·상품으로 고객을 추려 전화번호 기준 한 명으로 합치고(반품·수신 거부·이미 받은 고객 제외), QR로 한 명씩 보내며 기록한다. 고객 명단과 기록은 그 PC(localStorage `sewon_camp`)에만 둔다 — 저장소에 올리지 말 것.
+`camp.js` + `qr-core.js` — 바이백·신상품처럼 가끔 보내는 문자. 구매 기간·상품으로 고객을 추려 전화번호 기준 한 명으로 합치고(반품·수신 거부·이미 받은 고객 제외), QR로 한 명씩 보내며 기록한다. 상품 사진 만들기(`camp-pic.js`)는 매장 재고에서 4개를 골라 공식몰 사진을 한 장으로 합친다. 고객 명단과 기록은 그 PC(localStorage `sewon_camp`)에만 둔다 — 저장소에 올리지 말 것.
 
 ### 품번 조회 (재고)
 

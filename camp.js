@@ -34,7 +34,7 @@
     I + ' .ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:5}' + I + ' .ov>div{background:#fff;padding:14px 20px;border-radius:12px;text-align:center;max-height:calc(100vh - 20px);overflow:auto;box-sizing:border-box;width:460px;max-width:calc(100vw - 20px)}' +
     I + ' .ov img{display:block;margin:6px auto;width:min(380px,calc(100vh - 250px),calc(100vw - 80px));height:auto;image-rendering:pixelated}' +
     I + ' .mq{display:flex;gap:14px;align-items:center;justify-content:center}' + I + ' .mq img{margin:6px 0;flex:none;width:min(380px,calc(100vh - 305px),calc(100vw - 230px))}' + I + ' .ck{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:center;margin-top:4px;font-size:12px;color:#555;white-space:nowrap}' + I + ' .ck label{display:flex;align-items:center;gap:3px;cursor:pointer}' + I + ' .ck input[type=checkbox]{width:14px;height:14px;margin:0}' + I + ' .ck label+.lk{margin-left:-5px;text-decoration:none;font-size:11px}' + I + ' .nm{text-align:left;line-height:17px;font-size:12px;white-space:nowrap}' + I + ' .nm>[data-q]{cursor:pointer;overflow:hidden;text-overflow:ellipsis;max-width:150px}' +
-    I + ' .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px;margin-top:8px;max-height:calc(100vh - 290px);min-height:200px;overflow:auto}' + I + ' .pg>div{position:relative;border:2px solid #eee;border-radius:8px;padding:2px 2px 4px;text-align:center;cursor:pointer;font-size:11px;white-space:nowrap;overflow:hidden}' + I + ' .pg>div.on{border-color:' + C + ';background:#f5effa}' + I + ' .pg img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:bottom;border-radius:6px;background:#f3f1f5}' + I + ' .pg span{display:block;font-size:11px}' + I + ' .pg i{position:absolute;top:5px;left:5px;width:20px;height:20px;line-height:20px;border-radius:50%;background:' + C + ';color:#fff;font-style:normal;font-weight:bold}' +
+    I + ' .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px;margin-top:8px;max-height:calc(100vh - 330px);min-height:200px;overflow:auto}' + I + ' .pg>div{position:relative;border:2px solid #eee;border-radius:8px;padding:2px 2px 4px;text-align:center;cursor:pointer;font-size:11px;white-space:nowrap;overflow:hidden}' + I + ' .pg>div.on{border-color:' + C + ';background:#f5effa}' + I + ' .pg img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:bottom;border-radius:6px;background:#f3f1f5}' + I + ' .pg span{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis}' + I + ' .pg .nm2{color:#555}' + I + ' .pg .no{opacity:.35}' + I + ' .pg p{grid-column:1/-1;padding:20px;text-align:center}' + I + ' .pg i{position:absolute;top:5px;left:5px;width:20px;height:20px;line-height:20px;border-radius:50%;background:' + C + ';color:#fff;font-style:normal;font-weight:bold}' +
     '</style><div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="font-size:14px;flex:1">행사 문자</b><span data-x style="cursor:pointer;font-size:18px">✕</span></div>' +
     '<div data-b style="padding:4px 12px 12px"></div><input data-file type="file" accept=".json" style="display:none">';
   D.body.appendChild(P);
@@ -84,7 +84,7 @@
   // ── 첫 화면: 문자별 기록
   function home() {
     var d = load(), nos = Object.keys(d.no);
-    B.innerHTML = '<div class="row"><button class="m w" data-a="new">＋ 새 문자 만들기</button><button class="w" data-a="pic">가방 사진 만들기</button></div>' +
+    B.innerHTML = '<div class="row"><button class="m w" data-a="new">＋ 새 문자 만들기</button><button class="w" data-a="pic">상품 사진 만들기</button></div>' +
       (d.c.length ? d.c.slice().reverse().map(function (c) {
         return '<div class="bx"><div class="hd"><b>' + esc(c.name) + '</b><span class="sub nw">보냄 ' + Object.keys(c.sent).length + '명</span><button data-a="pick" data-c="' + c.id + '">＋ 고객 추리기</button></div>' +
           (c.g.length ? c.g.map(function (g) {
@@ -129,15 +129,16 @@
   act.unno = function (b) { mut(function (d) { delete d.no[b.dataset.p]; }); home(); };
 
   // ── 고객 추리기
-  var KIND = [['bag', '가죽가방'], ['allbag', '가방 전체'], ['slg', '지갑·소품'], ['', '전체 상품']];
+  var KIND = [['bag', '가죽가방'], ['allbag', '가방 전체(미니백 포함)'], ['slg', '지갑·소품'], ['', '전체 상품']];
   // 2021~2026년 실제 판매 상품명으로 맞춘 구분 (손잡이·가방용 스카프·팔찌는 가방 아님, Millie·Bryn·Darley 등은 가방)
   var SLG = /WALLET|PURSE|CARD|COIN|POUCH|KEY ?RING|CHARM|지갑|카드|코인|파우치|키링|참\b/i, NOLEA = /NYLON|CANVAS|COTTON|RAFFIA|VELVET|TWEED|DENIM|나일론|캔버스/i;
   var ETC = /SCARF|SQUARE|BRACELET|\bRING\b|EARRING|NECKLACE|\bHAT\b|BEANIE|GLOVE|\bBELT\b(?! BAG)|PULLER|SUITCASE|TROLLEY|DRESS|\bTOP\b(?! HANDLE)|JACKET|COAT|SHOE|SNEAKER|LOAFER|스카프|팔찌|모자|벨트|수트케이스/i;
   var BAG = /BAG|TOTE|SHOULDER|CROSSBODY|SATCHEL|BUCKET|BACKPACK|CLUTCH|HOBO|MESSENGER|BRIEFCASE|CLIPPER|HOLDALL|BAYSWATER|ALEXA|LILY|\bIRIS\b|ROXANNE|DARLEY|MILLIE|BRYN|(BIG|LITTLE) GUY|AMBERLEY|PIMLICO|ISLINGTON|ANTONY|백|토트|숄더|크로스바디|버킷|클러치|베이스워터|알렉사|릴리|아이리스|록산/i;
   var piece = function (n) { return (/HANDLE/i.test(n) && !/TOP HANDLE|BAG & HANDLE/i.test(n)) || (/STRAP|스트랩/i.test(n) && !/WITH STRAP/i.test(n)); }; // 손잡이·어깨끈만 산 것
-  function kind(k, i) { // 멀버리 품번: H로 시작하면 가방, RL 지갑·소품. 그 외 품번(MA 등)은 상품명으로 봄
+  function kind(k, i) { // 멀버리 품번: H로 시작하면 가방, RL 지갑·소품(단, Mini Alexa 같은 미니백은 '가방 전체'에만 넣고 바이백용 '가죽가방'에는 안 넣음). 그 외 품번(MA 등)은 상품명으로 봄
     if (!k) return true; if (ETC.test(i.n)) return false;
-    var rl = /^RL/i.test(i.c), slg = rl || SLG.test(i.n) || piece(i.n), bag = !slg && (/^H[A-Z]/i.test(i.c) || BAG.test(i.n));
+    var rl = /^RL/i.test(i.c), mini = rl && BAG.test(i.n) && !SLG.test(i.n) && !piece(i.n) && !/CASE|LAPTOP|SLIP|WASH|PLAQUE|\bZIP\b|워시|케이스|월릿/i.test(i.n);
+    if (mini) return k === 'allbag'; var slg = rl || SLG.test(i.n) || piece(i.n), bag = !slg && (/^H[A-Z]/i.test(i.c) || BAG.test(i.n));
     return k === 'slg' ? slg : bag && (k === 'allbag' || !NOLEA.test(i.n));
   }
   function pick(cid, keep) {
@@ -321,55 +322,77 @@
   act.send = function (b) { var d = load(), c = find(d, b.dataset.c), g = grp(c, b.dataset.g); return qr(c.id, g.id, left(d, c, g), home); };
   act.one = function (b) { var c = find(load(), b.dataset.c), g = grp(c, b.dataset.g), t = P.scrollTop; return qr(c.id, g.id, g.p.filter(function (p) { return p.ph === b.dataset.p; }), function () { list(c.id, g.id); P.scrollTop = t; }); };
 
-  // ── 가방 사진 4개 합치기: 우리 매장 재고가 있는 가방 중에서 골라 문자에 붙일 사진 한 장으로 (camp-pic.js)
-  var BG = null, SEL = [], ALL = false;
-  async function bags(say) { // 재고 조회(P04091FR)와 판매구분 확인만 함
+  // ── 상품 사진 4개 합치기: 우리 매장 재고 중에서 골라 문자에 붙일 사진 한 장으로 (camp-pic.js)
+  var BG = null, SEL = [], PT = 'bag', PS = true, PQ = ''; // PT 종류, PS 할인·행사만, PQ 검색어
+  async function bags() { // 재고 조회(P04091FR)와 판매구분 확인만 함
     var t = now(), b = new URLSearchParams({ h_act_yn: 'Y', txt_sizest: '', size_wi: '', txt_G1: '', txt_G2: '', txt_G3: '', txt_G4: '', txt_G5: '', txt_sdate: t, txt_sstyleno: '', txt_sstylename: '', sel_zone: '', chk_jaego: 'Y', txt_PG: '' });
     var r = await fetch('/mulberry/04_Stock/P04091FR.asp', { method: 'POST', credentials: 'include', referrer: location.origin + '/mulberry/04_Stock/ZZ_Main_Frame.asp?menu=02', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: b.toString() });
-    var d = new DOMParser().parseFromString(new TextDecoder('euc-kr').decode(await r.arrayBuffer()), 'text/html'), nm = {}, nb = {}, i = 0, L = [];
+    var d = new DOMParser().parseFromString(new TextDecoder('euc-kr').decode(await r.arrayBuffer()), 'text/html'), nm = {}, nb = {}, L = [], by = {}, off = {};
     try { var k = JSON.parse(localStorage.getItem('sewon_names') || '{}'); nm = k.nm || {}; nb = k.nb || {}; } catch (e) {}
+    try { if (!window.sewonOfficial) (0, eval)(await (await fetch(RAW + 'siblings.js?t=' + Date.now(), { cache: 'no-store' })).text()); off = (await window.sewonOfficial()).byCode || {}; } catch (e) {}
     d.querySelectorAll('tr[onclick*="Pop_StyleDetail"]').forEach(function (tr) {
       var c = Array.prototype.map.call(tr.children, function (x) { return x.textContent.replace(/\s+/g, ' ').trim(); }), cd = c[0].toUpperCase(), f = num(c[3]), n = num(c[4]);
-      if (/^HH\d{4}\//.test(cd) && num(c[7]) > 0) L.push({ c: cd, color: c[1], size: c[2], q: num(c[7]), n: nm[cd] || nb[cd.split('/')[0]] || '', off: f && n < f ? Math.round((1 - n / f) * 100) : 0, tag: '' });
+      if (!/^[A-Z]{2}\d{4}\//.test(cd) || /^ZA/.test(cd) || num(c[7]) <= 0) return; if (by[cd]) { by[cd].q += num(c[7]); return; } // 사이즈만 다른 줄은 합침
+      L.push(by[cd] = { c: cd, ko: off[cd] || '', color: c[1], size: c[2], q: num(c[7]), n: nm[cd] || nb[cd.split('/')[0]] || '', off: f && n < f ? Math.round((1 - n / f) * 100) : 0, tag: '' });
     });
     if (!L.length) throw '재고를 불러오지 못했어요. 로그인을 확인하고, 재고 메뉴를 한 번 열었다가 다시 해주세요.';
-    var done = 0;
+    return L.sort(function (a, b) { return b.q - a.q; });
+  }
+  async function tags(L, say) { // 할인·행사 확인은 보려는 종류만
+    var t = now();
+    var done = 0, i = 0;
     await Promise.all([0, 1, 2, 3, 4, 5].map(async function () {
       while (i < L.length) {
         var x = L[i++], h = new TextDecoder('euc-kr').decode(await (await fetch('/mulberry/00_Common/lib/CommInfoPrcs.asp?mode=price&styleno=' + encodeURI(x.c) + '&color=' + encodeURI(x.color) + '&size=' + encodeURI(x.size) + '&sdate=' + t.replace(/-/g, '') + '&type=0', { credentials: 'include' })).arrayBuffer());
         var g = function (n) { var m = h.match(new RegExp(n + '\\s*=\\s*"([^"]*)"')); return m ? m[1] : ''; }, kd = g('g_slekind'), dc = +g('g_dc') || 0;
         if (kd === '1' && dc) x.tag = '행사 ' + dc + '%'; else if (kd && kd !== '0' && kd !== '1' && kd !== '8') x.tag = '할인' + (x.off ? ' ' + x.off + '%' : '');
-        say(Math.round(++done / L.length * 100));
+        x.ok = 1; say(Math.round(++done / L.length * 100));
       }
     }));
-    return L.sort(function (a, b) { return b.q - a.q; });
+  }
+  var PK = [['bag', '가방'], ['slg', '지갑·소품'], ['etc', '그 외'], ['', '전체 재고']];
+  var ptype = function (x) { var y = { c: x.c, n: x.n + ' ' + x.ko }; return kind('allbag', y) ? 'bag' : kind('slg', y) ? 'slg' : 'etc'; }, inType = function (x) { return !PT || ptype(x) === PT; };
+  function grid() {
+    var q = PQ.trim().toUpperCase().split(/\s+/).filter(Boolean), L = BG.filter(function (x) { var t = (x.c + ' ' + x.n + ' ' + x.ko + ' ' + x.ko.replace(/\s+/g, '')).toUpperCase(); return inType(x) && (!PS || x.tag) && q.every(function (w) { return t.indexOf(w) >= 0; }); });
+    $('[data-pn]').textContent = L.length + '종 · 고른 상품 ' + SEL.length + '/4';
+    $('.pg').innerHTML = L.map(function (x) { var k = SEL.indexOf(x.c) + 1; return '<div data-a="ps" data-p="' + esc(x.c) + '" title="' + esc(x.ko || x.n) + '"' + (k ? ' class="on"' : '') + '>' + (k ? '<i>' + k + '</i>' : '') + '<img loading="lazy" src="https://images.mulberry.com/i/mulberrygroup/G_' + esc(x.c.replace('/', '_')) + '.webp?w=200" alt="" onerror="this.parentNode.classList.add(\'no\')"><span>' + esc(x.c) + '</span><span class="nm2">' + esc(x.ko || x.n || ' ') + '</span><span class="sub">' + x.q + '개' + (x.tag ? ' · ' + x.tag : '') + '</span></div>'; }).join('') || '<p class="sub">맞는 상품이 없어요.' + (PS ? ' [할인·행사만]을 끄고 보세요.' : '') + '</p>';
+    var m = $('[data-a=mk]'); m.disabled = SEL.length !== 4; m.textContent = SEL.length === 4 ? '사진 한 장으로 합치기' : (4 - SEL.length) + '개 더 골라 주세요';
   }
   function picView() {
-    var L = BG.filter(function (x) { return ALL || x.tag; });
-    B.innerHTML = '<div class="row hd"><b>가방 사진 만들기</b><span class="lk" data-a="home">돌아가기</span></div><div class="sub">누른 순서대로 왼쪽 위부터 들어가요 · 재고 많은 순</div>' +
-      '<div class="row"><button data-a="pf" data-v=""' + (ALL ? '' : ' class="on"') + '>할인·행사</button><button data-a="pf" data-v="1"' + (ALL ? ' class="on"' : '') + '>가방 전체</button><span class="sub">' + L.length + '종 · 고른 가방 ' + SEL.length + '/4</span></div>' +
-      '<div class="pg">' + L.map(function (x) { var k = SEL.indexOf(x.c) + 1; return '<div data-a="ps" data-p="' + esc(x.c) + '" title="' + esc(x.n) + '"' + (k ? ' class="on"' : '') + '>' + (k ? '<i>' + k + '</i>' : '') + '<img loading="lazy" src="https://images.mulberry.com/i/mulberrygroup/G_' + esc(x.c.replace('/', '_')) + '.webp?w=200" alt=""><span>' + esc(x.c) + '</span><span class="sub">' + x.q + '개' + (x.tag ? ' · ' + x.tag : '') + '</span></div>'; }).join('') + '</div>' +
-      '<div class="row pb"><button class="m w" data-a="mk"' + (SEL.length === 4 ? '' : ' disabled') + '>' + (SEL.length === 4 ? '사진 한 장으로 합치기' : (4 - SEL.length) + '개 더 골라 주세요') + '</button></div>';
+    B.innerHTML = '<div class="row hd"><b>상품 사진 만들기</b><span class="lk" data-a="home">돌아가기</span></div><div class="sub">누른 순서대로 왼쪽 위부터 들어가요 · 재고 많은 순</div>' +
+      '<div class="row">' + PK.map(function (k) { return '<button data-a="pt" data-v="' + k[0] + '"' + (PT === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>'; }).join('') + '<button data-a="pf"' + (PS ? ' class="on"' : '') + ' style="margin-left:auto">할인·행사만' + (PS ? ' ✓' : '') + '</button></div>' +
+      '<div class="row"><input data-pq placeholder="품번이나 상품명" value="' + esc(PQ) + '" style="flex:1"><span class="sub nw" data-pn></span></div>' +
+      '<div class="pg"></div><div class="row pb"><button class="m w" data-a="mk"></button></div>';
+    $('[data-pq]').oninput = function () { PQ = this.value; grid(); }; grid();
+  }
+  async function need() { // 할인·행사만 볼 때, 아직 확인 안 한 상품만 세원에 물어봄
+    var L = PS ? BG.filter(function (x) { return inType(x) && !x.ok; }) : []; if (!L.length) return;
+    busy = true; $('.pg').innerHTML = '<p class="sub">할인·행사 확인 중… <b data-pc>0</b>%</p>';
+    try { await tags(L, function (n) { var x = $('[data-pc]'); if (x) x.textContent = n; }); } catch (e) { throw '할인·행사 확인이 끊겼어요. 로그인을 확인하고 다시 눌러 주세요.'; } finally { busy = false; }
   }
   act.pic = async function () {
-    if (busy) return; if (BG) return picView(); busy = true;
-    B.innerHTML = '<div class="sub" style="padding:24px;text-align:center">우리 매장 가방 재고 확인 중… <b data-pc>0</b>%</div>';
-    try { BG = await bags(function (n) { var x = $('[data-pc]'); if (x) x.textContent = n; }); } catch (e) { home(); throw typeof e === 'string' ? e : '재고를 불러오지 못했어요. 로그인을 확인해 주세요.'; } finally { busy = false; }
-    picView();
+    if (busy) return;
+    if (!BG) {
+      busy = true; B.innerHTML = '<div class="sub" style="padding:24px;text-align:center">우리 매장 재고 불러오는 중…</div>';
+      try { BG = await bags(); } catch (e) { home(); throw typeof e === 'string' ? e : '재고를 불러오지 못했어요. 로그인을 확인해 주세요.'; } finally { busy = false; }
+      if (!B.isConnected) return;
+    }
+    picView(); await need(); if ($('.pg')) grid();
   };
-  act.pf = function (b) { ALL = !!b.dataset.v; picView(); };
+  act.pt = async function (b) { PT = b.dataset.v; picView(); await need(); if ($('.pg')) grid(); };
+  act.pf = async function () { PS = !PS; picView(); await need(); if ($('.pg')) grid(); };
   act.ps = function (b) {
     var c = b.dataset.p, i = SEL.indexOf(c); if (i >= 0) SEL.splice(i, 1); else if (SEL.length < 4) SEL.push(c); else return;
-    var t = $('.pg').scrollTop; picView(); $('.pg').scrollTop = t;
+    var t = $('.pg').scrollTop; grid(); $('.pg').scrollTop = t;
   };
   act.mk = async function (b) {
     b.disabled = true; b.textContent = '합치는 중…';
     try {
       if (!window.sewonBagPic) { var r = await fetch(RAW + 'camp-pic.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw '사진 도구를 받지 못했어요. 5분쯤 뒤에 다시 눌러 주세요.'; (0, eval)(await r.text()); }
       var u = (await window.sewonBagPic(SEL)).toDataURL('image/jpeg', 0.9);
-    } catch (e) { picView(); throw typeof e === 'string' ? e : '사진을 합치지 못했어요. 사진이 안 보이는 가방은 빼고 다시 해주세요.'; }
-    B.innerHTML = '<div class="row hd"><b>가방 사진 완성</b><span class="lk" data-a="pic">다시 고르기</span></div><img data-res style="display:block;width:min(100%,calc(100vh - 250px));margin:8px auto;border:1px solid #eee" src="' + u + '">' +
-      '<div class="row"><a data-dl download="가방 사진 ' + now() + '.jpg" href="' + u + '" style="flex:1;height:38px;line-height:38px;border-radius:6px;background:' + C + ';color:#fff;font-weight:bold;text-align:center;text-decoration:none">사진 저장</a></div>' +
+    } catch (e) { picView(); throw typeof e === 'string' ? e : '사진을 합치지 못했어요. 사진이 안 보이는 상품은 빼고 다시 해주세요.'; }
+    B.innerHTML = '<div class="row hd"><b>사진 완성</b><span class="lk" data-a="pic">다시 고르기</span></div><img data-res style="display:block;width:min(100%,calc(100vh - 250px));margin:8px auto;border:1px solid #eee" src="' + u + '">' +
+      '<div class="row"><a data-dl download="상품 사진 ' + now() + '.jpg" href="' + u + '" style="flex:1;height:38px;line-height:38px;border-radius:6px;background:' + C + ';color:#fff;font-weight:bold;text-align:center;text-decoration:none">사진 저장</a></div>' +
       '<div class="sub">저장한 뒤 카카오톡 나와의 채팅 등으로 매장 폰에 보내서 문자에 붙여 주세요. 배경을 맞추느라 색이 조금 밝게 보일 수 있어요.</div>'; P.scrollTop = 0;
   };
 
