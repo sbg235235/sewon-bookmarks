@@ -48,8 +48,8 @@
   }
   function recentRow() {
     var L = recentPages(); if (!L.length) return '';
-    return '<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><span style="flex:none;color:#888;font-size:12px">최근</span>' + L.map(function (f) {
-      return '<button data-r="' + f[0] + '" style="box-sizing:border-box;flex:0 1 128px;min-width:0;height:26px;padding:0 6px;border:1px solid #d8cfe2;border-radius:13px;background:#fff;color:#6b3d8f;font:12px \'Malgun Gothic\',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer">' + f[1].replace(/ 미리보기| 동요일/, '') + '</button>';
+    return '<div style="display:flex;gap:4px;align-items:center;margin-bottom:6px"><span style="flex:none;color:#aaa;font-size:10px">최근</span>' + L.map(function (f) {
+      return '<button data-r="' + f[0] + '" style="box-sizing:border-box;flex:0 1 84px;min-width:0;height:20px;padding:0 4px;border:1px solid #e6dcef;border-radius:10px;background:#fff;color:#888;font:10px \'Malgun Gothic\',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer">' + f[1].replace(/ 미리보기| 동요일/, '') + '</button>';
     }).join('') + '</div>';
   }
   // 대충 친 품번(7941275110, 7941/275110, 앞 영문자 생략) → 실제 품번 목록
