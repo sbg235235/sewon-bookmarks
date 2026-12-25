@@ -38,6 +38,20 @@
     if (add) { add = String(add).trim().toUpperCase(); L = [add].concat(L.filter(function (c) { return c !== add; })).slice(0, 5); try { localStorage.setItem(K, JSON.stringify(L)); } catch (e) {} }
     return L;
   };
+  // 최근 연 기능 4개 (이 PC에만 저장): 첫 화면에서 바로 이동. add는 파일 이름
+  function recentPages(add) {
+    var K = 'sewon_recent_menu', L = [], ok = {}; PAGES.forEach(function (g) { g[2].forEach(function (f) { ok[f[1]] = f[0]; }); });
+    try { L = JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) {}
+    L = (Array.isArray(L) ? L : []).filter(function (f) { return ok.hasOwnProperty(f); });
+    if (add) { L = [add].concat(L.filter(function (f) { return f !== add; })).slice(0, 4); try { localStorage.setItem(K, JSON.stringify(L)); } catch (e) {} }
+    return L.map(function (f) { return [f, ok[f]]; });
+  }
+  function recentRow() {
+    var L = recentPages(); if (!L.length) return '';
+    return '<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><span style="flex:none;color:#888;font-size:12px">최근</span>' + L.map(function (f) {
+      return '<button data-r="' + f[0] + '" style="box-sizing:border-box;flex:0 1 128px;min-width:0;height:26px;padding:0 6px;border:1px solid #d8cfe2;border-radius:13px;background:#fff;color:#6b3d8f;font:12px \'Malgun Gothic\',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer">' + f[1].replace(/ 미리보기| 동요일/, '') + '</button>';
+    }).join('') + '</div>';
+  }
   // 대충 친 품번(7941275110, 7941/275110, 앞 영문자 생략) → 실제 품번 목록
   window.sewonFindCode = async function (q) {
     q = String(q || '').toUpperCase().replace(/\s+/g, '');
@@ -100,7 +114,7 @@
     '<div data-pb="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
     '<div data-xs="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
     '<div data-dr="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">';
+    recentRow() + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">';
   PAGES.forEach(function (pg, i) {
     h += '<button data-i="' + i + '" style="text-align:left;padding:8px 10px;border:1px solid #6b3d8f;background:#f5effa;' +
       'border-radius:6px;cursor:pointer;font:13px \'Malgun Gothic\',sans-serif">' +
@@ -222,6 +236,7 @@
   }
   function launch(pg, idx) {
     var t = pg[2][idx];
+    recentPages(t[1]);
     closeCur();
     addUi();
     var state = { els: [], panel: null, timers: [], obs: [] };
@@ -284,9 +299,10 @@
   P.onclick = function (e) {
     var t = e.target;
     if (t.closest && t.closest('[data-x]')) { P.remove(); return; }
-    if (t.closest && t.closest('[data-tg]')) {
+    var jump = t.closest && (t.closest('[data-tg]') ? 'target.js' : t.closest('[data-r]') && t.closest('[data-r]').getAttribute('data-r'));
+    if (jump) {
       P.remove();
-      PAGES.forEach(function (g) { g[2].forEach(function (f, j) { if (f[1] === 'target.js') launch(g, j); }); });
+      PAGES.forEach(function (g) { g[2].forEach(function (f, j) { if (f[1] === jump) launch(g, j); }); });
       return;
     }
     var b = t.closest && t.closest('[data-i]');
