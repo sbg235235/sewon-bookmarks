@@ -246,7 +246,7 @@
     };
     if (!edit) { var had = __mLog(key)[code]; if (had && !had.no) return __mStat(btn, it); } // 이미 요청한 매장은 메일을 또 열지 않음
     if (__mTo(bk, code) && !edit) return open();
-    box.innerHTML = '<div><b>' + __rtEsc(store) + '</b> 메일 주소를 한 번만 넣어 주세요. 이 PC에만 저장돼요.</div>' +
+    box.innerHTML = '<div><b>' + __rtEsc(store) + '</b> 메일 주소를 한 번만 넣어 주세요. 이 기기에만 저장돼요.</div>' +
       '<label>받는 사람<input data-m="to" placeholder="여러 명이면 ; 로 구분"></label><label>참조<input data-m="cc" placeholder="모든 매장에 똑같이 들어가요"></label>' +
       '<div class="r"><button data-m="ok">저장하고 메일 열기</button><button data-m="no">닫기</button></div>';
     var to = box.querySelector('[data-m=to]'), cc = box.querySelector('[data-m=cc]');

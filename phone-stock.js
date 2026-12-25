@@ -80,6 +80,35 @@ const img=q=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q);
   }
 
 
+/* ===== PC와 같이 쓰는 기능 =====
+   최근 품번·대충 친 품번 찾기는 menu.js와 같은 코드(고칠 때 둘 다), RT 순서·요청 메일·신상 표시는 PC와 같은 파일을 불러옴 */
+  // 최근 본 품번 5개: 품번 조회·품번 이력·재고 창이 같이 씀 (이 PC에만 저장). add를 주면 맨 앞에 넣고, 목록을 돌려줌
+  window.sewonRecent = function (add) {
+    var K = 'sewon_recent_code', L = []; try { L = JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) {}
+    if (!Array.isArray(L)) L = [];
+    if (add) { add = String(add).trim().toUpperCase(); L = [add].concat(L.filter(function (c) { return c !== add; })).slice(0, 5); try { localStorage.setItem(K, JSON.stringify(L)); } catch (e) {} }
+    return L;
+  };
+  // 대충 친 품번(7941275110, 7941/275110, 앞 영문자 생략) → 실제 품번 목록
+  window.sewonFindCode = async function (q) {
+    q = String(q || '').toUpperCase().replace(/\s+/g, '');
+    var find = async function (k) {
+      var h = new TextDecoder('euc-kr').decode(await (await fetch('/mulberry/00_Common/Popup/Pop_Style_Reg.asp?txt_styleno=' + encodeURIComponent(k) + '&sdate=', { credentials: 'include' })).arrayBuffer()), o = {};
+      (h.match(/SetValue\([^)]*\)/g) || []).forEach(function (s) {
+        var a = (s.match(/'[^']*'/g) || []).map(function (v) { return v.slice(1, -1).trim().toUpperCase(); });
+        var c = [a[3], a[1], a[2]].filter(function (v) { return /^[A-Z]{2}\d{4}\//.test(v || ''); })[0]; if (c) o[c] = 1;
+      });
+      return Object.keys(o).sort();
+    };
+    if (q.replace(/\W/g, '').length < 3) return [];
+    var l = await find(q); if (l.length) return l;
+    var m = q.replace(/[\/\-.]/g, '').match(/^([A-Z]{0,2}\d{4})([0-9A-Z]{1,8})$/); if (!m) return l;
+    return (await find(m[1] + '/' + m[2].slice(0, 3))).filter(function (c) { c = c.split('/')[1]; return (/\D/.test(m[2]) ? c : c.replace(/\D/g, '')).indexOf(m[2]) === 0; });
+  };
+const SHARED=(async()=>{for(const f of ['rt-order.js','rt-mail.js','newin.js'])try{const r=await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/'+f+'?t='+Date.now(),{cache:'no-store'});if(r.ok)(0,eval)(await r.text());}catch(e){}})();
+const recents=()=>{const l=window.sewonRecent();return l.length?'<div class="rec"><span>최근</span>'+l.map(c=>'<button data-rec="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>':'';};
+const HOME=()=>recents()+'<div class="msg">품번을 입력하세요. 숫자만 쳐도 돼요. 예: RL6665, 7941275110</div>';
+
 /* 품번 검색 (일부 입력 가능) */
 async function searchStyle(q){
 const txt=await dec(await fetch(BASE+'/00_Common/Popup/Pop_Style_Reg.asp?'+new URLSearchParams({txt_styleno:q,sdate:''}),{credentials:'include'}));
@@ -220,6 +249,7 @@ const CSS='#scan{position:fixed;inset:0;background:#000;z-index:99}#scan video{p
 '.top input{flex:1;font-size:18px;padding:10px;border:0;border-radius:8px;text-transform:uppercase;min-width:0}'+
 '.top button{font-size:16px;padding:0 12px;border:0;border-radius:8px;background:#fff;color:#5b2c83;font-weight:bold}'+
 '.pimg{display:block;width:100%;max-height:340px;object-fit:contain;background:#fff;border-radius:8px;margin-bottom:10px}.pthumb{width:56px;height:56px;object-fit:contain;float:right;margin-left:8px;background:#fff;border-radius:6px}'+
+'.rec{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px}.rec span{color:#888;font-size:13px}.rec button{height:34px;padding:0 10px;border:1px solid #d8cfe2;border-radius:17px;background:#f5effa;color:#5b2c83;font-size:14px}'+
 '#out{padding:10px}.msg{color:#777;padding:14px 4px}'+
 '.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}'+
 '.pick{display:block;width:100%;text-align:left;border:0;font-size:15px}.pick b{display:block;font-size:16px;color:#5b2c83}.pick span{color:#666;font-size:14px}'+
@@ -239,7 +269,7 @@ quiet(window);document.open();
 document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" id="yvp" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1"><title>재고조회</title><style>'+CSS+'</style></head><body>'+
 '<div class="top"><input id="q" placeholder="품번 또는 한글 제품명 (예: 미니 록산느)" autocapitalize="characters" autocomplete="off" enterkeyhint="search"><button id="go">조회</button><button id="cam" aria-label="바코드 촬영">📷</button><input id="camf" type="file" accept="image/*" capture="environment" style="display:none"></div>'+
 '<div class="tabs"><button data-t="stock-gallery.js">우리 매장 재고</button><button data-t="all-stock.js">전 매장 재고</button><button data-t="price-quiz.js">가격 퀴즈</button></div>'+
-'<div id="out"><div class="msg">품번을 입력하세요. 예: RL6665</div></div></body></html>');
+'<div id="out">'+HOME()+'</div></body></html>');
 document.close();fixView();
 const $=id=>document.getElementById(id);
 const out=$('out');
@@ -265,7 +295,7 @@ let h='';try{h=decodeURIComponent(location.hash.slice(1));}catch(e){}
 navBusy=true;
 try{
 if(!/^t=/.test(h))closePanels();
-if(!h)show('<div class="msg">품번을 입력하세요. 예: RL6665</div>');
+if(!h)show(HOME());
 else if(/^[sd]=/.test(h)){$('q').value=h.slice(2);await run();}
 else if(/^t=/.test(h)){const f=h.slice(2),id=PANELS[f];if(id&&!document.getElementById(id)){navBusy=false;closePanels();const b=document.querySelector('.tabs [data-t="'+f+'"]');if(b){const lab=b.textContent;b.textContent='불러오는 중…';try{const r=await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/'+f+'?t='+Date.now(),{cache:'no-store'});(0,eval)(await r.text());}catch(e){}b.textContent=lab;const me='#t='+encodeURIComponent(f);const w=setInterval(()=>{if(location.hash!==me){clearInterval(w);return;}if(!document.getElementById(id)){clearInterval(w);history.back();}},400);}}}
 }finally{navBusy=false;}
@@ -334,7 +364,8 @@ if(!bl.length)return show('<div class="msg">"'+esc(q)+'" 제품을 못 찾았어
 list=[].concat(...await Promise.all(bl.map(b=>searchStyle(b).then(l=>l.filter(t=>t.code.split('/')[0].toUpperCase()===b.toUpperCase()).map(t=>{const c=t.code.toUpperCase();return Object.assign(t,{name:offName[c]||nm[c]||bases[b]});})).catch(()=>[]))));
 if(!list.length)return show('<div class="msg">해당 제품이 없어요.</div>');
 if(list.length===1)return detail(list[0]);
-}else list=await searchStyle(q);
+}else{list=await searchStyle(q);
+if(!list.length){const cs=(await window.sewonFindCode(q)).slice(0,40);list=[].concat(...await Promise.all(cs.map(c=>searchStyle(c).then(l=>l.filter(t=>t.code.toUpperCase()===c)))));}}
 if(!list.length)return show('<div class="msg">해당 품번이 없어요.</div>');
 const exact=list.find(t=>t.code.toUpperCase()===q);
 if(exact||list.length===1)return detail(exact||list[0]);
@@ -347,7 +378,8 @@ async function detail(t){
 navSet('d='+t.code,/^#s=/.test(location.hash)&&!justRan,justRan?{fromList:1}:null);
 show('<div class="msg">재고 조회 중…</div>');
 try{
-const rows=await stock(t);
+const [rows]=await Promise.all([stock(t),Promise.race([SHARED,sleep(4000)])]);
+window.sewonRecent(t.code);
 t.kd=await kindOf(t,rows);
 last={t,rows};render();
 }catch(e){show('<div class="msg">오류: '+esc(e.message)+'<br>세원 로그인 상태를 확인해 주세요.</div>');}
@@ -362,19 +394,22 @@ const total=rows.reduce((s,r)=>s+r.real,0);
 const fp=+String(t.fprice).replace(/[^\d]/g,'')||0,np=+String(t.nprice).replace(/[^\d]/g,'')||0;const sale=np&&fp&&np<fp?(t.kd&&t.kd!=='0'?(KN[t.kd]||'세일')+' '+Math.round((1-np/fp)*100)+'%':''):np&&fp&&np>fp?'가격인상':'';
 const sorted=rows.slice().sort((a,b)=>(b.code===ME)-(a.code===ME)||b.real-a.real||b.sys-a.sys);
 const vis=onlyHas?sorted.filter(r=>r.real>0||r.code===ME):sorted;
-show('<div class="card">'+imgTag(t.code,true)+'<div class="nm">'+esc(t.code)+'</div>'+
-(()=>{const c=t.code.toUpperCase();let ko='',en='';try{ko=(window.__sewonOff&&window.__sewonOff.byCode[c])||'';const c0=JSON.parse(localStorage.getItem('sewon_names')||'{}');en=(c0.nm||{})[c]||(c0.nb||{})[c.split('/')[0]]||'';}catch(e){}const a=[ko,en,t.name!==t.code?t.name:''].filter((v,i,r)=>v&&r.indexOf(v)===i);return a.length?'<div style="font-size:15px;margin-top:2px">'+esc(a[0])+(a.length>1?'<div style="font-size:13px;color:#777">'+a.slice(1).map(esc).join(' · ')+'</div>':'')+'</div>':'';})()+
+show('<div class="card">'+imgTag(t.code,true)+'<div class="nm">'+esc(t.code)+' <span id="nw"></span></div>'+
+(()=>{const c=t.code.toUpperCase();let ko='',en='';try{ko=(window.__sewonOff&&window.__sewonOff.byCode[c])||'';const c0=JSON.parse(localStorage.getItem('sewon_names')||'{}');en=(c0.nm||{})[c]||(c0.nb||{})[c.split('/')[0]]||'';}catch(e){}const a=[en,t.name!==t.code?t.name:'',ko].filter((v,i,r)=>v&&r.indexOf(v)===i);return a.length?'<div style="font-size:15px;margin-top:2px">'+esc(a[0])+(a.length>1?'<div style="font-size:13px;color:#777">'+a.slice(1).map(esc).join(' · ')+'</div>':'')+'</div>':'';})()+
 '<div class="sub">색상 '+esc(color||'-')+'<br>최초가 '+won(t.fprice)+'원 · <b>현재가 '+won(t.nprice)+'원</b>'+(sale?(/가격조정/.test(sale)?' <span style="color:#888">('+sale+')</span>':' <span class="red">('+sale+')</span>'):'')+(t.closed==='Y'?' · <span class="red">판매마감</span>':'')+'</div>'+
 '<div class="big"><div class="me">우리매장<b>'+mine+'</b></div><div>전체 매장<b>'+total+'</b></div></div>'+
 '<a class="btn" href="'+img(q)+'" target="_blank">🔍 이미지</a>'+
 '<a class="btn" href="https://m.brand.naver.com/mulberry/search?q='+encodeURIComponent(t.name&&t.name!==t.code?t.name:t.code.split('/')[0])+'" target="_blank">🟢 네이버 스토어</a>'+
 '<a class="btn" href="https://www.mulberry.com/kr/search?q='+encodeURIComponent(t.code.split('/')[0])+'" target="_blank">🛍 공식몰</a>'+
 (list.length>1?'<button class="btn" id="back">← 목록</button>':'')+
-'</div>'+__rtOrder(rows.map(r=>({store:r.store,storeCode:r.code,size:r.size,real:r.real})),ME)+
+'</div>'+'<div class="rt rtx">'+(window.sewonRtOrder||__rtOrder)(rows.map(r=>({store:r.store,storeCode:r.code,size:r.size,real:r.real})),ME,!!window.sewonRtMail)+'<div class="rtm"></div></div>'+
 
 '<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 2px 8px"><b>매장별 실재고</b><button class="btn" id="tg" style="margin:0">'+(onlyHas?'전체 매장 보기':'재고 있는 곳만')+'</button></div>'+
 (vis.length?vis.map(r=>'<div class="row '+(r.code===ME?'me':r.real>0?'has':'zero')+'"><div class="s">'+esc(r.store)+' <small>'+esc(r.code)+'</small></div><div class="z">'+esc(r.size)+'</div><div class="r">'+r.real+'</div></div>').join(''):(rows.length?'<div class="msg">재고 있는 매장이 없어요.</div>':'<div class="msg">세원에서 매장 재고를 받아오지 못했어요.'+(badSession?'<br>세원 로그인이 풀렸거나 덜 된 상태예요. <a href="'+BASE+'/" style="color:#5b2c83">세원에서 직접 로그인</a>한 뒤 다시 눌러 주세요.':'')+'<br><small style="color:#aaa">v6.2 · '+esc(lastDiag)+'</small></div>'))+'<div id="colors"></div>');
 const tg=$('tg');if(tg)tg.onclick=()=>{onlyHas=!onlyHas;render();};
+if(window.sewonRtMail&&window.sewonRtOrder)try{let en='';try{const c=t.code.toUpperCase(),c0=JSON.parse(localStorage.getItem('sewon_names')||'{}');en=(c0.nm||{})[c]||(c0.nb||{})[c.split('/')[0]]||'';}catch(e){}
+window.sewonRtMail(out.querySelector('.rtx'),{code:t.code,name:en||(t.name!==t.code?t.name:''),color:cname});}catch(e){}
+if(window.sewonNewIn)window.sewonNewIn().then(v=>{const n=$('nw');if(n&&last&&last.t===t&&v[t.code.toUpperCase()])n.innerHTML=window.sewonNewTag(v[t.code.toUpperCase()]);}).catch(()=>{});
 loadColors(t);
 const bk=$('back');if(bk)bk.onclick=()=>{if(history.state&&history.state.fromList)history.back();else run();};
 }
@@ -528,7 +563,7 @@ tick();
 $('cam').onclick=liveScan;
 $('camf').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)scanFile(f);};
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run();}});
-out.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){justRan=true;detail(list[+b.dataset.i]);justRan=false;}});
+out.addEventListener('click',e=>{const rc=e.target.closest('[data-rec]');if(rc){$('q').value=rc.dataset.rec;return run();}const b=e.target.closest('[data-i]');if(b){justRan=true;detail(list[+b.dataset.i]);justRan=false;}});
 if(location.hash.length>1)navApply();else $('q').focus();
 const fg=document.getElementById('forget');if(fg)fg.onclick=e=>{e.preventDefault();try{localStorage.removeItem(KEY);}catch(x){}fg.textContent='지웠어요';};
 }

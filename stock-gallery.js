@@ -440,8 +440,8 @@
   }
   async function rtLoad() {
     if (!window.sewonRtOrder) try { (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/rt-order.js?t=' + Date.now(), { cache: 'no-store' })).text()); } catch (e) {}
-    // 요청 메일은 PC에서만 (폰 화면은 그대로)
-    if (!window.sewonRtMail && host.innerWidth >= 900) try { (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/rt-mail.js?t=' + Date.now(), { cache: 'no-store' })).text()); } catch (e) {}
+    // 요청 메일 (폰에서는 폰의 기본 메일 앱이 열림)
+    if (!window.sewonRtMail) try { (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/rt-mail.js?t=' + Date.now(), { cache: 'no-store' })).text()); } catch (e) {}
     return window.sewonRtOrder || function () { return ''; };
   }
   async function otherStores(x, box) {
