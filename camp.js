@@ -69,7 +69,7 @@
   function span(g) { // 예전 명단은 이름(2022.06.11~10.31 구매, 2023년 구매)에서 기간을 읽음
     if (isD(g.f) && isD(g.t)) return g.f + ' ~ ' + g.t;
     var m = g.label.match(/^(\d{4})\.(\d\d)\.(\d\d)~(?:(\d{4})\.)?(\d\d)\.(\d\d)/); if (m) return m[1] + '-' + m[2] + '-' + m[3] + ' ~ ' + (m[4] || m[1]) + '-' + m[5] + '-' + m[6];
-    m = g.label.match(/^(\d{4})년/); return m ? m[1] + '-01-01 ~ ' + m[1] + '-12-31' : g.label;
+    if (/^직접/.test(g.label)) return '개별 고객'; m = g.label.match(/^(\d{4})년/); return m ? m[1] + '-01-01 ~ ' + m[1] + '-12-31' : g.label;
   }
   function diary(c, g) { var t = now(), n = g.p.filter(function (p) { return c.sent[p.ph] === t; }).length || cnt(c, g); return span(g) + ' ' + n + '명 ' + memo(c); }
   function when(c, g) { // 보낸 날: 하루면 2026-12-21, 며칠이면 2026-12-21 ~ 2026-12-23
@@ -129,24 +129,25 @@
   act.unno = function (b) { mut(function (d) { delete d.no[b.dataset.p]; }); home(); };
 
   // ── 고객 추리기
-  var KIND = [['bag', '가죽가방'], ['allbag', '가방 전체(미니백 포함)'], ['slg', '지갑·소품'], ['', '전체 상품']];
+  var KIND = [['bag', '가죽가방'], ['allbag', '가방 전체(나일론 포함)'], ['slg', '지갑·소품'], ['', '전체 상품']];
   // 2021~2026년 실제 판매 상품명으로 맞춘 구분 (손잡이·가방용 스카프·팔찌는 가방 아님, Millie·Bryn·Darley 등은 가방)
   var SLG = /WALLET|PURSE|CARD|COIN|POUCH|KEY ?RING|CHARM|지갑|카드|코인|파우치|키링|참\b/i, NOLEA = /NYLON|CANVAS|COTTON|RAFFIA|VELVET|TWEED|DENIM|나일론|캔버스/i;
   var ETC = /SCARF|SQUARE|BRACELET|\bRING\b|EARRING|NECKLACE|\bHAT\b|BEANIE|GLOVE|\bBELT\b(?! BAG)|PULLER|SUITCASE|TROLLEY|DRESS|\bTOP\b(?! HANDLE)|JACKET|COAT|SHOE|SNEAKER|LOAFER|스카프|팔찌|모자|벨트|수트케이스/i;
   var BAG = /BAG|TOTE|SHOULDER|CROSSBODY|SATCHEL|BUCKET|BACKPACK|CLUTCH|HOBO|MESSENGER|BRIEFCASE|CLIPPER|HOLDALL|BAYSWATER|ALEXA|LILY|\bIRIS\b|ROXANNE|DARLEY|MILLIE|BRYN|(BIG|LITTLE) GUY|AMBERLEY|PIMLICO|ISLINGTON|ANTONY|백|토트|숄더|크로스바디|버킷|클러치|베이스워터|알렉사|릴리|아이리스|록산/i;
   var piece = function (n) { return (/HANDLE/i.test(n) && !/TOP HANDLE|BAG & HANDLE/i.test(n)) || (/STRAP|스트랩/i.test(n) && !/WITH STRAP/i.test(n)); }; // 손잡이·어깨끈만 산 것
-  function kind(k, i) { // 멀버리 품번: H로 시작하면 가방, RL 지갑·소품(단, Mini Alexa 같은 미니백은 '가방 전체'에만 넣고 바이백용 '가죽가방'에는 안 넣음). 그 외 품번(MA 등)은 상품명으로 봄
+  function kind(k, i) { // 멀버리 품번: H로 시작하면 가방, RL 지갑·소품(단, Mini Alexa 같은 미니백은 가방 — 바이백도 가능). 그 외 품번(MA 등)은 상품명으로 봄
     if (!k) return true; if (ETC.test(i.n)) return false;
     var rl = /^RL/i.test(i.c), mini = rl && BAG.test(i.n) && !SLG.test(i.n) && !piece(i.n) && !/CASE|LAPTOP|SLIP|WASH|PLAQUE|\bZIP\b|워시|케이스|월릿/i.test(i.n);
-    if (mini) return k === 'allbag'; var slg = rl || SLG.test(i.n) || piece(i.n), bag = !slg && (/^H[A-Z]/i.test(i.c) || BAG.test(i.n));
+    if (mini) return k === 'allbag' || (k === 'bag' && !NOLEA.test(i.n)); var slg = rl || SLG.test(i.n) || piece(i.n), bag = !slg && (/^H[A-Z]/i.test(i.c) || BAG.test(i.n));
     return k === 'slg' ? slg : bag && (k === 'allbag' || !NOLEA.test(i.n));
   }
   function pick(cid, keep) {
     var c = find(load(), cid), y = new Date().getFullYear(), t = now();
     if (!keep || !F || F.cid !== cid) F = { cid: cid, from: y + '-01-01', to: t, k: /바이백/.test(c.name) ? 'bag' : '', q: '', rec: 0 };
-    PV = null; var ys = []; for (var i = y; i > y - 7; i--) ys.push(i);
+    PV = null; DP = []; var ys = []; for (var i = y; i > y - 7; i--) ys.push(i);
     B.innerHTML = '<div class="row hd"><b>' + esc(c.name) + '</b><span class="lk" data-a="home">돌아가기</span></div>' +
       (c.g.length ? '<div class="sub" style="margin-top:4px">이미 추린 고객: ' + c.g.map(function (g) { return esc(g.label); }).join(' / ') + '</div>' : '') +
+      '<div class="row"><button class="on">조건으로 추리기</button><button data-a="dir" data-c="' + cid + '">한 명씩 고르기</button></div>' +
       '<div class="row"><span class="l">구매 연도</span>' + ys.map(function (v) { return '<button data-a="yr" data-y="' + v + '">' + v + '</button>'; }).join('') + '</div>' +
       '<div class="row"><span class="l">기간</span><input type="date" data-f="from" max="' + t + '"> ~ <input type="date" data-f="to" max="' + t + '"></div>' +
       '<div class="row"><span class="l">상품</span>' + KIND.map(function (k) { return '<button data-a="kd" data-k="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>' +
@@ -155,6 +156,56 @@
       '<div class="row"><button class="m w" data-a="go">고객 추리기</button></div><div data-out></div>';
     sync();
   }
+  // ── 한 명씩 고르기: 이름·번호로 세원 고객을 찾아(고객정보조회 P05021FR, 조회만) 담거나, 번호를 직접 넣음
+  var DP = [], KR = null, dq = 0, dt = 0;
+  function kr(c) { // 세원은 한글을 EUC-KR로 받음
+    if (!KR) { KR = {}; var b = [], at = [], a, t; for (a = 0x81; a <= 0xfe; a++) for (t = 0x41; t <= 0xfe; t++) if (t <= 0x5a || (t >= 0x61 && t <= 0x7a) || t >= 0x81) { b.push(a, t, 10); at.push('%' + a.toString(16) + '%' + t.toString(16)); }
+      new TextDecoder('euc-kr').decode(new Uint8Array(b)).split('\n').forEach(function (x, i) { if (x.length === 1 && x !== '\ufffd' && !KR[x]) KR[x] = at[i]; }); }
+    return c.charCodeAt(0) < 128 ? encodeURIComponent(c) : KR[c] || '?';
+  }
+  var ready = null;
+  async function lookup(v) {
+    if (!ready) ready = fetch('/mulberry/05_Cust/ZZ_Main_Frame.asp?menu=02', { credentials: 'include' }).then(function (x) { return x.arrayBuffer(); }); await ready;
+    var tl = /\d/.test(v), t = now(), a = add(t, -7), o = { h_act_yn: 'Y', h_cust_code: '', txt_custnm: tl ? '' : v, txt_tel: tl ? v.replace(/\D/g, '').replace(/^010(?=\d{4,})/, '') : '', Rdo_Gu1: 'Z', txt_edit: '1', txt_sdate: a, txt_edate: t, txt_sdate1: a.slice(5), txt_edate1: t.slice(5), Rdo_Gu2: 'Z', Rdo_Gu3: 'Z', Rdo_Gu4: 'Z', Rdo_Gu5: 'A' };
+    var r = await fetch('/mulberry/05_Cust/P05021FR.asp', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: Object.keys(o).map(function (k) { return k + '=' + Array.from(o[k]).map(kr).join(''); }).join('&') });
+    if (!r.ok) throw 0; var out = [], seen = {};
+    new DOMParser().parseFromString(new TextDecoder('euc-kr').decode(await r.arrayBuffer()), 'text/html').querySelectorAll('tr').forEach(function (tr) {
+      if (tr.cells.length < 11 || tr.querySelector('tr') || !tr.querySelector('a[href*="Pop_CustSale"]')) return; var p = tr.cells[3].textContent.replace(/\D/g, ''), n = tr.cells[2].textContent.replace(/\s+/g, ' ').trim();
+      if (/^01\d{8,9}$/.test(p) && !seen[p]) { seen[p] = 1; out.push({ ph: p, nm: n }); }
+    });
+    return out;
+  }
+  act.dir = function (b) { DP = []; direct(b.dataset.c); };
+  function direct(cid) {
+    var c = find(load(), cid);
+    B.innerHTML = '<div class="row hd"><b>' + esc(c.name) + '</b><span class="lk" data-a="home">돌아가기</span></div>' +
+      '<div class="row"><button data-a="pick" data-c="' + cid + '">조건으로 추리기</button><button class="on">한 명씩 고르기</button></div>' +
+      '<div class="row"><span class="l">고객 찾기</span><input data-dq placeholder="이름 2글자 이상, 또는 번호 4자리 이상" style="flex:1"></div><div data-dr></div>' +
+      '<div class="bx" data-dl></div>';
+    var q = $('[data-dq]'); q.oninput = function () { clearTimeout(dt); dt = setTimeout(function () { hunt(cid, q.value.trim()); }, 400); }; q.focus(); picked(cid);
+  }
+  async function hunt(cid, v) {
+    var me = ++dq, o = $('[data-dr]'); if (!o) return; if (/\d/.test(v) ? v.replace(/\D/g, '').length < 4 : v.length < 2) { o.innerHTML = ''; return; }
+    o.innerHTML = '<div class="sub" style="padding:8px">찾는 중…</div>'; var L;
+    try { L = await lookup(v); } catch (e) { ready = null; if (me === dq && o.isConnected) o.innerHTML = '<div class="er">조회하지 못했어요. 로그인을 확인해 주세요.</div>'; return; }
+    if (me !== dq || !o.isConnected) return;
+    var d = load(), c = find(d, cid), p = v.replace(/\D/g, ''), raw = /^01\d{8,9}$/.test(p) && !L.some(function (x) { return x.ph === p; });
+    if (raw) L.unshift({ ph: p, nm: '', raw: 1 });
+    o.innerHTML = (L.length ? '<div class="list" style="max-height:200px">' + L.slice(0, 40).map(function (x) {
+      var no = d.no[x.ph] ? '수신 거부' : c.sent[x.ph] ? c.sent[x.ph] + ' 이 문자 받음' : c.g.some(function (g) { return g.p.some(function (y) { return y.ph === x.ph; }); }) ? '명단에 있음' : DP.some(function (y) { return y.ph === x.ph; }) ? '담음' : '';
+      return '<div class="pp"><span><b>' + (x.raw ? '세원에 없는 번호' : esc(x.nm)) + '</b> <span class="nw">' + tel(x.ph) + '</span></span>' + (no ? '<span class="tag nw">' + no + '</span>' : '<button data-a="dadd" data-c="' + cid + '" data-p="' + x.ph + '" data-n="' + esc(x.nm) + '">담기</button>') + '</div>';
+    }).join('') + '</div>' + (L.length > 40 ? '<div class="sub">' + L.length + '명 중 40명만 보여요. 번호로 찾아 주세요.</div>' : '') : '<div class="sub" style="padding:8px">찾은 고객이 없어요. 번호 전체를 적으면 직접 넣을 수 있어요.</div>');
+  }
+  function picked(cid) {
+    $('[data-dl]').innerHTML = '<b style="color:' + C + '">고른 고객 ' + DP.length + '명</b>' + DP.map(function (x) { return '<div class="pp"><span><b>' + esc(x.nm) + '</b> <span class="nw">' + tel(x.ph) + '</span></span><span class="lk" data-a="ddel" data-c="' + cid + '" data-p="' + x.ph + '">빼기</span></div>'; }).join('') +
+      '<div class="row"><button class="m w" data-a="dgo" data-c="' + cid + '"' + (DP.length ? '' : ' disabled') + '>저장하고 QR 보내기</button></div>';
+  }
+  act.dadd = function (b) { DP.push({ ph: b.dataset.p, nm: b.dataset.n || '이름 없음' }); picked(b.dataset.c); return hunt(b.dataset.c, $('[data-dq]').value.trim()); };
+  act.ddel = function (b) { DP = DP.filter(function (x) { return x.ph !== b.dataset.p; }); picked(b.dataset.c); return hunt(b.dataset.c, $('[data-dq]').value.trim()); };
+  act.dgo = function (b) {
+    var g = { id: uid(), label: '직접 고른 고객', at: now(), p: DP.map(function (x) { return { ph: x.ph, nm: x.nm, d: '', it: '직접 고름' }; }) }, cid = b.dataset.c;
+    mut(function (d) { find(d, cid).g.push(g); }); DP = []; home(); return qr(cid, g.id, g.p, home);
+  };
   function sync() {
     ['from', 'to', 'q', 'rec'].forEach(function (k) { $('[data-f="' + k + '"]').value = F[k]; });
     var y = F.from.slice(0, 4), full = F.from === y + '-01-01' && (F.to === y + '-12-31' || F.to === now());
