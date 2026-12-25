@@ -72,8 +72,8 @@
     m = g.label.match(/^(\d{4})년/); return m ? m[1] + '-01-01 ~ ' + m[1] + '-12-31' : g.label;
   }
   function diary(c, g) { var t = now(), n = g.p.filter(function (p) { return c.sent[p.ph] === t; }).length || cnt(c, g); return span(g) + ' ' + n + '명 ' + memo(c); }
-  function when(c, g) { // 보낸 날: 하루면 12/21, 며칠이면 12/21~12/23
-    var L = g.p.map(function (p) { return c.sent[p.ph]; }).filter(Boolean).sort(); return !L.length ? '' : sd(L[0]) + (L[0] === L[L.length - 1] ? '' : '~' + sd(L[L.length - 1]));
+  function when(c, g) { // 보낸 날: 하루면 2026-12-21, 며칠이면 2026-12-21 ~ 2026-12-23
+    var L = g.p.map(function (p) { return c.sent[p.ph]; }).filter(Boolean).sort(); return !L.length ? '' : L[0] + (L[0] === L[L.length - 1] ? '' : ' ~ ' + L[L.length - 1]);
   }
   function copy(b, v) {
     var x = D.createElement('textarea'), ok = false, t = b.dataset.t || (b.dataset.t = b.textContent); x.value = v; x.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(x); x.select();
@@ -231,7 +231,7 @@
       (x.length ? '<div class="sub">뺀 고객: ' + x.map(function (v) { return v[1] + ' ' + v[0] + '명'; }).join(' · ') + '</div>' : '') +
       (L.length ? '<div class="list">' + L.map(function (p) {
         return '<div class="pp"><span><b>' + esc(p.nm) + '</b> <span class="nw">' + tel(p.ph) + '</span>' + (p.n > 1 ? ' <span class="sub">' + p.n + '개 구매</span>' : '') + '<br><span class="sub">' + esc(p.it) + '</span>' +
-          (p.last ? '<br><span class="tag">' + sd(p.last.d) + ' ' + esc(p.last.n) + ' 문자 받음</span>' : '') + (p.bb ? '<br><span class="tag">' + sd(p.bb) + ' 바이백 이용</span>' : '') + '</span><span class="lk" data-a="out" data-p="' + p.ph + '">빼기</span></div>';
+          (p.last ? '<br><span class="tag">' + p.last.d + ' ' + esc(p.last.n) + ' 문자 받음</span>' : '') + (p.bb ? '<br><span class="tag">' + sd(p.bb) + ' 바이백 이용</span>' : '') + '</span><span class="lk" data-a="out" data-p="' + p.ph + '">빼기</span></div>';
       }).join('') + '</div><div class="row"><button class="m w" data-a="keep">이 명단 저장</button></div>' +
         '<details class="sub" style="margin-top:8px"><summary style="cursor:pointer">이미 문자를 보낸 고객이에요 (기록만 남기기)</summary><div class="row">보낸 날 <input type="date" data-sd max="' + now() + '" value="' + now() + '"><button data-a="past">' + L.length + '명 보냄으로 기록</button></div></details>' : '<div class="sub" style="margin-top:6px">새로 보낼 고객이 없어요.</div>') + '</div>';
   }
@@ -249,7 +249,7 @@
     B.innerHTML = '<div class="row hd"><b>' + esc(c.name) + '</b><span class="lk" data-a="home">돌아가기</span></div><div class="sub">' + esc(g.label) + ' · ' + g.p.length + '명 중 ' + cnt(c, g) + '명 보냄</div>' +
       '<div class="row"><button class="m w" data-a="send"' + at + (l ? '' : ' disabled') + '>' + (l ? '남은 ' + l + '명 QR 보내기' : '모두 보냈어요') + '</button></div><div class="list" style="max-height:none">' + g.p.map(function (p) {
         var s = c.sent[p.ph], n = d.no[p.ph], pa = at + ' data-p="' + p.ph + '"';
-        return '<div class="pp"><span><b>' + esc(p.nm) + '</b> <span class="nw">' + tel(p.ph) + '</span><br><span class="sub">' + esc(p.it) + '</span></span><span style="text-align:right">' + (s ? '<b class="ok">' + sd(s) + ' 보냄</b><br><span class="lk" data-a="undo"' + pa + '>취소</span>' : n ? '<span class="tag">수신 거부</span>' : '<button data-a="one"' + pa + '>QR</button>') + '</span></div>';
+        return '<div class="pp"><span><b>' + esc(p.nm) + '</b> <span class="nw">' + tel(p.ph) + '</span><br><span class="sub">' + esc(p.it) + '</span></span><span style="text-align:right">' + (s ? '<b class="ok nw">' + s + ' 보냄</b><br><span class="lk" data-a="undo"' + pa + '>취소</span>' : n ? '<span class="tag">수신 거부</span>' : '<button data-a="one"' + pa + '>QR</button>') + '</span></div>';
       }).join('') + '</div><div style="margin-top:8px;text-align:right"><span class="lk" data-a="delg"' + at + '>안 보낸 고객만 지우기</span> &nbsp; <span class="lk" data-a="redo"' + at + ' title="문자는 그대로 두고 보냄 표시만 없앰">보낸 기록만 지우기</span> &nbsp; <span class="lk" data-a="dela"' + at + '>명단 통째로 지우기</span></div><div class="sub" style="text-align:right;margin-top:4px">기록을 지우면 다시 보낼 고객으로 바뀌어요. 이미 간 문자는 취소되지 않아요.</div>';
   }
   act.list = function (b) { list(b.dataset.c, b.dataset.g); };
