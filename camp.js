@@ -64,6 +64,18 @@
   }
 
   var FOOT = '\n\nT. 051-810-3158\nM. 010-5177-7824\n주소: 부산 부산진구 가야대로 772 롯데백화점부산본점 1층 멀버리\n[영업시간]\n평일: 10:30 ~ 20:00\n금~일,공휴일 :10:30 ~ 20:30', HOLE = '(여기에 내용을 적어 주세요)';
+  // 업무일지 한 줄: '2022-06-11 ~ 2022-10-31 80명 시즌오프임박, 바이백 LMS'. 오늘 보낸 사람이 있으면 오늘 인원만, 없으면 그 명단에서 보낸 전체
+  var memo = function (c) { return c.memo || (c.id === 'past202612' ? '시즌오프임박, 바이백 LMS' : c.name.replace(/^\d+월\s*/, '').replace(/\s*·\s*/g, ', ') + ' LMS'); };
+  function span(g) { // 예전 명단은 이름(2022.06.11~10.31 구매, 2023년 구매)에서 기간을 읽음
+    if (isD(g.f) && isD(g.t)) return g.f + ' ~ ' + g.t;
+    var m = g.label.match(/^(\d{4})\.(\d\d)\.(\d\d)~(?:(\d{4})\.)?(\d\d)\.(\d\d)/); if (m) return m[1] + '-' + m[2] + '-' + m[3] + ' ~ ' + (m[4] || m[1]) + '-' + m[5] + '-' + m[6];
+    m = g.label.match(/^(\d{4})년/); return m ? m[1] + '-01-01 ~ ' + m[1] + '-12-31' : g.label;
+  }
+  function diary(c, g) { var t = now(), n = g.p.filter(function (p) { return c.sent[p.ph] === t; }).length || cnt(c, g); return span(g) + ' ' + n + '명 ' + memo(c); }
+  function copy(b, v) {
+    var x = D.createElement('textarea'), ok = false, t = b.dataset.t || (b.dataset.t = b.textContent); x.value = v; x.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(x); x.select();
+    try { ok = D.execCommand('copy'); } catch (e) {} x.remove(); b.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(function () { b.textContent = t; }, 1500);
+  }
   var act = {}, F = null, PV = null, busy = false; // F 고른 조건, PV 뽑은 명단
 
   // ── 첫 화면: 문자별 기록
@@ -74,7 +86,7 @@
         return '<div class="bx"><div class="hd"><b>' + esc(c.name) + '</b><span class="sub nw">보냄 ' + Object.keys(c.sent).length + '명</span><button data-a="pick" data-c="' + c.id + '">＋ 고객 추리기</button></div>' +
           (c.g.length ? c.g.map(function (g) {
             var s = cnt(c, g), l = left(d, c, g).length;
-            return '<div class="g"><span>' + esc(g.label) + '<br><span class="sub">' + (l ? g.p.length + '명 중 <b>' + s + '명</b> 보냄 · ' + l + '명 남음' : '<b class="ok">완료 ✓</b> ' + s + '명 보냄') + '</span></span>' +
+            return '<div class="g"><span>' + esc(g.label) + '<br><span class="sub">' + (l ? g.p.length + '명 중 <b>' + s + '명</b> 보냄 · ' + l + '명 남음' : '<b class="ok">완료 ✓</b> ' + s + '명 보냄') + (s ? ' · <span class="lk" data-a="dia" data-c="' + c.id + '" data-g="' + g.id + '" title="' + esc(diary(c, g)) + '">일지 복사</span>' : '') + '</span></span>' +
               '<button data-a="list" data-c="' + c.id + '" data-g="' + g.id + '">명단</button><button class="m" data-a="send" data-c="' + c.id + '" data-g="' + g.id + '"' + (l ? '' : ' disabled') + '>QR 보내기</button></div>';
           }).join('') : '<div class="sub" style="margin-top:6px">아직 추린 고객이 없어요.</div>') +
           '<div style="margin-top:6px;text-align:right"><span class="lk" data-a="edit" data-c="' + c.id + '">문구 보기·수정</span> &nbsp; <span class="lk" data-a="delc" data-c="' + c.id + '">지우기</span></div></div>';
@@ -83,10 +95,12 @@
       '<div class="sub" style="margin-top:12px">기록은 이 PC의 이 브라우저에만 저장돼요 · <span class="lk" data-a="csv">엑셀로 저장</span> · <span class="lk" data-a="bak">백업 파일</span> · <span class="lk" data-a="res">백업 불러오기</span></div>';
   }
   act.home = home;
+  act.dia = function (b) { var c = find(load(), b.dataset.c); copy(b, diary(c, grp(c, b.dataset.g))); };
 
   // ── 문자 이름·문구
   function edit(c) {
     B.innerHTML = '<div class="row"><span class="l">문자 이름</span><input data-n maxlength="40" value="' + esc(c ? c.name : '') + '" placeholder="예) 12월 바이백" style="flex:1"></div>' +
+      '<div class="row"><span class="l">일지 문구</span><input data-me maxlength="60" value="' + esc(c ? memo(c) : '') + '" placeholder="예) 시즌오프임박, 바이백 LMS (안 적으면 문자 이름으로)" style="flex:1"></div>' +
       '<textarea data-t></textarea><div class="sub" data-len></div>' +
       '<div class="sub">사진은 QR로 안 넘어가요. 문자 앱이 열리면 직접 붙여 주세요.<br>행사·할인 안내는 (광고) 표시와 수신거부 안내가 필요할 수 있으니 본사 기준을 확인해 주세요.</div>' +
       '<div class="row"><button class="m w" data-a="save" data-c="' + (c ? c.id : '') + '">저장</button><button class="w" data-a="home">돌아가기</button></div>';
@@ -96,12 +110,12 @@
   act['new'] = function () { edit(null); };
   act.edit = function (b) { edit(find(load(), b.dataset.c)); };
   act.save = function (b) {
-    var n = $('[data-n]').value.trim(), t = $('[data-t]').value.trim(), id = b.dataset.c;
+    var n = $('[data-n]').value.trim(), t = $('[data-t]').value.trim(), id = b.dataset.c, me = $('[data-me]').value.trim();
     if (!n) return fail('문자 이름을 적어 주세요.'); if (!t || t.indexOf(HOLE) >= 0) return fail('문구에 내용을 적어 주세요.');
     if (new TextEncoder().encode(t).length > 2300) return fail('문구가 너무 길어서 QR로 만들 수 없어요. 줄여 주세요.');
     if (load().c.some(function (c) { return c.name === n && c.id !== id; })) return fail('같은 이름의 문자가 이미 있어요. 이어서 보내려면 그 문자에서 고객 추리기를 눌러 주세요.');
     var nid = id || uid();
-    mut(function (d) { var c = find(d, id); if (c) { c.name = n; c.text = t; } else d.c.push({ id: nid, name: n, text: t, at: now(), g: [], sent: {} }); });
+    mut(function (d) { var c = find(d, id); if (c) { c.name = n; c.text = t; c.memo = me; } else d.c.push({ id: nid, name: n, text: t, memo: me, at: now(), g: [], sent: {} }); });
     if (id) home(); else pick(nid);
   };
   function twice(b, f) { // 지우기는 두 번 눌러야 됨
@@ -204,7 +218,7 @@
       var R = await rows(f.from, end, function (n) { var x = $('[data-pc]'); if (x) x.textContent = n; });
       if (!o.isConnected) return;
       if (!R.length) { o.innerHTML = '<div class="er">판매 내역이 없어요. 기간이 맞는지, 세원에 로그인되어 있는지 확인해 주세요.</div>'; return; }
-      var d = load(); PV = people(R, f, d, find(d, f.cid)); PV.label = lb; PV.cid = f.cid; view();
+      var d = load(); PV = people(R, f, d, find(d, f.cid)); PV.label = lb; PV.cid = f.cid; PV.f = f.from; PV.t = f.to; view();
     } catch (e) { if (o.isConnected) { o.innerHTML = ''; fail(typeof e === 'string' ? e : '세원 조회가 끊겼어요. 로그인을 확인하고 다시 눌러 주세요.'); } }
     finally { busy = false; b.disabled = false; }
   };
@@ -220,7 +234,7 @@
   }
   act.out = function (b) { PV.p = PV.p.filter(function (p) { return p.ph !== b.dataset.p; }); var l = $('.list'), t = l ? l.scrollTop : 0; view(); if ($('.list')) $('.list').scrollTop = t; };
   function store(day) {
-    var v = PV, g = { id: uid(), label: v.label, at: now(), p: v.p.map(function (p) { return { ph: p.ph, nm: p.nm, d: p.d, it: p.it }; }) };
+    var v = PV, g = { id: uid(), label: v.label, f: v.f, t: v.t, at: now(), p: v.p.map(function (p) { return { ph: p.ph, nm: p.nm, d: p.d, it: p.it }; }) };
     mut(function (d) { var c = find(d, v.cid); if (!c) throw '이 문자가 지워졌어요.'; c.g.push(g); if (day) g.p.forEach(function (p) { if (!c.sent[p.ph]) c.sent[p.ph] = day; }); }); PV = null; home();
   }
   act.keep = function () { store(''); };
@@ -257,7 +271,11 @@
     var i = 0, ex = {}, test = false, adding = false, per = 1, n = seq.length > 1 ? +localStorage.getItem(KEY + '_n') || 1 : 1, O = D.createElement('div'); O.className = 'ov'; P.appendChild(O);
     var end = function () { O.remove(); back(); };
     function draw() {
-      if (i >= seq.length) return end();
+      if (i >= seq.length) { // 다 보냈으면 일지 한 줄을 보여 줌
+        var dc = find(load(), cid), dg = grp(dc, gid); if (seq.length < 2 && dg.p.length > 1 || !cnt(dc, dg)) return end(); var ln = diary(dc, dg), rest = left(load(), dc, dg).length;
+        O.innerHTML = '<div><b style="font-size:16px;color:#1a7f37">' + (rest ? '끝까지 봤어요 · ' + rest + '명 남음' : '다 보냈어요 ✓') + '</b><div class="sub" style="margin-top:8px">업무일지에 붙여넣을 내용</div><div style="margin:6px 0 10px;padding:10px;border-radius:6px;background:#f5effa;font-size:13px">' + esc(ln) + '</div>' +
+          '<div data-b style="display:flex;gap:6px"><button class="w m" data-q="dia">일지 복사</button><button class="w" data-q="end">닫기</button></div></div>'; O.dataset.ln = ln; return;
+      }
       var d = load(), c = find(d, cid), K = cks(d), on = n > 1 ? K.filter(function (x) { return x.on; }) : []; per = Math.max(1, n - on.length); // 확인용까지 합쳐 10·20명
       var part = seq.slice(i, i + per), go = part.filter(function (p) { return !ex[p.ph] && !d.no[p.ph]; }), p = part[0], many = n > 1, q = null, last = i + per >= seq.length, tos = many ? (test ? [] : go).concat(on.filter(function (x) { return test || !go.some(function (y) { return y.ph === x.ph; }); })) : go;
       if (!test && !go.length) tos = [];
@@ -278,7 +296,7 @@
     }
     O.onclick = guard(async function (e) {
       e.stopPropagation(); var b = e.target.closest('[data-q]'); if (!b || b.disabled) return; var a = b.dataset.q, part = seq.slice(i, i + per), go = part.filter(function (x) { return !ex[x.ph]; });
-      if (a === 'end') return end();
+      if (a === 'end') return end(); if (a === 'dia') return copy(b, O.dataset.ln);
       if (a === 'test') { test = !test; return draw(); }
       if (a === 'add') { adding = true; draw(); return O.querySelector('[data-cn]').focus(); }
       if (a === 'ck') { mut(function (d) { d.ck = cks(d); d.ck[+b.dataset.k].on = b.checked ? 1 : 0; }); return draw(); }
