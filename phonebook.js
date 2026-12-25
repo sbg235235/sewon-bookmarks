@@ -54,6 +54,16 @@
     var seen = {};
     return out.filter(function (x) { var k = x.n + x.t; if (seen[k]) return false; seen[k] = 1; var cut = x.n.length > 20 ? x.n.indexOf(' ', 6) : -1; if (cut > 0) { x.m = (x.m + ' ' + x.n.slice(cut + 1)).trim(); x.n = x.n.slice(0, cut); } x.m = x.m.slice(0, 60); return true; });
   }
+  // 붙여넣은 글자 → 목록. 탭이 사라져 띄어쓰기만 남은 '이름 번호 메모' 줄도 읽음
+  function fromText(s) {
+    s = String(s || '').replace(/\u00a0/g, ' ').replace(/[\u2010-\u2015\u2212]/g, '-');
+    if (s.indexOf('\t') >= 0) return parse(tsv(s));
+    return parse(s.split(/\r?\n/).map(function (l) {
+      PHONE.lastIndex = 0; var p = PHONE.exec(l), a, n; PHONE.lastIndex = 0;
+      if (p) { a = p.index; n = p[0]; } else { p = l.match(/(^|\s)(\d{4}(?:[\/,~]\d{1,4})*)(?=\s|$)/); if (!p) return [l]; a = p.index + p[1].length; n = p[2]; }
+      return [l.slice(0, a).trim(), n, l.slice(a + n.length).trim()];
+    }));
+  }
   function tsv(s) { // 엑셀에서 복사한 글자 → 2차원 배열 (칸 안 줄바꿈 처리)
     var rows = [[]], q = false, v = '';
     s = s.replace(/\r\n?/g, '\n');
@@ -121,28 +131,35 @@
     function load(msg) {
       var has = get().length;
       box.innerHTML = '<div style="display:flex;align-items:center;margin-bottom:6px"><b style="color:' + C + ';flex:1">전화번호 넣기</b>' + (has ? '<span data-bk style="color:#888;font-size:11px;text-decoration:underline;cursor:pointer">돌아가기</span>' : '') + '</div>' +
-        '<div data-d tabindex="0" style="border:2px dashed ' + C + ';border-radius:8px;padding:14px 8px;text-align:center;line-height:1.7;color:#555;cursor:pointer;outline:none">' + (msg ? '<span style="color:#c62828">' + esc(msg) + '</span><br>' : '') + '<b style="color:' + C + '">업무일지 엑셀을 여기에 끌어다 놓으세요</b> (누르면 파일 고르기)<br>전화 시트에서 번호만 읽어 이 PC에 저장해요. 비밀번호·계좌는 빼요.<br>전화 시트를 전체 선택해 복사한 뒤 여기서 Ctrl+V 해도 돼요.</div><input data-f type="file" accept=".xls,.xlsx,.xlsm" style="display:none">';
+        '<div data-d tabindex="0" style="border:2px dashed ' + C + ';border-radius:8px;padding:14px 8px;text-align:center;line-height:1.7;color:#555;cursor:pointer;outline:none">' + (msg ? '<span style="color:#c62828">' + esc(msg) + '</span><br>' : '') + '<b style="color:' + C + '">업무일지 엑셀을 여기에 끌어다 놓으세요</b> (누르면 파일 고르기)<br>전화 시트에서 번호만 읽어 이 PC에 저장해요. 비밀번호·계좌는 빼요.</div><textarea data-t placeholder="또는 여기를 누르고 Ctrl+V (전화 시트 전체 복사, 또는 이름·번호·메모 목록)" style="display:block;width:100%;height:52px;box-sizing:border-box;margin:6px 0 0;padding:6px 8px;border:1px solid #d8cfe2;border-radius:6px;resize:none;font:12px ' + F + '"></textarea><input data-f type="file" accept=".xls,.xlsx,.xlsm,.txt" style="display:none">';
       var d = box.querySelector('[data-d]'), f = box.querySelector('[data-f]');
       if (has) box.querySelector('[data-bk]').onclick = function () { find(); };
       d.onclick = function () { f.click(); };
       f.onchange = function () { if (f.files[0]) file(f.files[0]); };
       d.ondragover = function (e) { e.preventDefault(); d.style.background = '#f5effa'; }; d.ondragleave = function () { d.style.background = ''; };
       d.ondrop = function (e) { e.preventDefault(); e.stopPropagation(); if (e.dataTransfer.files[0]) file(e.dataTransfer.files[0]); };
-      d.onpaste = function (e) { e.preventDefault(); check(parse(tsv((e.clipboardData || D.defaultView.clipboardData).getData('text')))); };
-      d.focus();
+      var t = box.querySelector('[data-t]');
+      t.onpaste = d.onpaste = function (e) {
+        e.preventDefault(); var v = (e.clipboardData || D.defaultView.clipboardData).getData('text');
+        if (!v.trim()) return load('복사된 글자가 없어요 (캡처한 그림이 복사돼 있을 수 있어요). 번호 목록을 다시 복사해 주세요');
+        check(fromText(v), v);
+      };
+      t.oninput = function () { if (t.value.trim()) check(fromText(t.value), t.value); };
+      t.focus();
     }
     async function file(x) {
       box.querySelector('[data-d]').textContent = '읽는 중…';
       try {
+        if (/\.txt$/i.test(x.name)) { var tx = await x.text(); return check(fromText(tx), tx); }
         var X = await lib(D), wb = X.read(new Uint8Array(await x.arrayBuffer()), { type: 'array', sheets: '전화' }), ws = wb.Sheets['전화'];
         if (!ws) return load("'전화' 시트가 없는 파일이에요");
         ws['!ref'] = 'A1:L300';
         check(parse(X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: true })));
       } catch (e) { load(e.message || '파일을 못 읽었어요'); }
     }
-    function check(L) { // 저장 전 확인: 뺄 것은 ✕. 직접 추가·수정한 번호는 그대로 남김
+    function check(L, raw) { // 저장 전 확인: 뺄 것은 ✕. 직접 추가·수정한 번호는 그대로 남김
       var mine = get().filter(function (y) { return y.u; });
-      if (!L.length) return load('전화번호를 못 찾았어요. 전화 시트 전체를 복사했는지 봐 주세요');
+      if (!L.length) return load(raw ? '붙여넣은 내용에 전화번호가 없어요. 지금 복사된 것: "' + raw.trim().slice(0, 12) + '…"' : '전화 시트에서 번호를 못 찾았어요');
       L = L.filter(function (y) { return !mine.some(function (z) { return z.t === y.t || z.o === y.t; }); });
       box.innerHTML = '<div style="margin-bottom:6px"><b style="color:' + C + '">번호 <span data-n></span>개를 찾았어요</b><br><span style="color:#888;font-size:11px">저장하기 전에 봐 주세요. 필요 없는 것은 ✕를 누르면 빠져요.' + (mine.length ? ' 직접 넣은 ' + mine.length + '개는 그대로 남아요.' : '') + '</span></div><div data-l style="max-height:220px;overflow-y:auto"></div><div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px">' + btn('data-no', '취소') + btn('data-ok', '이대로 저장', 1) + '</div>';
       var l = box.querySelector('[data-l]');
