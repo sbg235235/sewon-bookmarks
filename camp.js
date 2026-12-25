@@ -33,6 +33,7 @@
     I + ' .list{max-height:300px;overflow:auto;border-top:1px solid #eee;margin-top:8px}' + I + ' .tag{color:#b26a00;font-size:12px}' +
     I + ' .ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:5}' + I + ' .ov>div{background:#fff;padding:14px 20px;border-radius:12px;text-align:center;max-height:calc(100vh - 20px);overflow:auto;box-sizing:border-box;width:460px;max-width:calc(100vw - 20px)}' +
     I + ' .ov img{display:block;margin:6px auto;width:min(380px,calc(100vh - 250px),calc(100vw - 80px));height:auto;image-rendering:pixelated}' +
+    I + ' .mq{display:flex;gap:14px;align-items:center;justify-content:center}' + I + ' .mq img{margin:6px 0;flex:none;width:min(380px,calc(100vh - 290px),calc(100vw - 230px))}' + I + ' .nm{text-align:left;line-height:17px;font-size:12px;white-space:nowrap}' + I + ' .nm>[data-q]{cursor:pointer;overflow:hidden;text-overflow:ellipsis;max-width:150px}' +
     '</style><div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="font-size:14px;flex:1">행사 문자</b><span data-x style="cursor:pointer;font-size:18px">✕</span></div>' +
     '<div data-b style="padding:4px 12px 12px"></div><input data-file type="file" accept=".json" style="display:none">';
   D.body.appendChild(P);
@@ -235,28 +236,38 @@
     twice(b, function () { mut(function (d) { var c = find(d, b.dataset.c), g = grp(c, b.dataset.g); g.p = g.p.filter(function (p) { return c.sent[p.ph]; }); if (!g.p.length) c.g = c.g.filter(function (x) { return x !== g; }); }); home(); });
   };
 
-  // ── QR로 한 명씩 보내기
-  function url(ph, t) { return 'sms:' + ph + '&body=' + t.replace(/[%&#?+\n ]/g, function (c) { return { '\n': '%0A', ' ': '%20' }[c] || encodeURIComponent(c); }); }
+  // ── QR로 보내기 (1명씩, 또는 10·20명 묶음)
+  function url(ps, t) { // 묶음은 iPhone 문자 앱의 여러 명 주소 형식
+    return (ps.length > 1 ? 'sms:/open?addresses=' + ps.map(function (p) { return p.ph; }).join(',') : 'sms:' + ps[0].ph) + '&body=' + t.replace(/[%&#?+\n ]/g, function (c) { return { '\n': '%0A', ' ': '%20' }[c] || encodeURIComponent(c); });
+  }
   async function qr(cid, gid, seq, back) {
     if (!window.sewonQR) { var r = await fetch(RAW + 'qr-core.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 'QR 도구를 받지 못했어요. 5분쯤 뒤에 다시 눌러 주세요.'; (0, eval)(await r.text()); }
-    var i = 0, O = D.createElement('div'); O.className = 'ov'; P.appendChild(O);
+    var i = 0, ex = {}, n = seq.length > 1 ? +localStorage.getItem(KEY + '_n') || 1 : 1, O = D.createElement('div'); O.className = 'ov'; P.appendChild(O);
     var end = function () { O.remove(); back(); };
     function draw() {
       if (i >= seq.length) return end();
-      var d = load(), c = find(d, cid), p = seq[i], s = c.sent[p.ph], q;
-      try { q = window.sewonQR(0, 'L'); q.addData(url(p.ph, c.text)); q.make(); } catch (e) { O.remove(); return fail('문구가 너무 길어서 QR을 만들지 못했어요. 문구를 줄여 주세요.'); }
-      O.innerHTML = '<div><b style="font-size:16px">' + esc(p.nm) + ' ' + tel(p.ph) + '</b><div style="color:' + C + '">' + esc(c.name) + ' · <b>' + (i + 1) + ' / ' + seq.length + '</b></div>' +
-        '<div class="sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p.it) + '</div>' + q.createImgTag(Math.max(3, Math.floor(380 / q.getModuleCount())), 8) +
-        '<div class="sub">' + (s ? '<b class="ok">' + sd(s) + ' 보냄으로 기록됨</b>' : '아이폰 카메라로 찍고, 문자를 보낸 뒤 눌러 주세요') + '</div>' +
-        '<div data-b style="display:flex;gap:6px;margin-top:8px"><button class="w" data-q="prev"' + (i ? '' : ' disabled') + '>◀ 이전</button><button class="w" data-q="skip">건너뛰기</button><button class="w m" data-q="ok">' + (s ? '다음 ▶' : i + 1 < seq.length ? '보냄 · 다음 ▶' : '보냄 · 완료 ✓') + '</button></div>' +
-        '<div style="margin-top:8px"><span class="lk" data-q="no">수신 거부 고객</span> &nbsp; <span class="lk" data-q="end">닫기 (나중에 이어서)</span></div></div>';
+      var d = load(), c = find(d, cid), part = seq.slice(i, i + n), go = part.filter(function (p) { return !ex[p.ph] && !d.no[p.ph]; }), p = part[0], many = n > 1, q = null, last = i + n >= seq.length;
+      var done = go.length && go.every(function (x) { return c.sent[x.ph]; });
+      if (go.length) try { q = window.sewonQR(0, 'L'); q.addData(url(go, c.text)); q.make(); } catch (e) { if (many) { n = n > 10 ? 10 : 1; draw(); var w = O.querySelector('[data-w]'); w.textContent = '문구가 길어서 ' + n + '명씩으로 줄였어요.'; w.className = 'er'; return; } O.remove(); return fail('문구가 너무 길어서 QR을 만들지 못했어요. 문구를 줄여 주세요.'); }
+      O.innerHTML = '<div' + (many ? ' style="width:680px"' : '') + '>' +
+        (seq.length > 1 ? '<div data-b style="display:flex;gap:6px;justify-content:center;margin-bottom:8px">' + [1, 10, 20].map(function (k) { return '<button data-q="n" data-n="' + k + '" style="width:72px"' + (k === n ? ' class="on"' : '') + '>' + k + '명씩</button>'; }).join('') + '</div>' : '') +
+        '<b style="font-size:16px">' + (many ? go.length + '명에게 한 번에' : esc(p.nm) + ' ' + tel(p.ph)) + '</b><div style="color:' + C + '">' + esc(c.name) + ' · <b>' + (i + 1) + (many && part.length > 1 ? '~' + (i + part.length) : '') + ' / ' + seq.length + '</b></div>' +
+        (many ? '<div class="er" style="margin:4px 0 0">아이폰 설정 → 앱 → 메시지에서 <b>그룹 메시지</b>와 <b>iMessage</b>를 꺼야 해요.<br>켜져 있으면 고객끼리 번호가 보이는 단체방이 될 수 있어요.</div>' : '<div class="sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p.it) + '</div>') +
+        '<div class="' + (many ? 'mq' : '') + '">' + (q ? q.createImgTag(Math.max(3, Math.floor(380 / q.getModuleCount())), 8) : '<div class="sub" style="padding:40px">보낼 고객이 없어요.</div>') +
+          (many ? '<div class="nm"><div class="sub">누르면 이번에 빼요</div>' + part.map(function (x) { var off = ex[x.ph] || d.no[x.ph]; return '<div data-q="ex" data-p="' + x.ph + '" title="' + esc(x.it) + '" style="' + (off ? 'color:#bbb;text-decoration:line-through' : '') + '">' + esc(x.nm) + ' ' + x.ph.slice(-4) + '</div>'; }).join('') + '</div>' : '') + '</div>' +
+        '<div class="sub" data-w>' + (done ? '<b class="ok">보냄으로 기록됨</b> · <span class="lk" data-q="undo">보냄 취소</span>' : many ? '찍고 나서 받는 사람이 ' + go.length + '명인지 보고, 보낸 뒤 눌러 주세요' : '아이폰 카메라로 찍고, 문자를 보낸 뒤 눌러 주세요') + '</div>' +
+        '<div data-b style="display:flex;gap:6px;margin-top:8px"><button class="w" data-q="prev"' + (i ? '' : ' disabled') + '>◀ 이전</button><button class="w" data-q="skip">건너뛰기</button><button class="w m" data-q="ok">' + (done || !go.length ? '다음 ▶' : (many ? go.length + '명 ' : '') + (last ? '보냄 · 완료 ✓' : '보냄 · 다음 ▶')) + '</button></div>' +
+        '<div style="margin-top:8px">' + (many ? '' : '<span class="lk" data-q="no">수신 거부 고객</span> &nbsp; ') + '<span class="lk" data-q="end">닫기 (나중에 이어서)</span></div></div>';
     }
     O.onclick = guard(async function (e) {
-      e.stopPropagation(); var b = e.target.closest('[data-q]'); if (!b || b.disabled) return; var a = b.dataset.q, p = seq[i];
+      e.stopPropagation(); var b = e.target.closest('[data-q]'); if (!b || b.disabled) return; var a = b.dataset.q, part = seq.slice(i, i + n), go = part.filter(function (x) { return !ex[x.ph]; });
       if (a === 'end') return end();
-      if (a === 'no') return twice(b, function () { mut(function (d) { d.no[p.ph] = { nm: p.nm, d: now() }; }); i++; draw(); });
-      if (a === 'ok') mut(function (d) { var c = find(d, cid); if (!c.sent[p.ph]) c.sent[p.ph] = now(); });
-      i += a === 'prev' ? -1 : 1; draw();
+      if (a === 'n') { n = +b.dataset.n; localStorage.setItem(KEY + '_n', n); return draw(); }
+      if (a === 'ex') { ex[b.dataset.p] = !ex[b.dataset.p]; return draw(); }
+      if (a === 'undo') { mut(function (d) { var c = find(d, cid); go.forEach(function (x) { delete c.sent[x.ph]; }); }); return draw(); }
+      if (a === 'no') return twice(b, function () { mut(function (d) { d.no[part[0].ph] = { nm: part[0].nm, d: now() }; }); i++; draw(); });
+      if (a === 'ok') mut(function (d) { var c = find(d, cid); go.forEach(function (x) { if (!c.sent[x.ph] && !d.no[x.ph]) c.sent[x.ph] = now(); }); });
+      i = a === 'prev' ? Math.max(0, i - n) : i + n; draw();
     });
     draw();
   }
