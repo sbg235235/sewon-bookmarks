@@ -16,7 +16,10 @@
     var A = [], B = [[], [], []]; for (i = 0; i < 6; i++) { A.push([0, 0, 0, 0, 0, 0]); for (k = 0; k < 3; k++) B[k].push(0); }
     var v = function (x, y) { var a = x / w, b = y / h; return [1, a, b, a * a, b * b, a * b]; };
     for (y = 0; y < h; y += 2) for (x = 0; x < w; x += 2) if (x < E || y < E || x >= w - E || y >= h - E) { var q = v(x, y), o = (y * w + x) * 4; for (i = 0; i < 6; i++) { for (j = 0; j < 6; j++) A[i][j] += q[i] * q[j]; for (k = 0; k < 3; k++) B[k][i] += q[i] * p[o + k]; } }
-    var C = B.map(function (b) { return solve(A, b); }), col = new Uint32Array(w), row = new Uint32Array(h);
+    var C = B.map(function (b) { return solve(A, b); }), se = 0, sn = 0;
+    for (y = 0; y < h; y += 4) for (x = 0; x < w; x += 4) if (x < E || y < E || x >= w - E || y >= h - E) { var u = v(x, y), t = (y * w + x) * 4; for (k = 0; k < 3; k++) { var f = 0; for (i = 0; i < 6; i++) f += u[i] * C[k][i]; se += Math.pow(p[t + k] - f, 2); sn++; } }
+    if (Math.sqrt(se / sn) > 9) return { c: c, x: 0, y: 0, w: w, h: h, full: 1 }; // 스카프처럼 상품이 사진 끝까지 차 있거나 착용 사진이면 배경을 건드리지 않고 그대로 씀
+    var col = new Uint32Array(w), row = new Uint32Array(h);
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
       var a = x / w, b = y / h, o2 = (y * w + x) * 4, e = Math.min(1, Math.min(x, y, w - 1 - x, h - 1 - y) / E), df = 0;
       for (k = 0; k < 3; k++) { var z = C[k], bg = z[0] + z[1] * a + z[2] * b + z[3] * a * a + z[4] * b * b + z[5] * a * b, n = Math.min(255, p[o2 + k] / bg * T); n = n * e + T * (1 - e); p[o2 + k] = n; df = Math.max(df, Math.abs(n - T)); }
