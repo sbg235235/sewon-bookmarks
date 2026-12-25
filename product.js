@@ -200,7 +200,7 @@
     var D = btn.ownerDocument, rt = btn.closest('.rt'), box = rt.querySelector('.rtm'), key = __mKey(btn, it), me = btn.dataset.rtm, log = __mLog(key);
     var next = Array.prototype.filter.call(rt.querySelectorAll('[data-rtm]'), function (b) { return b.dataset.rts === btn.dataset.rts && b.dataset.rtm !== me && !log[b.dataset.rtm]; }).sort(function (a, b) { return (a.dataset.rtx ? 1 : 0) - (b.dataset.rtx ? 1 : 0); })[0]; // 예외 매장은 맨 나중
     box.innerHTML = '<div><b>' + __rtEsc(btn.dataset.rtn) + '</b> ' + (just ? '메일 창을 열었어요. 확인하고 보내기를 누르세요.' : __rtEsc((log[me] || {}).d) + '에 요청했어요.') + '</div>' +
-      '<div class="r"><button data-m="next"' + (next ? '' : ' disabled') + '>' + (next ? '안 된대요 → ' + __rtEsc(next.dataset.rtn) + (next.dataset.rtx ? '에 예외 요청' : '에 요청') : '더 요청할 매장이 없어요') + '</button></div>' +
+      '<div class="r"><button data-m="next"' + (next ? '' : ' disabled') + '>' + (next ? '안 됨 → ' + __rtEsc(next.dataset.rtn) + (next.dataset.rtx ? ' 예외' : '') : '더 요청할 매장이 없어요') + '</button></div>' +
       '<div class="r"><button data-m="s">제목 복사</button><button data-m="b">본문 복사</button><button data-m="e">주소 수정</button><button data-m="x">기록 지우기</button></div>';
     box.onkeydown = null;
     box.onclick = function (e) {
