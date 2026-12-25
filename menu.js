@@ -91,10 +91,12 @@
     'font:13px "Malgun Gothic",sans-serif;color:#222;width:440px;max-height:calc(100vh - 54px);overflow-y:auto';
   var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
     '<b style="font-size:14px;color:#6b3d8f">세원 메뉴</b>' +
-    '<span data-xo="1" style="display:none;margin-left:auto;margin-right:8px;height:26px;line-height:24px;box-sizing:border-box;padding:0 10px;border:1px solid #6b3d8f;border-radius:6px;background:#f5effa;color:#6b3d8f;font-size:12px;font-weight:bold;white-space:nowrap;cursor:pointer">엑셀 입력 ▼</span>' +
+    '<span style="display:flex;gap:6px;margin-left:auto;margin-right:8px"><span data-xo="1" style="display:none;box-sizing:border-box;width:88px;height:26px;line-height:24px;text-align:center;border:1px solid #6b3d8f;border-radius:6px;background:#f5effa;color:#6b3d8f;font-size:12px;font-weight:bold;white-space:nowrap;cursor:pointer">엑셀 입력 ▼</span>' +
+    '<span data-do="1" title="팀즈 데일리 리포트" style="display:none;box-sizing:border-box;width:88px;height:26px;line-height:24px;text-align:center;border:1px solid #6b3d8f;border-radius:6px;background:#f5effa;color:#6b3d8f;font-size:12px;font-weight:bold;white-space:nowrap;cursor:pointer">데일리 ▼</span></span>' +
     '<span data-x="1" style="cursor:pointer;font-size:16px;padding:0 4px">✕</span></div>' +
     '<div data-tg="1" title="타겟 달성 자세히 보기" style="cursor:pointer;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#888">타겟 달성 불러오는 중…</div>' +
     '<div data-xs="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
+    '<div data-dr="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">';
   PAGES.forEach(function (pg, i) {
     h += '<button data-i="' + i + '" style="text-align:left;padding:8px 10px;border:1px solid #6b3d8f;background:#f5effa;' +
@@ -350,6 +352,66 @@
     draw();
   }
 
+  // 데일리: 팀즈에 올리는 하루 리포트 (양식은 매장 대시보드와 같음: 금~일은 짧게, 월~목은 길게). 매출·전년 매출은 세원, 타겟은 저장된 값, 트래픽은 직접 적음(이 PC에만 저장)
+  function dailyBox(T) {
+    var box = P.querySelector('[data-dr]'), chip = P.querySelector('[data-do]'), KEY = 'sewon_daily', n0 = new Date(), dow = n0.getDay(), long = dow >= 1 && dow <= 4, L = (n0.getMonth() + 1) + '월 ' + n0.getDate() + '일';
+    var today = n0.getFullYear() + '-' + ('0' + (n0.getMonth() + 1)).slice(-2) + '-' + ('0' + n0.getDate()).slice(-2), built = false;
+    var F = [['tr', '트래픽'], ['real', '실입점'], ['lytr', '전년 트래픽'], ['target', '타겟'], ['sales', '매출'], ['ly', '전년 매출']], MINE = ['tr', 'real', 'lytr'];
+    var el = function (k) { return box.querySelector('[data-f="' + k + '"]'); };
+    var num = function (k) { var s = el(k).value.replace(/[^\d-]/g, ''); return s === '' || s === '-' ? null : +s; };
+    var won = function (n) { return n == null ? '' : T.won(n); };
+    var pct = function (c, l) { return c == null || l == null ? null : String(Math.round(l === 0 ? (c > 0 ? 100 : 0) : (c - l) / l * 100)); };
+    function text() {
+      var tr = num('tr'), real = num('real'), g = pct(tr, num('lytr')), sales = num('sales'), ly = num('ly'), gs = pct(sales, ly), tg = won(num('target'));
+      if (!long) {
+        var inn = [real != null ? '실입점:' + real : '', g != null ? '전년대비 ' + g + '%' : ''].filter(Boolean).join('  ');
+        return ['1. 매장명 : 롯데부산', '2. ' + L + ' 트레픽 : ' + (tr == null ? '' : tr) + (inn ? ' (' + inn + ')' : ''), '3. ' + L + ' 데일리 타겟 :  ' + tg, '4. ' + L + ' 매출 :  ' + won(sales),
+          '5. ' + L + ' 전년 대비 성장율 : ' + (gs != null ? gs + '%' : ''), '6. ' + L + ' 매출이 "0" 일 경우 사유 / 대책 :', '7. 리포트 작성자명 : SV송예나'].join('\n');
+      }
+      var a = el('action').value.trim(), w = el('reason').value.trim();
+      return ['1. 매장명: 롯데부산', '2. 리포트 작성자 : SV송예나', '3. ' + L + ' 트레픽: ' + (tr != null ? tr + '명' : '') + ' (실입점 ' + (real != null ? real + '명' : '') + ', 전년대비 ' + (g != null ? g + '%' : '') + ')',
+        '4. ' + L + ' 데일리 타겟: ' + tg, '5. ' + L + ' 매출: ' + won(sales), '6. ' + L + ' 전년 대비 성장율: ' + (gs != null ? gs + ' %' : '') + ' (LY: ' + won(ly) + ')',
+        '7. ' + L + ' 데이터 캡쳐 고객 & 기존 고객 대상 액션 내용:' + (a ? ' ' + a : ''), '8. ' + L + ' 매출이 "0" 일 경우 사유/ 대책 :' + (w ? ' ' + w : '')].join('\n');
+    }
+    var out = function () { box.querySelector('[data-out]').textContent = text(); };
+    function build() {
+      var css = 'width:100%;box-sizing:border-box;border:1px solid #d8cfe2;border-radius:6px;font:12px \'Malgun Gothic\',sans-serif;', sv = {};
+      try { sv = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+      if (sv.d !== today) sv = {};
+      box.innerHTML = '<div style="display:flex;align-items:center;white-space:nowrap;margin-bottom:6px"><b style="color:#6b3d8f">' + L + ' 데일리</b><span data-st style="flex:1;text-align:right;color:#888;font-size:11px"></span></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' + F.map(function (f) { return '<label style="min-width:0;color:#888;font-size:11px;white-space:nowrap">' + f[1] + '<input data-f="' + f[0] + '" inputmode="numeric" style="display:block;height:26px;padding:0 6px;text-align:right;color:#222;' + css + '"></label>'; }).join('') + '</div>' +
+        (long ? [['action', '고객 대상 액션 내용'], ['reason', '매출 0원일 때 사유 / 대책']].map(function (f) { return '<textarea data-f="' + f[0] + '" rows="2" placeholder="' + f[1] + '" style="display:block;margin-top:6px;padding:4px 6px;resize:vertical;' + css + '"></textarea>'; }).join('') : '') +
+        '<div data-out style="margin:6px 0;padding:6px 8px;border-radius:6px;background:#f5effa;font-size:11px;line-height:17px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere"></div>' +
+        '<button data-cp style="display:block;width:100%;height:26px;padding:0;border:1px solid #6b3d8f;border-radius:6px;background:#6b3d8f;color:#fff;font:bold 12px \'Malgun Gothic\',sans-serif;cursor:pointer">팀즈 보고문 복사</button>';
+      MINE.forEach(function (k) { if (sv[k]) el(k).value = sv[k]; });
+      box.oninput = function (e) {
+        var k = e.target.getAttribute('data-f'); e.target.setAttribute('data-my', '1'); out();
+        if (MINE.indexOf(k) >= 0) { var o = { d: today }; MINE.forEach(function (m) { o[m] = el(m).value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (x) {} }
+      };
+      box.addEventListener('focusout', function (e) { if (e.target.tagName === 'INPUT') { var n = num(e.target.getAttribute('data-f')); if (n != null) e.target.value = won(n); } });
+      var cp = box.querySelector('[data-cp]');
+      cp.onclick = function () { cp.textContent = T.copy(D, text()) ? '복사됨 ✓' : '실패'; setTimeout(function () { cp.textContent = '팀즈 보고문 복사'; }, 1500); };
+      built = true;
+    }
+    async function load() { // 펼칠 때마다 새로 조회. 직접 고친 칸은 덮어쓰지 않음
+      var st = box.querySelector('[data-st]'), set = function (k, v) { if (!el(k).getAttribute('data-my')) el(k).value = v == null ? '' : won(v); };
+      var d = T.get(); set('target', d ? d.days[today] : null); out(); st.style.color = '#888'; st.textContent = '매출 불러오는 중…';
+      try {
+        T.fresh();
+        var W = await T.staff(today), x = W.days.filter(function (y) { return y.d === today; })[0].who, ly = await T.lastYear(today), n = new Date();
+        set('sales', Object.keys(x).reduce(function (a, k) { return a + x[k].s; }, 0)); set('ly', ly);
+        st.textContent = n.getHours() + ':' + ('0' + n.getMinutes()).slice(-2) + ' 매출 기준';
+      } catch (e) { st.style.color = '#c62828'; st.textContent = '매출을 불러오지 못했어요 (로그인 확인)'; }
+      out();
+    }
+    chip.style.display = '';
+    chip.onclick = function () {
+      var show = box.style.display === 'none';
+      box.style.display = show ? '' : 'none'; chip.textContent = show ? '데일리 ▲' : '데일리 ▼';
+      if (show) { if (!built) build(); load(); }
+    };
+  }
+
   // 맨 위 타겟 막대: 이번 주·이번 달 달성률 (계산은 target-core.js, 타겟은 이 PC에만 저장)
   (async function () {
     var box = P.querySelector('[data-tg]');
@@ -357,6 +419,7 @@
       if (!window.sewonTarget || !window.sewonTarget.staff) (0, eval)(await (await fetch(REPO + 'target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
       var T = window.sewonTarget, r = await T.calc();
       if (T.staff) xlBox(T);
+      if (T.lastYear) dailyBox(T);
       if (!r) { box.innerHTML = '<b style="color:#6b3d8f">타겟 달성</b> · 눌러서 업무일지 엑셀을 넣으면 달성률이 보여요'; return; }
       var bar = function (nm, o) {
         var ok = o.t > 0 && o.rest <= 0, c = ok ? '#1a7f37' : '#6b3d8f';

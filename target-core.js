@@ -45,6 +45,8 @@
     cache = { k: from + to, from: from, to: to, t: Date.now(), v: out, who: who };
     return out;
   }
+  // 전년 같은 요일(364일 전) 하루 매출. 이번 주 매출 저장분은 그대로 둠
+  async function lastYear(s) { var c = cache, a = add(s, -364), v = await sales(a, a); cache = c; return v[a] || 0; }
   // 업무일지 '매출' 시트 J~L(담당자별 매출)에 넣을 값: 날짜 s가 든 주(일~토)의 담당자별 매출·영수증수
   async function staff(s) {
     var a = sunday(s), b = add(a, 6);
@@ -86,6 +88,6 @@
     var t = D.createElement('textarea'), ok = false; t.value = v; t.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(t); t.select();
     try { ok = D.execCommand('copy'); } catch (e) {} t.remove(); return ok;
   }
-  window.sewonTarget = { staff: staff, add: add, diary: diary, copy: copy, get: get, put: put, save: save, calc: calc, num: num, fresh: function () { cache = null; },
+  window.sewonTarget = { staff: staff, lastYear: lastYear, add: add, diary: diary, copy: copy, get: get, put: put, save: save, calc: calc, num: num, fresh: function () { cache = null; },
     won: function (n) { return Math.round(n).toLocaleString('ko-KR'); }, pct: function (v) { return (v * 100).toFixed(1).replace(/\.0$/, '') + '%'; } };
 })();
