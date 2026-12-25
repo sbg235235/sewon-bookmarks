@@ -33,7 +33,7 @@
     I + ' .list{max-height:300px;overflow:auto;border-top:1px solid #eee;margin-top:8px}' + I + ' .tag{color:#b26a00;font-size:12px}' +
     I + ' .ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:5}' + I + ' .ov>div{background:#fff;padding:14px 20px;border-radius:12px;text-align:center;max-height:calc(100vh - 20px);overflow:auto;box-sizing:border-box;width:460px;max-width:calc(100vw - 20px)}' +
     I + ' .ov img{display:block;margin:6px auto;width:min(380px,calc(100vh - 250px),calc(100vw - 80px));height:auto;image-rendering:pixelated}' +
-    I + ' .mq{display:flex;gap:14px;align-items:center;justify-content:center}' + I + ' .mq img{margin:6px 0;flex:none;width:min(380px,calc(100vh - 290px),calc(100vw - 230px))}' + I + ' .nm{text-align:left;line-height:17px;font-size:12px;white-space:nowrap}' + I + ' .nm>[data-q]{cursor:pointer;overflow:hidden;text-overflow:ellipsis;max-width:150px}' +
+    I + ' .mq{display:flex;gap:14px;align-items:center;justify-content:center}' + I + ' .mq img{margin:6px 0;flex:none;width:min(380px,calc(100vh - 305px),calc(100vw - 230px))}' + I + ' .ck{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:center;margin-top:4px;font-size:12px;color:#555;white-space:nowrap}' + I + ' .ck label{display:flex;align-items:center;gap:3px;cursor:pointer}' + I + ' .ck input[type=checkbox]{width:14px;height:14px;margin:0}' + I + ' .ck label+.lk{margin-left:-5px;text-decoration:none;font-size:11px}' + I + ' .nm{text-align:left;line-height:17px;font-size:12px;white-space:nowrap}' + I + ' .nm>[data-q]{cursor:pointer;overflow:hidden;text-overflow:ellipsis;max-width:150px}' +
     '</style><div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="font-size:14px;flex:1">행사 문자</b><span data-x style="cursor:pointer;font-size:18px">✕</span></div>' +
     '<div data-b style="padding:4px 12px 12px"></div><input data-file type="file" accept=".json" style="display:none">';
   D.body.appendChild(P);
@@ -240,34 +240,50 @@
   function url(ps, t) { // 묶음은 iPhone 문자 앱의 여러 명 주소 형식
     return (ps.length > 1 ? 'sms:/open?addresses=' + ps.map(function (p) { return p.ph; }).join(',') : 'sms:' + ps[0].ph) + '&body=' + t.replace(/[%&#?+\n ]/g, function (c) { return { '\n': '%0A', ' ': '%20' }[c] || encodeURIComponent(c); });
   }
+  // 확인용 번호: 묶음으로 보낼 때 같이 받는 우리 번호. 매장 폰은 기본, 직원 번호는 화면에서 추가(이 PC에만 저장, 코드에 적지 말 것). 고객 수·기록에는 안 들어감
+  var cks = function (d) { return Array.isArray(d.ck) ? d.ck : [{ nm: '매장 폰', ph: '01051777824', on: 1 }]; };
   async function qr(cid, gid, seq, back) {
     if (!window.sewonQR) { var r = await fetch(RAW + 'qr-core.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 'QR 도구를 받지 못했어요. 5분쯤 뒤에 다시 눌러 주세요.'; (0, eval)(await r.text()); }
-    var i = 0, ex = {}, n = seq.length > 1 ? +localStorage.getItem(KEY + '_n') || 1 : 1, O = D.createElement('div'); O.className = 'ov'; P.appendChild(O);
+    var i = 0, ex = {}, test = false, adding = false, per = 1, n = seq.length > 1 ? +localStorage.getItem(KEY + '_n') || 1 : 1, O = D.createElement('div'); O.className = 'ov'; P.appendChild(O);
     var end = function () { O.remove(); back(); };
     function draw() {
       if (i >= seq.length) return end();
-      var d = load(), c = find(d, cid), part = seq.slice(i, i + n), go = part.filter(function (p) { return !ex[p.ph] && !d.no[p.ph]; }), p = part[0], many = n > 1, q = null, last = i + n >= seq.length;
+      var d = load(), c = find(d, cid), K = cks(d), on = n > 1 ? K.filter(function (x) { return x.on; }) : []; per = Math.max(1, n - on.length); // 확인용까지 합쳐 10·20명
+      var part = seq.slice(i, i + per), go = part.filter(function (p) { return !ex[p.ph] && !d.no[p.ph]; }), p = part[0], many = n > 1, q = null, last = i + per >= seq.length, tos = many ? (test ? [] : go).concat(on.filter(function (x) { return test || !go.some(function (y) { return y.ph === x.ph; }); })) : go;
+      if (!test && !go.length) tos = [];
       var done = go.length && go.every(function (x) { return c.sent[x.ph]; });
-      if (go.length) try { q = window.sewonQR(0, 'L'); q.addData(url(go, c.text)); q.make(); } catch (e) { if (many) { n = n > 10 ? 10 : 1; draw(); var w = O.querySelector('[data-w]'); w.textContent = '문구가 길어서 ' + n + '명씩으로 줄였어요.'; w.className = 'er'; return; } O.remove(); return fail('문구가 너무 길어서 QR을 만들지 못했어요. 문구를 줄여 주세요.'); }
+      if (tos.length) try { q = window.sewonQR(0, 'L'); q.addData(url(tos, c.text)); q.make(); } catch (e) { if (many) { n = n > 10 ? 10 : 1; draw(); var w = O.querySelector('[data-w]'); w.textContent = '문구가 길어서 ' + n + '명씩으로 줄였어요.'; w.className = 'er'; return; } O.remove(); return fail('문구가 너무 길어서 QR을 만들지 못했어요. 문구를 줄여 주세요.'); }
       O.innerHTML = '<div' + (many ? ' style="width:680px"' : '') + '>' +
         (seq.length > 1 ? '<div data-b style="display:flex;gap:6px;justify-content:center;margin-bottom:8px">' + [1, 10, 20].map(function (k) { return '<button data-q="n" data-n="' + k + '" style="width:72px"' + (k === n ? ' class="on"' : '') + '>' + k + '명씩</button>'; }).join('') + '</div>' : '') +
-        '<b style="font-size:16px">' + (many ? go.length + '명에게 한 번에' : esc(p.nm) + ' ' + tel(p.ph)) + '</b><div style="color:' + C + '">' + esc(c.name) + ' · <b>' + (i + 1) + (many && part.length > 1 ? '~' + (i + part.length) : '') + ' / ' + seq.length + '</b></div>' +
-        (many ? '<div class="er" style="margin:4px 0 0">아이폰 설정 → 앱 → 메시지에서 <b>그룹 메시지</b>와 <b>iMessage</b>를 꺼야 해요.<br>켜져 있으면 고객끼리 번호가 보이는 단체방이 될 수 있어요.</div>' : '<div class="sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p.it) + '</div>') +
-        '<div class="' + (many ? 'mq' : '') + '">' + (q ? q.createImgTag(Math.max(3, Math.floor(380 / q.getModuleCount())), 8) : '<div class="sub" style="padding:40px">보낼 고객이 없어요.</div>') +
-          (many ? '<div class="nm"><div class="sub">누르면 이번에 빼요</div>' + part.map(function (x) { var off = ex[x.ph] || d.no[x.ph]; return '<div data-q="ex" data-p="' + x.ph + '" title="' + esc(x.it) + '" style="' + (off ? 'color:#bbb;text-decoration:line-through' : '') + '">' + esc(x.nm) + ' ' + x.ph.slice(-4) + '</div>'; }).join('') + '</div>' : '') + '</div>' +
-        '<div class="sub" data-w>' + (done ? '<b class="ok">보냄으로 기록됨</b> · <span class="lk" data-q="undo">보냄 취소</span>' : many ? '찍고 나서 받는 사람이 ' + go.length + '명인지 보고, 보낸 뒤 눌러 주세요' : '아이폰 카메라로 찍고, 문자를 보낸 뒤 눌러 주세요') + '</div>' +
-        '<div data-b style="display:flex;gap:6px;margin-top:8px"><button class="w" data-q="prev"' + (i ? '' : ' disabled') + '>◀ 이전</button><button class="w" data-q="skip">건너뛰기</button><button class="w m" data-q="ok">' + (done || !go.length ? '다음 ▶' : (many ? go.length + '명 ' : '') + (last ? '보냄 · 완료 ✓' : '보냄 · 다음 ▶')) + '</button></div>' +
+        '<b style="font-size:16px">' + (test ? '시험 · 확인용 번호 ' + on.length + '개에만' : many ? '고객 ' + go.length + '명' + (on.length ? ' + 확인용 ' + on.length + '개' : '') : esc(p.nm) + ' ' + tel(p.ph)) + '</b><div style="color:' + C + '">' + esc(c.name) + ' · <b>' + (i + 1) + (many && part.length > 1 ? '~' + (i + part.length) : '') + ' / ' + seq.length + '</b></div>' +
+        (many ? '<div class="ck"><b>확인용</b>' + K.map(function (x, k) { return '<label><input type="checkbox" data-q="ck" data-k="' + k + '"' + (x.on ? ' checked' : '') + '>' + esc(x.nm) + ' ' + x.ph.slice(-4) + '</label><span class="lk" data-q="ckx" data-k="' + k + '" title="번호 지우기">✕</span>'; }).join('') +
+          (adding ? '<span data-b style="display:flex;gap:4px"><input data-cn placeholder="이름" style="width:64px"><input data-cp placeholder="010-0000-0000" inputmode="tel" style="width:112px"><button data-q="ckadd">저장</button></span>' : '<span class="lk" data-q="add">＋ 직원 번호</span>') +
+          '<span class="lk" data-q="test">' + (test ? '시험 끝내기' : '확인용으로만 시험') + '</span></div>' : '') +
+        (many ? '<div class="er" style="margin:4px 0 0">' + (test ? on.length < 2 ? '번호가 2개는 있어야 단체방이 되는지 알 수 있어요. 직원 번호를 추가해 주세요.' : '직원 폰에 매장 번호만 보이는지 확인해 주세요. 다른 번호가 보이면 1명씩 보내세요.' : 'iMessage·RCS·그룹 메시지를 끄고 보내세요. 켜져 있으면 고객끼리 번호가 보일 수 있어요.') + '</div>' : '<div class="sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p.it) + '</div>') +
+        '<div class="' + (many ? 'mq' : '') + '">' + (q ? q.createImgTag(Math.max(3, Math.floor(380 / q.getModuleCount())), 8) : '<div class="sub" style="padding:40px">' + (test ? '확인용 번호를 체크해 주세요.' : '보낼 고객이 없어요.') + '</div>') +
+          (many && !test ? '<div class="nm"><div class="sub">누르면 이번에 빼요</div>' + part.map(function (x) { var off = ex[x.ph] || d.no[x.ph]; return '<div data-q="ex" data-p="' + x.ph + '" title="' + esc(x.it) + '" style="' + (off ? 'color:#bbb;text-decoration:line-through' : '') + '">' + esc(x.nm) + ' ' + x.ph.slice(-4) + '</div>'; }).join('') + '</div>' : '') + '</div>' +
+        '<div class="sub" data-w>' + (test ? '시험은 보낸 기록에 안 남아요' : done ? '<b class="ok">보냄으로 기록됨</b> · <span class="lk" data-q="undo">보냄 취소</span>' : many ? '찍고 나서 받는 사람이 ' + tos.length + '명인지 보고, 보낸 뒤 눌러 주세요' : '아이폰 카메라로 찍고, 문자를 보낸 뒤 눌러 주세요') + '</div>' +
+        (test ? '<div data-b style="display:flex;margin-top:8px"><button class="w m" data-q="test">시험 끝내기</button></div>' : '<div data-b style="display:flex;gap:6px;margin-top:8px"><button class="w" data-q="prev"' + (i ? '' : ' disabled') + '>◀ 이전</button><button class="w" data-q="skip">건너뛰기</button><button class="w m" data-q="ok">' + (done || !go.length ? '다음 ▶' : (many ? go.length + '명 ' : '') + (last ? '보냄 · 완료 ✓' : '보냄 · 다음 ▶')) + '</button></div>') +
         '<div style="margin-top:8px">' + (many ? '' : '<span class="lk" data-q="no">수신 거부 고객</span> &nbsp; ') + '<span class="lk" data-q="end">닫기 (나중에 이어서)</span></div></div>';
     }
     O.onclick = guard(async function (e) {
-      e.stopPropagation(); var b = e.target.closest('[data-q]'); if (!b || b.disabled) return; var a = b.dataset.q, part = seq.slice(i, i + n), go = part.filter(function (x) { return !ex[x.ph]; });
+      e.stopPropagation(); var b = e.target.closest('[data-q]'); if (!b || b.disabled) return; var a = b.dataset.q, part = seq.slice(i, i + per), go = part.filter(function (x) { return !ex[x.ph]; });
       if (a === 'end') return end();
-      if (a === 'n') { n = +b.dataset.n; localStorage.setItem(KEY + '_n', n); return draw(); }
+      if (a === 'test') { test = !test; return draw(); }
+      if (a === 'add') { adding = true; draw(); return O.querySelector('[data-cn]').focus(); }
+      if (a === 'ck') { mut(function (d) { d.ck = cks(d); d.ck[+b.dataset.k].on = b.checked ? 1 : 0; }); return draw(); }
+      if (a === 'ckx') return twice(b, function () { mut(function (d) { d.ck = cks(d); d.ck.splice(+b.dataset.k, 1); }); draw(); });
+      if (a === 'ckadd') {
+        var cp = O.querySelector('[data-cp]'), v = cp.value.replace(/\D/g, ''), nm = O.querySelector('[data-cn]').value.trim() || '직원';
+        if (!/^01\d{8,9}$/.test(v) || cks(load()).some(function (x) { return x.ph === v; })) { cp.style.borderColor = '#c62828'; cp.focus(); return; }
+        mut(function (d) { d.ck = cks(d); d.ck.push({ nm: nm, ph: v, on: 1 }); }); adding = false; return draw();
+      }
+      if (a === 'n') { test = false; n = +b.dataset.n; localStorage.setItem(KEY + '_n', n); return draw(); }
       if (a === 'ex') { ex[b.dataset.p] = !ex[b.dataset.p]; return draw(); }
       if (a === 'undo') { mut(function (d) { var c = find(d, cid); go.forEach(function (x) { delete c.sent[x.ph]; }); }); return draw(); }
       if (a === 'no') return twice(b, function () { mut(function (d) { d.no[part[0].ph] = { nm: part[0].nm, d: now() }; }); i++; draw(); });
       if (a === 'ok') mut(function (d) { var c = find(d, cid); go.forEach(function (x) { if (!c.sent[x.ph] && !d.no[x.ph]) c.sent[x.ph] = now(); }); });
-      i = a === 'prev' ? Math.max(0, i - n) : i + n; draw();
+      i = a === 'prev' ? Math.max(0, i - per) : i + per; draw();
     });
     draw();
   }
