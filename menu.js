@@ -356,7 +356,7 @@
   function dailyBox(T) {
     var box = P.querySelector('[data-dr]'), chip = P.querySelector('[data-do]'), KEY = 'sewon_daily', n0 = new Date(), dow = n0.getDay(), long = dow >= 1 && dow <= 4, L = (n0.getMonth() + 1) + '월 ' + n0.getDate() + '일';
     var today = n0.getFullYear() + '-' + ('0' + (n0.getMonth() + 1)).slice(-2) + '-' + ('0' + n0.getDate()).slice(-2), built = false;
-    var F = [['tr', '트래픽'], ['real', '실입점'], ['lytr', '전년 트래픽'], ['target', '타겟'], ['sales', '매출'], ['ly', '전년 매출']], MINE = ['tr', 'real', 'lytr'];
+    var F = [['tr', '트래픽'], ['real', '실입점'], ['lytr', '전년 트래픽'], ['target', '타겟'], ['sales', '매출'], ['ly', '전년 매출']], MINE = ['tr', 'real', 'lytr', 'target'];
     var el = function (k) { return box.querySelector('[data-f="' + k + '"]'); };
     var num = function (k) { var s = el(k).value.replace(/[^\d-]/g, ''); return s === '' || s === '-' ? null : +s; };
     var won = function (n) { return n == null ? '' : T.won(n); };
@@ -374,19 +374,45 @@
         '7. ' + L + ' 데이터 캡쳐 고객 & 기존 고객 대상 액션 내용:' + (a ? ' ' + a : ''), '8. ' + L + ' 매출이 "0" 일 경우 사유/ 대책 :' + (w ? ' ' + w : '')].join('\n');
     }
     var out = function () { box.querySelector('[data-out]').textContent = text(); };
+    var keep = function () { var o = { d: today }; MINE.forEach(function (m) { if (el(m).getAttribute('data-my')) o[m] = el(m).value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (x) {} };
+    // 엑셀 '매출' 시트 줄 붙여넣기: 날짜 칸부터 LY·LY.Traffic·Target·TY·Traffic(실입점)·트래픽 기계 순서. 매출·전년 매출은 세원 값을 그대로 씀
+    function paste(e) {
+      if (!P.isConnected) { D.removeEventListener('paste', paste, true); return; }
+      if (box.style.display === 'none') return;
+      var v = (e.clipboardData && e.clipboardData.getData('text/plain')) || '', hit = null, dated = false, ymd = today.split('-');
+      if (v.indexOf('\t') < 0) return;
+      v.split(/\r?\n/).forEach(function (ln) {
+        var c = ln.split('\t').map(function (x) { return x.trim(); });
+        for (var i = 0; i < c.length; i++) {
+          var m = c[i].match(/^(?:(\d{4})\s*[-.\/년]\s*)?(\d{1,2})\s*[-.\/월]\s*(\d{1,2})\s*[.일]?$/); if (!m) continue;
+          dated = true; if ((!m[1] || m[1] === ymd[0]) && +m[2] === +ymd[1] && +m[3] === +ymd[2]) hit = c.slice(i); break;
+        }
+      });
+      e.preventDefault(); e.stopPropagation();
+      var hp = box.querySelector('[data-hp]'), done = [];
+      if (hit) [['tr', 6], ['real', 5], ['lytr', 2], ['target', 3]].forEach(function (a) {
+        var x = hit[a[1]]; if (!x || !/^(-+|[\d,.\s₩]+)$/.test(x)) return; // 빈칸은 그대로 두고, '-'는 0
+        el(a[0]).value = won(/\d/.test(x) ? Math.round(+x.replace(/[^\d.]/g, '')) : 0); el(a[0]).setAttribute('data-my', '1');
+        done.push(F.filter(function (f) { return f[0] === a[0]; })[0][1]);
+      });
+      hp.style.color = done.length ? '#1a7f37' : '#c62828';
+      hp.textContent = done.length ? '채웠어요: ' + done.join(' · ') : hit ? '오늘 줄에 숫자가 없어요 · 날짜부터 파란 칸까지 복사해 주세요' : dated ? '오늘(' + L + ') 줄이 없어요 · 오늘 줄을 복사해 주세요' : '날짜를 못 찾았어요 · 날짜 칸부터 복사해 주세요';
+      if (done.length) { out(); keep(); }
+    }
+    D.addEventListener('paste', paste, true);
     function build() {
       var css = 'width:100%;box-sizing:border-box;border:1px solid #d8cfe2;border-radius:6px;font:12px \'Malgun Gothic\',sans-serif;', sv = {};
       try { sv = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
       if (sv.d !== today) sv = {};
       box.innerHTML = '<div style="display:flex;align-items:center;white-space:nowrap;margin-bottom:6px"><b style="color:#6b3d8f">' + L + ' 데일리</b><span data-st style="flex:1;text-align:right;color:#888;font-size:11px"></span></div>' +
         '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' + F.map(function (f) { return '<label style="min-width:0;color:#888;font-size:11px;white-space:nowrap">' + f[1] + '<input data-f="' + f[0] + '" inputmode="numeric" style="display:block;height:26px;padding:0 6px;text-align:right;color:#222;' + css + '"></label>'; }).join('') + '</div>' +
+        '<div data-hp style="margin-top:4px;color:#888;font-size:11px">업무일지 매출 시트의 오늘 줄(날짜~파란 칸)을 복사해서 Ctrl+V</div>' +
         (long ? [['action', '고객 대상 액션 내용'], ['reason', '매출 0원일 때 사유 / 대책']].map(function (f) { return '<textarea data-f="' + f[0] + '" rows="2" placeholder="' + f[1] + '" style="display:block;margin-top:6px;padding:4px 6px;resize:vertical;' + css + '"></textarea>'; }).join('') : '') +
         '<div data-out style="margin:6px 0;padding:6px 8px;border-radius:6px;background:#f5effa;font-size:11px;line-height:17px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere"></div>' +
         '<button data-cp style="display:block;width:100%;height:26px;padding:0;border:1px solid #6b3d8f;border-radius:6px;background:#6b3d8f;color:#fff;font:bold 12px \'Malgun Gothic\',sans-serif;cursor:pointer">팀즈 보고문 복사</button>';
-      MINE.forEach(function (k) { if (sv[k]) el(k).value = sv[k]; });
+      MINE.forEach(function (k) { if (sv[k]) { el(k).value = sv[k]; el(k).setAttribute('data-my', '1'); } });
       box.oninput = function (e) {
-        var k = e.target.getAttribute('data-f'); e.target.setAttribute('data-my', '1'); out();
-        if (MINE.indexOf(k) >= 0) { var o = { d: today }; MINE.forEach(function (m) { o[m] = el(m).value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (x) {} }
+        e.target.setAttribute('data-my', '1'); out(); keep();
       };
       box.addEventListener('focusout', function (e) { if (e.target.tagName === 'INPUT') { var n = num(e.target.getAttribute('data-f')); if (n != null) e.target.value = won(n); } });
       var cp = box.querySelector('[data-cp]');
