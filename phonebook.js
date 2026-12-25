@@ -82,25 +82,48 @@
   window.sewonPhone = function (box) {
     var D = box.ownerDocument;
     box.onkeydown = function (e) { e.stopPropagation(); };
-    function find() {
+    function find(word) {
       var L = get(); if (!L.length) return load();
-      box.innerHTML = '<div style="display:flex;align-items:center;gap:8px"><b style="color:' + C + ';white-space:nowrap">전화 찾기</b><input data-q placeholder="이름, 용도, 번호 일부" autocomplete="off" style="flex:1;min-width:0;height:26px;box-sizing:border-box;margin:0;padding:0 8px;border:1px solid #d8cfe2;border-radius:6px;font:12px ' + F + '"><span data-re style="color:#888;font-size:11px;text-decoration:underline;white-space:nowrap;cursor:pointer">번호 바꾸기</span></div><div data-l style="margin-top:6px;max-height:220px;overflow-y:auto"></div>';
+      box.innerHTML = '<div style="display:flex;align-items:center;gap:8px"><b style="color:' + C + ';white-space:nowrap">전화 찾기</b><input data-q placeholder="이름, 용도, 번호 일부" autocomplete="off" style="flex:1;min-width:0;height:26px;box-sizing:border-box;margin:0;padding:0 8px;border:1px solid #d8cfe2;border-radius:6px;font:12px ' + F + '">' + btn('data-ad', '+ 추가') + '<span data-re title="업무일지 엑셀을 다시 넣기" style="color:#888;font-size:11px;text-decoration:underline;white-space:nowrap;cursor:pointer">엑셀</span></div><div data-l style="margin-top:6px;max-height:220px;overflow-y:auto"></div>';
       var q = box.querySelector('[data-q]'), l = box.querySelector('[data-l]'), S = [];
       var draw = function () {
         var w = q.value.toLowerCase().split(/\s+/).filter(Boolean);
         S = !w.length ? [] : L.filter(function (x) { var t = (x.n + ' ' + x.m + ' ' + x.t).toLowerCase(), s = t.replace(/[\s\-]/g, ''); return w.every(function (k) { return t.indexOf(k) >= 0 || s.indexOf(k.replace(/-/g, '')) >= 0; }); });
-        l.innerHTML = !w.length ? '<span style="color:#888">저장된 번호 ' + L.length + '개 · 일부만 쳐도 나와요 (예: 행낭, 카드)</span>' : S.length ? S.map(function (x, i) { return line(x, btn('data-c="' + i + '"', '복사')); }).join('') : '<span style="color:#888">찾는 번호가 없어요.</span>';
+        l.innerHTML = !w.length ? '<span style="color:#888">저장된 번호 ' + L.length + '개 · 일부만 쳐도 나와요 (예: 행낭, 카드)</span>' : S.length ? S.map(function (x, i) { return line(x, '<span data-e="' + i + '" style="color:#888;font-size:11px;text-decoration:underline;white-space:nowrap;cursor:pointer">수정</span>' + btn('data-c="' + i + '"', '복사')); }).join('') : '<span style="color:#888">찾는 번호가 없어요.</span>';
       };
-      q.oninput = draw; draw(); q.focus();
-      l.onclick = function (e) { var b = e.target.closest('[data-c]'); if (!b) return; b.textContent = copy(D, S[+b.dataset.c].t) ? '복사됨' : '실패'; setTimeout(function () { b.textContent = '복사'; }, 1200); };
+      if (word) q.value = word; q.oninput = draw; draw(); q.focus();
+      l.onclick = function (e) { var ed = e.target.closest('[data-e]'); if (ed) return form(S[+ed.dataset.e], q.value); var b = e.target.closest('[data-c]'); if (!b) return; b.textContent = copy(D, S[+b.dataset.c].t) ? '복사됨' : '실패'; setTimeout(function () { b.textContent = '복사'; }, 1200); };
       box.querySelector('[data-re]').onclick = function () { load(); };
+      box.querySelector('[data-ad]').onclick = function () { form(null, ''); };
+    }
+    // 직접 추가·수정·삭제. 직접 넣은 것은 u: 1 (엑셀을 다시 넣어도 남음), o: 고치기 전 번호
+    function form(x, word) {
+      var f = function (k, t, v, ph) { return '<label style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="width:28px;color:#666">' + t + '</span><input data-i="' + k + '" value="' + esc(v) + '" placeholder="' + ph + '" autocomplete="off" style="flex:1;min-width:0;height:28px;box-sizing:border-box;margin:0;padding:0 8px;border:1px solid #d8cfe2;border-radius:6px;font:12px ' + F + '"></label>'; };
+      box.innerHTML = '<b style="color:' + C + '">' + (x ? '번호 수정' : '번호 추가') + '</b>' + f('n', '이름', x ? x.n : '', '예: 행낭 기사') + f('t', '번호', x ? x.t : '', '예: 010-0000-0000, 내선 0000') + f('m', '메모', x ? x.m : '', '없으면 비워 두세요') +
+        '<div style="display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:8px"><span data-w style="flex:1;color:#c62828"></span>' + (x ? btn('data-del', '삭제') : '') + btn('data-no', '취소') + btn('data-ok', '저장', 1) + '</div>';
+      var g = function (k) { return box.querySelector('[data-i=' + k + ']'); }, warn = function (t) { box.querySelector('[data-w]').textContent = t; };
+      var put = function (L, w) { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) { return warn('저장하지 못했어요'); } find(w); };
+      var rest = function () { return get().filter(function (y) { return !(x && y.n === x.n && y.t === x.t); }); };
+      var save = function () {
+        var n = g('n').value.trim(), t = g('t').value.trim(), m = g('m').value.trim();
+        if (!n) { warn('이름을 적어 주세요'); return g('n').focus(); }
+        if (!/\d{3}/.test(t)) { warn('번호를 적어 주세요'); return g('t').focus(); }
+        if (/^01\d{8,9}$/.test(t)) t = t.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+        var y = { n: n, t: t, m: m, u: 1 }; if (x) y.o = x.o || x.t;
+        put(rest().concat(y), n);
+      };
+      box.querySelector('[data-ok]').onclick = save;
+      box.querySelector('[data-no]').onclick = function () { find(word); };
+      if (x) { var d = box.querySelector('[data-del]'); d.onclick = function () { if (d.textContent === '삭제') { d.textContent = '정말 삭제'; return; } put(rest(), word); }; }
+      Array.prototype.forEach.call(box.querySelectorAll('[data-i]'), function (i) { i.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); save(); } }; });
+      g('n').focus();
     }
     function load(msg) {
       var has = get().length;
       box.innerHTML = '<div style="display:flex;align-items:center;margin-bottom:6px"><b style="color:' + C + ';flex:1">전화번호 넣기</b>' + (has ? '<span data-bk style="color:#888;font-size:11px;text-decoration:underline;cursor:pointer">돌아가기</span>' : '') + '</div>' +
         '<div data-d tabindex="0" style="border:2px dashed ' + C + ';border-radius:8px;padding:14px 8px;text-align:center;line-height:1.7;color:#555;cursor:pointer;outline:none">' + (msg ? '<span style="color:#c62828">' + esc(msg) + '</span><br>' : '') + '<b style="color:' + C + '">업무일지 엑셀을 여기에 끌어다 놓으세요</b> (누르면 파일 고르기)<br>전화 시트에서 번호만 읽어 이 PC에 저장해요. 비밀번호·계좌는 빼요.<br>전화 시트를 전체 선택해 복사한 뒤 여기서 Ctrl+V 해도 돼요.</div><input data-f type="file" accept=".xls,.xlsx,.xlsm" style="display:none">';
       var d = box.querySelector('[data-d]'), f = box.querySelector('[data-f]');
-      if (has) box.querySelector('[data-bk]').onclick = find;
+      if (has) box.querySelector('[data-bk]').onclick = function () { find(); };
       d.onclick = function () { f.click(); };
       f.onchange = function () { if (f.files[0]) file(f.files[0]); };
       d.ondragover = function (e) { e.preventDefault(); d.style.background = '#f5effa'; }; d.ondragleave = function () { d.style.background = ''; };
@@ -117,15 +140,17 @@
         check(parse(X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: true })));
       } catch (e) { load(e.message || '파일을 못 읽었어요'); }
     }
-    function check(L) { // 저장 전 확인: 뺄 것은 ✕
+    function check(L) { // 저장 전 확인: 뺄 것은 ✕. 직접 추가·수정한 번호는 그대로 남김
+      var mine = get().filter(function (y) { return y.u; });
       if (!L.length) return load('전화번호를 못 찾았어요. 전화 시트 전체를 복사했는지 봐 주세요');
-      box.innerHTML = '<div style="margin-bottom:6px"><b style="color:' + C + '">번호 <span data-n></span>개를 찾았어요</b><br><span style="color:#888;font-size:11px">저장하기 전에 봐 주세요. 필요 없는 것은 ✕를 누르면 빠져요.</span></div><div data-l style="max-height:220px;overflow-y:auto"></div><div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px">' + btn('data-no', '취소') + btn('data-ok', '이대로 저장', 1) + '</div>';
+      L = L.filter(function (y) { return !mine.some(function (z) { return z.t === y.t || z.o === y.t; }); });
+      box.innerHTML = '<div style="margin-bottom:6px"><b style="color:' + C + '">번호 <span data-n></span>개를 찾았어요</b><br><span style="color:#888;font-size:11px">저장하기 전에 봐 주세요. 필요 없는 것은 ✕를 누르면 빠져요.' + (mine.length ? ' 직접 넣은 ' + mine.length + '개는 그대로 남아요.' : '') + '</span></div><div data-l style="max-height:220px;overflow-y:auto"></div><div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px">' + btn('data-no', '취소') + btn('data-ok', '이대로 저장', 1) + '</div>';
       var l = box.querySelector('[data-l]');
       var draw = function () { var y = l.scrollTop; box.querySelector('[data-n]').textContent = L.length; l.innerHTML = L.map(function (x, i) { return line(x, '<span data-k="' + i + '" style="color:#c62828;padding:0 6px;cursor:pointer">✕</span>'); }).join(''); l.scrollTop = y; };
       draw();
       l.onclick = function (e) { var b = e.target.closest('[data-k]'); if (b) { L.splice(+b.dataset.k, 1); draw(); } };
       box.querySelector('[data-no]').onclick = function () { if (get().length) find(); else load(); };
-      box.querySelector('[data-ok]').onclick = function () { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) { return load('저장하지 못했어요'); } find(); };
+      box.querySelector('[data-ok]').onclick = function () { try { localStorage.setItem(KEY, JSON.stringify(L.concat(mine))); } catch (e) { return load('저장하지 못했어요'); } find(); };
     }
     find();
   };
