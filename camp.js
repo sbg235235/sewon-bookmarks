@@ -112,11 +112,15 @@
 
   // ── 고객 추리기
   var KIND = [['bag', '가죽가방'], ['allbag', '가방 전체'], ['slg', '지갑·소품'], ['', '전체 상품']];
-  var NOTBAG = /WALLET|PURSE|CARD|COIN|POUCH|STRAP|KEY ?RING|CHARM|지갑|카드|코인|파우치|스트랩|키링|참\b/i, NOLEA = /NYLON|CANVAS|나일론|캔버스/i;
-  var BAG = /BAG|TOTE|SHOULDER|CROSSBODY|SATCHEL|BUCKET|BACKPACK|CLUTCH|HOBO|MESSENGER|BRIEFCASE|BAYSWATER|ALEXA|LILY|IRIS|ROXANNE|AMBERLEY|PIMLICO|ISLINGTON|ANTONY|백|토트|숄더|크로스바디|버킷|클러치|베이스워터|알렉사|릴리|아이리스|록산/i;
-  function kind(k, i) { // 멀버리 품번: HH 가방, RL 지갑·소품. 그 외 품번은 상품명으로 봄
-    if (!k) return true; var hh = /^HH/i.test(i.c), rl = /^RL/i.test(i.c), bag = (hh || (!rl && BAG.test(i.n))) && !NOTBAG.test(i.n);
-    return k === 'allbag' ? bag : k === 'bag' ? bag && !NOLEA.test(i.n) : !bag && (rl || NOTBAG.test(i.n));
+  // 2021~2026년 실제 판매 상품명으로 맞춘 구분 (손잡이·가방용 스카프·팔찌는 가방 아님, Millie·Bryn·Darley 등은 가방)
+  var SLG = /WALLET|PURSE|CARD|COIN|POUCH|KEY ?RING|CHARM|지갑|카드|코인|파우치|키링|참\b/i, NOLEA = /NYLON|CANVAS|COTTON|RAFFIA|VELVET|TWEED|DENIM|나일론|캔버스/i;
+  var ETC = /SCARF|SQUARE|BRACELET|\bRING\b|EARRING|NECKLACE|\bHAT\b|BEANIE|GLOVE|\bBELT\b(?! BAG)|PULLER|SUITCASE|TROLLEY|DRESS|\bTOP\b(?! HANDLE)|JACKET|COAT|SHOE|SNEAKER|LOAFER|스카프|팔찌|모자|벨트|수트케이스/i;
+  var BAG = /BAG|TOTE|SHOULDER|CROSSBODY|SATCHEL|BUCKET|BACKPACK|CLUTCH|HOBO|MESSENGER|BRIEFCASE|CLIPPER|HOLDALL|BAYSWATER|ALEXA|LILY|\bIRIS\b|ROXANNE|DARLEY|MILLIE|BRYN|(BIG|LITTLE) GUY|AMBERLEY|PIMLICO|ISLINGTON|ANTONY|백|토트|숄더|크로스바디|버킷|클러치|베이스워터|알렉사|릴리|아이리스|록산/i;
+  var piece = function (n) { return (/HANDLE/i.test(n) && !/TOP HANDLE|BAG & HANDLE/i.test(n)) || (/STRAP|스트랩/i.test(n) && !/WITH STRAP/i.test(n)); }; // 손잡이·어깨끈만 산 것
+  function kind(k, i) { // 멀버리 품번: H로 시작하면 가방, RL 지갑·소품. 그 외 품번(MA 등)은 상품명으로 봄
+    if (!k) return true; if (ETC.test(i.n)) return false;
+    var rl = /^RL/i.test(i.c), slg = rl || SLG.test(i.n) || piece(i.n), bag = !slg && (/^H[A-Z]/i.test(i.c) || BAG.test(i.n));
+    return k === 'slg' ? slg : bag && (k === 'allbag' || !NOLEA.test(i.n));
   }
   function pick(cid, keep) {
     var c = find(load(), cid), y = new Date().getFullYear(), t = now();
