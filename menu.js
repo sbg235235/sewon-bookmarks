@@ -91,8 +91,8 @@
     'font:13px "Malgun Gothic",sans-serif;color:#222;width:440px;max-height:calc(100vh - 54px);overflow-y:auto';
   var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
     '<b style="font-size:14px;color:#6b3d8f">세원 메뉴</b>' +
-    '<span style="display:flex;gap:6px;margin-left:auto;margin-right:8px"><span data-xo="1" style="display:none;box-sizing:border-box;width:88px;height:26px;line-height:24px;text-align:center;border:1px solid #6b3d8f;border-radius:6px;background:#f5effa;color:#6b3d8f;font-size:12px;font-weight:bold;white-space:nowrap;cursor:pointer">엑셀 입력 ▼</span>' +
-    '<span data-do="1" title="팀즈 데일리 리포트" style="display:none;box-sizing:border-box;width:88px;height:26px;line-height:24px;text-align:center;border:1px solid #6b3d8f;border-radius:6px;background:#f5effa;color:#6b3d8f;font-size:12px;font-weight:bold;white-space:nowrap;cursor:pointer">데일리 ▼</span></span>' +
+    '<span style="display:flex;gap:6px;margin-left:auto;margin-right:8px"><span data-xo="1" style="display:none;padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">엑셀</span>' +
+    '<span data-do="1" title="팀즈 데일리 리포트" style="display:none;padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">데일리</span></span>' +
     '<span data-x="1" style="cursor:pointer;font-size:16px;padding:0 4px">✕</span></div>' +
     '<div data-tg="1" title="타겟 달성 자세히 보기" style="cursor:pointer;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#888">타겟 달성 불러오는 중…</div>' +
     '<div data-xs="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
@@ -296,10 +296,10 @@
       var W;
       try { W = await T.staff(day); } catch (e) { box.style.display = ''; box.textContent = '엑셀 입력 · 매출을 불러오지 못했어요 (로그인 확인)'; return; }
       box.style.display = open ? '' : 'none'; chip.style.display = open ? 'none' : '';
-      if (!open) { // 접힌 상태: 메뉴 제목 줄의 작은 버튼만. 엑셀에 없는 담당자 매출이 있으면 빨간색으로 표시
+      if (!open) { // 접힌 상태: 메뉴 제목 줄의 작은 회색 글자만. 엑셀에 없는 담당자 매출이 있으면 빨간색으로 표시
         var odd = names.length && W.days.some(function (x) { return x.d <= today && Object.keys(x.who).some(function (n) { return names.indexOf(n) < 0 && x.who[n].s; }); });
-        chip.style.color = chip.style.borderColor = odd ? '#c62828' : '#6b3d8f';
-        chip.title = odd ? '다른 담당자 매출 있음' : '매출 · 영수증 복사';
+        chip.style.color = odd ? '#c62828' : '#aaa';
+        chip.title = odd ? '엑셀 입력 · 다른 담당자 매출 있음' : '엑셀 입력 · 매출 · 영수증 복사';
         chip.onclick = function () { open = true; draw(); };
         return;
       }
@@ -433,7 +433,7 @@
     chip.style.display = '';
     chip.onclick = function () {
       var show = box.style.display === 'none';
-      box.style.display = show ? '' : 'none'; chip.textContent = show ? '데일리 ▲' : '데일리 ▼';
+      box.style.display = show ? '' : 'none'; chip.style.color = show ? '#6b3d8f' : '#aaa';
       if (show) { if (!built) build(); load(); }
     };
   }
