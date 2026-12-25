@@ -241,7 +241,7 @@
       var tx = __mText(it, btn.dataset.rts, __mEx(btn, it)), b = __mBook(), a = D.createElement('a'), enc = function (v) { return encodeURIComponent(v).replace(/%3B/g, ';').replace(/%40/g, '@'); };
       a.href = 'mailto:' + enc(__mTo(b, code)) + '?' + (b.cc ? 'cc=' + enc(b.cc) + '&' : '') + 'subject=' + encodeURIComponent(tx.subj) + '&body=' + encodeURIComponent(tx.body);
       D.body.appendChild(a); a.click(); a.remove();
-      var L = __mLog(key), n = new Date(); L[code] = { d: (n.getMonth() + 1) + '/' + n.getDate(), how: it.how || '행낭', nw: it.nw ? 1 : 0, q: parseInt(btn.closest('tr').cells[2].textContent, 10) || 0 }; __mLog(key, L);
+      var L = __mLog(key), n = new Date(); L[code] = { d: (n.getMonth() + 1) + '/' + n.getDate() + ' ' + ('0' + n.getHours()).slice(-2) + ':' + ('0' + n.getMinutes()).slice(-2), how: it.how || '행낭', nw: it.nw ? 1 : 0, q: parseInt(btn.closest('tr').cells[2].textContent, 10) || 0 }; __mLog(key, L);
       __mPaint(rt, it); __mStat(btn, it, true);
     };
     if (!edit) { var had = __mLog(key)[code]; if (had && !had.no) return __mStat(btn, it); } // 이미 요청한 매장은 메일을 또 열지 않음
