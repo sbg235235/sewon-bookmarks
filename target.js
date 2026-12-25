@@ -76,12 +76,31 @@
     });
     done(days, wk);
   }
+  // 설정 옮기기(엣지↔크롬): 타겟·담당자 이름만 글자로 복사해 다른 브라우저에 붙여넣음. 로그인 정보(ybp_login)는 절대 넣지 말 것
+  var MARK = '세원설정:', KEYS = ['sewon_target', 'sewon_xl_staff', 'nvx_emp_order', 'sewon_rt_me'];
+  function pack() { var o = {}; KEYS.forEach(function (k) { var v = localStorage.getItem(k); if (v) o[k] = v; }); return MARK + JSON.stringify(o); }
+  function unpack(v) {
+    try {
+      if (v.indexOf('<') >= 0) throw 0;
+      var o = JSON.parse(v.trim().slice(MARK.length)), t = o.sewon_target && JSON.parse(o.sewon_target), dt = /^\d{4}-\d\d-\d\d$/;
+      if (t && !(t.days && dt.test(t.from) && dt.test(t.to) && Object.keys(t.days).every(function (k) { return dt.test(k) && typeof t.days[k] === 'number'; }))) throw 0;
+      var ks = KEYS.filter(function (k) { return typeof o[k] === 'string'; }); if (!ks.length) throw 0;
+      ks.forEach(function (k) { localStorage.setItem(k, o[k]); });
+    } catch (e) { return say('', '설정을 읽지 못했어요. 다른 브라우저에서 설정 복사를 다시 눌러 주세요.'); }
+    T.fresh(); show();
+  }
+  function onPaste(e) { // 이 창이 떠 있으면 어디서 Ctrl+V 해도 설정 글자를 받음
+    if (!P.isConnected) { D.removeEventListener('paste', onPaste, true); return; }
+    var v = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
+    if (v.trim().indexOf(MARK) === 0) { e.preventDefault(); e.stopPropagation(); unpack(v); }
+  }
+  D.addEventListener('paste', onPaste, true);
   function done(days, wk) {
     if (!Object.keys(days).length) return say('', '날짜와 타겟을 찾지 못했어요. 매출 시트의 Date부터 Target까지 복사해 주세요.');
     T.save(days, wk); T.fresh(); show();
   }
   function say(txt, err) {
-    B.innerHTML = '<div class="drop">' + (txt || '<b style="font-size:14px;color:' + C + '">업무일지 엑셀을 여기에 끌어다 놓으세요</b><br>매출 시트의 날짜와 타겟만 읽어서 이 PC에 저장해요.') + '</div>' +
+    B.innerHTML = '<div class="drop">' + (txt || '<b style="font-size:14px;color:' + C + '">업무일지 엑셀을 여기에 끌어다 놓으세요</b><br>매출 시트의 날짜와 타겟만 읽어서 이 PC에 저장해요.<br>다른 브라우저에서 설정 복사를 눌렀다면 여기서 Ctrl+V 하세요.') + '</div>' +
       (err ? '<div class="er">' + err + '</div>' : '') + '<textarea placeholder="또는 매출 시트의 Date~Target 칸(C~F열)을 복사해서 여기에 붙여넣기"></textarea>' +
       '<div class="bt"><button class="m" data-a="file">엑셀 고르기</button>' + (T.get() ? '<button data-a="back">돌아가기</button>' : '') + '</div>';
     B.querySelector('textarea').onpaste = function (e) { var v = (e.clipboardData || host.clipboardData).getData('text'); e.preventDefault(); paste(v); };
@@ -107,12 +126,14 @@
         return '<tr class="' + (x.now ? 'now' : '') + '"><td>' + (x.no ? x.no + '주 ' : '') + '<span class="sub" style="font-weight:normal">' + rng(x.from, x.to) + '</span></td><td>' + T.won(x.t) + '</td><td>' + T.won(x.s) + '</td><td>' + (x.t ? T.pct(x.pct) : '-') + '</td><td class="' + (x.rest <= 0 ? 'ok' : '') + '">' + (x.rest > 0 ? T.won(x.rest) : '+' + T.won(-x.rest)) + '</td></tr>'; }).join('') + '</table>' +
       '<div class="sub" style="margin-top:10px" title="누계는 어제까지">' + T.diary(r) + '</div>' +
       '<div class="bt"><button class="m" data-a="diary">📋 업무일지 줄 복사</button><button data-a="copy">📋 달성률 복사</button><button data-a="fresh">새로고침</button><button data-a="new">타겟 바꾸기</button></div>' +
-      '<details class="sub" style="margin-top:10px"><summary style="cursor:pointer">이번 달 기간 바꾸기</summary><input type="date" data-d="from" value="' + m.from + '">~<input type="date" data-d="to" value="' + m.to + '"></details>';
+      '<details class="sub" style="margin-top:10px"><summary style="cursor:pointer">이번 달 기간 바꾸기</summary><input type="date" data-d="from" value="' + m.from + '">~<input type="date" data-d="to" value="' + m.to + '"></details>' +
+      '<div class="sub" style="margin-top:8px">다른 브라우저로 옮기기 · <span data-a="pack" title="타겟과 담당자 이름을 복사" style="text-decoration:underline;cursor:pointer">설정 복사</span> · <span data-a="new" style="text-decoration:underline;cursor:pointer">설정 붙여넣기</span></div>';
     B.dataset.line = line; B.dataset.diary = T.diary(r);
   }
   B.onclick = function (e) {
     var b = e.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a;
     if (a === 'file') $('[data-file]').click(); else if (a === 'new') say(); else if (a === 'back') show(); else if (a === 'fresh') { T.fresh(); show(); }
+    else if (a === 'pack') { b.textContent = T.copy(D, pack()) ? '복사됨 ✓' : '복사 실패'; setTimeout(function () { b.textContent = '설정 복사'; }, 1500); }
     else if (a === 'copy' || a === 'diary') b.textContent = T.copy(D, a === 'copy' ? B.dataset.line : B.dataset.diary) ? '복사됨 ✓' : '복사 실패';
   };
   B.onchange = function (e) {
