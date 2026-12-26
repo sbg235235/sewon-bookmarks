@@ -78,11 +78,14 @@
     d.c.forEach(function (c) {
       var seen = {}, X = []; c.g.slice().reverse().forEach(function (g) {
         var m = g.p.filter(function (p) { var s = c.sent[p.ph]; if (!s || s < a || s > b || seen[p.ph]) return false; return seen[p.ph] = 1; }).length;
-        if (m) { n += m; X.unshift('· ' + span(g) + ' ' + m + '명 ' + (g.m || memo(c))); }
+        if (m) { n += m; X.unshift({ s: span(g), m: m, o: (g.m || memo(c)).replace(/\s*LMS$/, '') }); }
       }); L = L.concat(X);
     });
-    return { n: n, w: sl(a) + '~' + sl(b), tx: '행사 문자 발송 총 ' + n + '명 (' + sl(a) + '~' + sl(b) + ')\n' + L.join('\n') };
+    var O = L.map(function (x) { return x.o; }).filter(function (v, i, z) { return z.indexOf(v) === i; }), k = calls()[a] || '', how = /^\d+$/.test(k) ? (+k ? 'LMS, 콜링 ' + +k + '명' : 'LMS') : k ? 'LMS 및 ' + k + ' 콜링' : 'LMS';
+    return { n: n, a: a, k: k, w: sl(a) + '~' + sl(b), tx: (O.length && O.every(function (o) { return /바이백/.test(o); }) ? '바이백 ' : '') + '고객 CRM (' + how + ') 총 ' + n + '명 (' + sl(a) + '~' + sl(b) + ')\n' +
+      L.map(function (x) { return '· ' + x.s + (/^\d{4}-/.test(x.s) ? ' 구매 고객 ' : ' ') + x.m + '명' + (O.length > 1 ? ' - ' + x.o : ''); }).join('\n') + (O.length === 1 ? '\n· 내용: ' + O[0] + ' 안내' : '') };
   }
+  function calls() { try { return JSON.parse(localStorage.getItem('sewon_camp_call') || '{}') || {}; } catch (e) { return {}; } } // 주별 콜링 { 일요일 날짜: '5' 또는 '일부' }. 직접 적은 주에만 보고에 들어감
   var WK = 0; // 0 이번 주, 1 지난주
   function when(c, g) { // 보낸 날: 하루면 2026-12-21, 며칠이면 2026-12-21 ~ 2026-12-23
     var L = g.p.map(function (p) { return c.sent[p.ph]; }).filter(Boolean).sort(); return !L.length ? '' : L[0] + (L[0] === L[L.length - 1] ? '' : ' ~ ' + L[L.length - 1]);
@@ -108,6 +111,7 @@
       }).join('') : '<div class="bx sub" style="text-align:center;line-height:1.8">아직 만든 문자가 없어요.<br>예) 12월 바이백, 1월 신상품<br><br>전에 보낸 기록이 있었는데 비어 보이면, 새로 보내지 말고 평소 쓰던 브라우저로 열거나 아래 백업 불러오기를 눌러 주세요.</div>') +
       (d.c.some(function (c) { return Object.keys(c.sent).length; }) ? (function (w) {
         return '<div class="bx"><div class="hd"><b>주간보고</b><button data-a="wk" data-k="1"' + (WK ? ' class="m"' : '') + '>지난주</button><button data-a="wk" data-k="0"' + (WK ? '' : ' class="m"') + '>이번 주</button><button data-a="wkc"' + (w.n ? '' : ' disabled') + '>합계 복사</button></div>' +
+          (w.n ? '<div class="row" style="margin-top:8px"><span class="l">콜링</span><input data-call maxlength="6" value="' + esc(w.k) + '" placeholder="5 또는 일부" style="width:100px"><span class="sub">전화한 인원 (없으면 비워 두세요)</span></div>' : '') +
           '<div data-wk class="sub" style="margin-top:6px;white-space:pre-wrap;line-height:1.6">' + (w.n ? esc(w.tx) : w.w + '에 보낸 문자가 없어요.') + '</div></div>';
       })(weekly(d, WK)) : '') +
       (nos.length ? '<details class="sub" style="margin-top:10px"><summary style="cursor:pointer">수신 거부 ' + nos.length + '명</summary>' + nos.map(function (p) { return '<div class="pp"><span>' + esc(d.no[p].nm) + ' ' + tel(p) + '</span><span class="lk" data-a="unno" data-p="' + p + '">해제</span></div>'; }).join('') + '</details>' : '') +
@@ -115,6 +119,10 @@
   }
   act.home = home;
   act.wk = function (b) { WK = +b.dataset.k; var y = P.scrollTop; home(); P.scrollTop = y; };
+  P.addEventListener('input', function (e) {
+    if (!e.target.matches || !e.target.matches('[data-call]')) return; var d = load(), a = weekly(d, WK).a, k = calls(), v = e.target.value.trim().replace(/\s*(명|콜링)$/, ''); if (v) k[a] = v; else delete k[a];
+    try { localStorage.setItem('sewon_camp_call', JSON.stringify(k)); } catch (x) {} $('[data-wk]').textContent = weekly(d, WK).tx;
+  });
   act.wkc = function (b) { copy(b, weekly(load(), WK).tx); };
   act.dia = function (b) { var c = find(load(), b.dataset.c); copy(b, diary(c, grp(c, b.dataset.g))); };
 
