@@ -40,14 +40,16 @@
   }
   // 붙여넣은 글(메일 포함)을 항목으로 나눔 → { L: [{t 글, k 분류(정해졌을 때만)}], cut: [뺀 문장] }
   // 메일 머리글·인사·서명은 버림. 행사는 '기간 제목 (조건)' 한 줄로 묶음. 매장에 부탁·지시하는 문장은 빼되 날짜가 있으면 할 일로 남김
-  const HEAD = /^(?:(?:보낸|받는|보내는)\s*(?:사람|날짜)|제목|참조|첨부(?:\s*파일)?|from|to|cc|bcc|subject|sent|date)\s*[:：]/i, WDP = '\\s*\\(\\s*[일월화수목금토](?:요일)?\\s*\\)';
+  const HEAD = /^(?:(?:보낸|받는|보내는)\s*(?:사람|날짜)|제목|참조|첨부(?:\s*파일)?|from|to|cc|bcc|subject|sent|date|importance|중요도)\s*[:：]/i, WDP = '\\s*\\(\\s*[일월화수목금토](?:요일)?\\s*\\)';
   const KV = /^(행사\s*기간|진행\s*기간|적용\s*기간|판매\s*기간|기간|일정|일시|날짜|(?:런칭|론칭|출시|입고|판매\s*시작)\s*(?:예정)?일자?|할인율|할인|(?:판매\s*)?가격|판매가|컬러|색상|사이즈|품번|장소|대상\s*(?:상품|제품|고객)?|혜택|금액|내용|조건|비고)(?:\s*[:：]\s*|\s+(?=['‘]?\d))(.+)$/;
   const PROMO = /프로모션|마크다운|시즌\s*오프|사은|상품권|할인|세일|행사|이벤트|환원/;
   const nday = t => t.replace(/(^|[^\d])0(\d)(?=\s*[.\/월]\s*\d)/g, '$1$2').replace(/(?:20|['‘’])\d{2}\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})(?:\s*일|\.(?!\d))?(?!\d)/g, '$1/$2').replace(/(\d{1,2})월\s*(\d{1,2})일/g, '$1/$2').replace(/(^|[^\d.])(\d{1,2})\.(\d{1,2})\.?(\s*(?:\([^)]{1,4}\))?\s*[~–-]\s*)(\d{1,2})\.(\d{1,2})(?![\d%])/g, '$1$2/$3$4$5/$6')
     .replace(new RegExp('(^|[^\\d.])(\\d{1,2})\\.(\\d{1,2})\\.?(?=' + WDP + ')', 'g'), '$1$2/$3').replace(/(\d{1,2}\/\d{1,2}(?:\s*\([^)]{1,4}\))?)\s*[~–]\s*(?=\d)/g, '$1~').replace(/(\d{1,2}\/)0(\d)(?!\d)/g, '$1$2').replace(/(^|[^\d])0(\d\/\d)/g, '$1$2');
   function split(tx) {
-    tx = String(tx).replace(/\r/g, '').replace(/\u00a0/g, ' ');
-    const L = [], cut = [], late = [], base = today(), has = t => dates(t, base).length > 0, mail = /안녕하세요|부탁\s*드|바랍니다|바람\.?\s*(?:\([^)]*\)\s*)?$|regards/im.test(tx) || tx.split('\n').some(x => HEAD.test(x.trim()));
+    tx = String(tx).replace(/\r/g, '').replace(/\u00a0/g, ' ').replace(/[\ue000-\uf8ff]/g, '•'); // 아웃룩 글머리표(깨진 네모)
+    // 회신·전달로 아래에 이어진 예전 메일은 읽지 않음: 본문이 나온 뒤 다시 '보낸 사람'이 나오면 거기서 끊음
+    let older = 0; { const A = tx.split('\n'); let body = 0, end = -1; A.forEach((x, i) => { x = x.trim(); const b = /^(from|보낸\s*사람)\s*[:：]/i.test(x) || /^-{2,}\s*(original message|원본 메시지|forwarded message|전달된 메시지)/i.test(x) || /^On .{8,120} wrote:$/i.test(x); if (b && body) { if (end < 0) end = i; if (!/^-/.test(x)) older++; } else if (x && !b && !HEAD.test(x) && !/^[-_=]{3,}$/.test(x)) body = 1; }); if (end >= 0) { tx = A.slice(0, end).join('\n'); older = older || 1; } }
+    const L = [], cut = [], late = [], base = today(), has = t => dates(t, base).length > 0, mail = /안녕하세요|감사합니다|안내\s*드립니다|부탁\s*드|바랍니다|바람\.?\s*(?:\([^)]*\)\s*)?$|regards/im.test(tx) || tx.split('\n').some(x => HEAD.test(x.trim()));
     let sec = null, sig = false, cols = null, run = false; // run: 바로 윗줄과 이어짐(빈 줄 없음)
     const flush = () => { if (!sec) return; const x = sec; sec = null; const rest = late.splice(0); put(x); L.push(...rest); }, put = x => { const d = x.when, v = x.more.join(', '); if (!d && !v && x.no) return; if (!d && !v) return void L.push({ t: x.t }); L.push({ t: (d ? d + ' ' : '') + x.t + (v ? ' (' + v + ')' : ''), k: PROMO.test(x.t + v) ? 'promo' : '' }); };
     // 한 줄에서 부탁·지시 문장을 덜어 냄
@@ -72,9 +74,10 @@
       }
       let t = nday(raw.replace(/01[016789][-. ]?\d{3,4}[-. ]?\d{4}/g, '').replace(/\s+/g, ' ').trim());
       const no = /^\s*(?:\d{1,2}[.)]\s+|[①-⑳]\s*|[■◆▶●□◇★]\s*|\[[^\]]{2,30}\]\s*$)/.test(raw);
-      t = t.replace(/^\s*(?:\d{1,2}[.)]\s+|[①-⑳]\s*|(?:[lo]\s{1,}|[-–—*•·▶■●◆□◇★>✔|ㅇ※]+\s*)+)/, '').replace(/^\[([^\]]+)\]$/, '$1').replace(/^(?:행사|이벤트|프로모션|제품|상품|품|컬렉션)\s*명\s*[:：]\s*/, '').trim();
+      t = t.replace(/^\s*(?:\d{1,2}[.)]\s+|[①-⑳]\s*|(?:[lo]\s{1,}|[-–—*•·▶■●◆□◇★>✔|ㅇ※]+\s*)+)/, '').replace(/^\[([^\]]+)\]$/, '$1').replace(/^(?:(?:행사|이벤트|프로모션|제품|상품|품|컬렉션)\s*명|(?:대상\s*)?상품)\s*[:：]\s*/, '').trim();
       if (t.length < 4 || (sig && !has(t) && !/\d%|고객/.test(t)) || /^.{0,12}(입니다|드림|올림)\.?$/.test(t) || /연락 ?(주세요|바랍니다|부탁)|문의 ?(주세요|바랍니다)/.test(t)) return;
       if (mail && /^\s*(\*|※)\s*[^*\s]/.test(raw) && !has(t)) { cut.push(t); return; }
+      if (mail && ((!/[가-힣]/.test(t) && (/[A-Z]{2}\d{4}\//.test(t) || (!has(t) && !/%/.test(t)))) || /전산|\btag\b/i.test(t))) { if (/[가-힣]/.test(t) || /[A-Z]{2}\d{4}\//.test(t)) cut.push(t); return; } // 품번만 있는 줄·영어 표 제목·전산 안내
       const kv = t.match(KV), only = has(t) && t.replace(/[\d\/~\s()\-–일월화수목금토요부터까지]/g, '').length < 2;
       if (no && !kv && t.length < 40 && !/[.다함됨]$/.test(t)) { flush(); if (has(t) && /%/.test(t)) return void L.push({ t }); sec = { t, when: '', more: [], no: !PROMO.test(t) }; return; }
       const it = sec || (kv || only) && (L.length && (!has(L[L.length - 1].t) || (kv && run)) ? L[L.length - 1] : null);
@@ -82,15 +85,16 @@
         const v = clean(only ? t : kv ? kv[2] : t).replace(/\.$/, ''), when = only || (kv && /기간|일정|일시|날짜/.test(kv[1]) && has(kv[2])); if (!v || /^첨부/.test(v)) return;
         if (when && /~\s*(종료일|미정|TBC|TBD|추후|별도)/i.test(v)) { const m1 = v.match(/^(.*?)\s*~/), m2 = v.match(/최소\s*(\d{1,2}월\s*(?:초|중순|말)?)\s*까지/), w = m1[1] + '~종료일 미정'; if (m2) (it === sec ? sec.more : []).push('최소 ' + m2[1] + '까지 예상'); if (it === sec) sec.when = w; else it.t = w + ' ' + it.t; return; }
         const val = when ? v : (kv && /^(대상|장소|런칭|론칭|출시|입고|판매\s*시작)/.test(kv[1]) ? kv[1] + ' ' : '') + v.replace(/\s*->\s*/g, ' → ');
-        if (it === sec) { if (when) sec.when = val; else sec.more.push(val); } else it.t = when ? val + ' ' + it.t : it.t.replace(/\.$/, '').replace(it.at ? /\)$/ : /$^/, '') + (it.at ? ', ' : ' (') + val + ')', it.at = it.at || !when;
+        if (it === sec) { if (when) sec.when = val; else sec.more.push(val); } else it.t = when ? val + ' ' + it.t : it.t.replace(/\.$/, '').replace(it.at ? /\)$/ : /$^/, '') + (it.at ? ', ' : ' (') + val + ')', it.at = it.at || !when; if (kv && /할인|기간/.test(kv[1]) && !it.k) it.k = 'promo';
         return;
       }
+      if (mail && kv && !sec) { cut.push(t); return; } // 어느 행사인지 모르는 기간·할인율
       const sys = /전산|\btag\b|택 ?교체|가격표|POS/i.test(t); // 전산·택 안내는 행사가 아니라 매장·재고로
       if (sec && (sec.when || sec.more.length)) { t = clean(t).replace(/!+$/, ''); if (t.length >= 4) late.push({ t, k: sys ? 'etc' : '' }); return; }
       if (sec) { if (sec.no) sec = null; else flush(); }
       t = clean(t).replace(/!+$/, ''); if (t.length >= 4) { L.push({ t, k: sys ? 'etc' : '' }); run = true; }
     });
-    flush(); return { L, cut };
+    flush(); return { L, cut, older };
   }
   const END = [[/(?:[을를] )?(진행)?하고자 합니다$/, (m, a) => (a ? ' ' + a : '') + ' 예정'], [/예정입니다$/, '예정'], [/(하였|했)습니다$|했어요$/, '함'], [/(되었|됐)습니다$|됐어요$/, '됨'], [/있습니다$|있어요$/, '있음'], [/없습니다$|없어요$/, '없음'], [/바랍니다$/, '바람'], [/합니다$|해요$/, '함'], [/됩니다$|돼요$/, '됨'], [/입니다$|이에요$|예요$/, '임'], [/갔(습니다|어요)$/, '감'], [/왔(습니다|어요)$/, '옴'], [/샀(습니다|어요)$/, '구매함'], [/습니다$/, '음']];
   const tone = t => t.split(/(?<=[.!?])\s+/).map(s => { s = s.replace(/[.!~\s]+$/, ''); for (const e of END) if (e[0].test(s)) { s = s.replace(e[0], e[1]); break; } return s.replace(/\s+/g, ' ').trim(); }).filter(Boolean).join('. ') + (/[.)]$/.test(t.trim()) || /[가-힣]$/.test(t.trim()) ? '.' : '');
@@ -261,7 +265,7 @@
     if (la) { done.push(la); SC.push(nd(la) + ' ' + ln + ' 런칭에 맞춰 디스플레이 변경 및 신상품 안내 시작.'); }
     if (gi && gi !== pr) { done.push(gi); SC.push(ends(gi) ? nd(gi) + ' 사은행사 종료 전까지 관심 고객 방문 약속 확보.' : nd(gi) + ' 사은행사 일정에 맞춰 관심 고객 방문 약속 확보.'); }
     Nx.forEach(m => { if (m.x.k === 'promo' && end && /마크다운|시즌오프/.test(m.x.t) && !/부터/.test(m.x.t)) done.push(m); });
-    const loose = M.filter(m => m.here && m.x.k === 'promo' && !dates(m.x.t, m.x.d).length); // 날짜 없는 행사 소식
+    const loose = M.filter(m => m.here && m.x.k === 'promo' && !dates(m.x.t, m.x.d).length && /\d\s*%|예정|종료|환원|시작/.test(m.x.t) && m.x.t.length <= 60 && !/공유 ?드린|미팅|살펴|말씀|확인 후|일부는/.test(m.x.t)); // 날짜 없는 행사 소식
     const EV = []; // 다음 주 일정에서 나온 계획
     if (end) EV.push(ew + ' 종료 전까지 구매를 고민 중인 고객에게 우선 연락하여 마지막 구매 기회를 안내.'); if (pr) EV.push(pn + ' 해당 상품을 비구매 캡춰 고객의 관심 상품과 비교하여 개별 안내.', '신규 입점 고객에게 ' + pn + ' 상품을 먼저 제안하고, 정상 상품과 비교 안내하여 구매 전환 유도.'); if (la) EV.push(ln + ' 런칭에 맞춰 신상품에 관심 있을 기존 고객을 선별하여 CRM 진행.', ln + ' 진열을 활용해 매장 앞 고객의 입점을 유도하고 신상품을 한 번씩 소개하기.'); if (gi) EV.push('사은 혜택을 기다리는 고객에게 일정과 금액대를 미리 안내하여 행사 기간 방문 약속 잡기.');
     const GA = ['비구매 캡춰 고객의 관심 상품을 다시 확인하여 맞춤 상품 제안. 구매 전환 1건 목표.', '이번 주 신규 구매 고객에게 사후 연락하여 재방문으로 이어질 수 있도록 관계 형성.', '바이백 문의 고객 콜링으로 방문 예약 연결 및 새 제품 구매 유도.', '최근 6개월 내 방문이 없는 기존 고객을 선별하여 개별 CRM 진행. 방문 약속 2건 목표.', '매장 앞에서 망설이는 고객에게 먼저 다가가 입점 유도. 비구매 캡춰 3건 목표.', '고민 후 돌아간 고객에게 당일 안에 상품 사진과 가격을 문자로 안내하여 재방문 유도.', '재고가 없어 구매하지 못한 고객의 희망 상품을 확인하고 입고 시 우선 연락.', '고객별 구매 이력을 확인하여 보유하지 않은 디자인과 컬러 위주로 제안.'];
@@ -280,10 +284,13 @@
     $('[data-out]').innerHTML = L.map(x => '<div class="bx"><div class="r"><b>' + esc(x[1]) + ' <span class="s" style="font-weight:normal">' + x[0] + (ov[x[0]] != null ? ' · 직접 고침' : '') + '</span></b>' + (ov[x[0]] != null ? '<button data-re="' + x[0] + '">처음대로</button>' : x[3] ? '<button data-ro="' + x[0] + '">다른 문구</button>' : '') + '<button class="m" data-cp="' + x[0] + '">복사</button></div><textarea data-c="' + x[0] + '">' + esc(ov[x[0]] != null ? ov[x[0]] : x[2]) + '</textarea></div>').join('');
     P.querySelectorAll('[data-c]').forEach(a => { a.style.height = Math.min(260, a.scrollHeight + 4) + 'px'; });
   }
-  let skip = 0, cuts = []; // cuts: 방금 붙여넣은 글에서 뺀 부탁·안내 문장
+  let skip = 0, older = 0, cuts = [], batch = []; // cuts: 방금 붙여넣은 글에서 뺀 부탁·안내 문장
   function notes() {
     const M = marks(mine(load())).sort((a, b) => a.x.d < b.x.d ? 1 : -1), nd = M.filter(m => m.dup).length, cut = t => esc(t.length > 24 ? t.slice(0, 23) + '…' : t);
-    $('[data-notes]').innerHTML = (cuts.length ? '<details data-cutbox class="s"><summary style="cursor:pointer">본사가 매장에 부탁·안내한 문장 ' + cuts.length + '개는 뺐어요 · 보기</summary>' + cuts.map((t, i) => '<div class="n"><span>' + esc(t) + '</span><u data-cut="' + i + '" style="flex:none;cursor:pointer;color:#6b3d8f">넣기</u></div>').join('') + '</details>' : '') + (skip ? '<div class="s">이미 있는 메모 ' + skip + '건은 다시 넣지 않았어요.</div>' : '') + (nd ? '<div class="s">겹치는 메모 ' + nd + '건은 글에 한 번만 넣었어요.</div>' : '') + (M.length ? M.map(m => '<div class="n"><span' + (m.dup ? ' style="color:#aaa"' : '') + '>' + esc(m.x.t) + '<br><span class="s">' + md(m.x.d) + ' 적음' + (m.nx && m.x.k !== 'case' && !m.dup ? ' · <b class="ok">' + md(m.nx) + ' 다음 주 계획에 반영</b>' : '') + (m.dup ? ' · “' + cut(m.dup) + '”와 겹쳐서 뺌 · <u data-keep="' + m.x.id + '" style="cursor:pointer;color:#6b3d8f">그래도 넣기</u>' : m.sim ? ' · <span style="color:#b26a00">“' + cut(m.sim) + '”와 비슷해요. 같은 내용이면 ✕</span>' : '') + '</span></span><select data-k="' + m.x.id + '">' + KIND.map(k => '<option value="' + k[0] + '"' + (k[0] === m.x.k ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select><span class="x" style="flex:none" data-del="' + m.x.id + '" title="지우기">✕</span></div>').join('') : '<div class="s">아직 넣은 소식이 없어요. 넣으면 아래 글과 계획에 바로 들어가요.</div>'); skip = 0;
+    // 한 번에 넣은 묶음: id 앞부분이 넣은 시각이라 2초 안에 들어간 것을 같은 묶음으로 봄
+    const at = x => parseInt(String(x.id).slice(0, 8), 36) || 0, all = load().n, lt = Math.max(0, ...M.map(m => at(m.x))), bt = all.filter(x => lt - at(x) < 2000); batch = bt.map(x => x.id);
+    const wipe = M.length > 1 ? '<div class="s" style="display:flex;gap:12px;margin-bottom:4px">' + (bt.length > 1 && bt.length < M.length ? '<u data-wipe="last" style="cursor:pointer">마지막에 넣은 ' + bt.length + '개 지우기</u>' : '') + '<u data-wipe="all" style="cursor:pointer">메모 ' + M.length + '개 모두 지우기</u></div>' : '';
+    $('[data-notes]').innerHTML = wipe + (older ? '<div class="s">아래에 이어진 예전 메일은 빼고 맨 위 메일만 넣었어요.</div>' : '') + (cuts.length ? '<details data-cutbox class="s"><summary style="cursor:pointer">본사가 매장에 부탁·안내한 문장 ' + cuts.length + '개는 뺐어요 · 보기</summary>' + cuts.map((t, i) => '<div class="n"><span>' + esc(t) + '</span><u data-cut="' + i + '" style="flex:none;cursor:pointer;color:#6b3d8f">넣기</u></div>').join('') + '</details>' : '') + (skip ? '<div class="s">이미 있는 메모 ' + skip + '건은 다시 넣지 않았어요.</div>' : '') + (nd ? '<div class="s">겹치는 메모 ' + nd + '건은 글에 한 번만 넣었어요.</div>' : '') + (M.length ? M.map(m => '<div class="n"><span' + (m.dup ? ' style="color:#aaa"' : '') + '>' + esc(m.x.t) + '<br><span class="s">' + md(m.x.d) + ' 적음' + (m.nx && m.x.k !== 'case' && !m.dup ? ' · <b class="ok">' + md(m.nx) + ' 다음 주 계획에 반영</b>' : '') + (m.dup ? ' · “' + cut(m.dup) + '”와 겹쳐서 뺌 · <u data-keep="' + m.x.id + '" style="cursor:pointer;color:#6b3d8f">그래도 넣기</u>' : m.sim ? ' · <span style="color:#b26a00">“' + cut(m.sim) + '”와 비슷해요. 같은 내용이면 ✕</span>' : '') + '</span></span><select data-k="' + m.x.id + '">' + KIND.map(k => '<option value="' + k[0] + '"' + (k[0] === m.x.k ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select><span class="x" style="flex:none" data-del="' + m.x.id + '" title="지우기">✕</span></div>').join('') : '<div class="s">아직 넣은 소식이 없어요. 넣으면 아래 글과 계획에 바로 들어가요.</div>'); skip = 0; older = 0;
   }
   function copy(b, v) { const x = host.createElement('textarea'); let ok = false; x.value = v; x.style.cssText = 'position:fixed;top:0;left:-999px'; host.body.appendChild(x); x.select(); try { ok = host.execCommand('copy'); } catch (e) {} x.remove(); const t = b.dataset.t || (b.dataset.t = b.textContent); b.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(() => b.textContent = t, 1500); }
   P.addEventListener('click', e => {
@@ -291,8 +298,9 @@
     if (g('data-x')) return P.remove();
     if ((b = g('data-w'))) { W = add(W, +b.dataset.w); return run(); }
     if (g('data-go')) return run();
-    if (g('data-add')) { const a = $('[data-in]'), Q = split(a.value), L = Q.L, d = $('[data-d]').value || today(); if (!L.length && !Q.cut.length) return a.focus(); cuts = Q.cut; mut(o => { L.forEach((q, i) => { const t = q.t; if (o.n.some(x => x.t === t && x.d === d)) skip++; else o.n.push({ id: Date.now().toString(36) + i, d, t, k: q.k || kindOf(t) }); }); }); a.value = ''; return draw(); }
+    if (g('data-add')) { const a = $('[data-in]'), Q = split(a.value), L = Q.L, d = $('[data-d]').value || today(); if (!L.length && !Q.cut.length) return a.focus(); cuts = Q.cut; older = Q.older; mut(o => { L.forEach((q, i) => { const t = q.t; if (o.n.some(x => x.t === t && x.d === d)) skip++; else o.n.push({ id: Date.now().toString(36) + i, d, t, k: q.k || kindOf(t) }); }); }); a.value = ''; return draw(); }
     if ((b = g('data-cut'))) { const t = cuts.splice(+b.dataset.cut, 1)[0]; mut(o => { o.n.push({ id: Date.now().toString(36) + 'c', d: $('[data-d]').value || today(), t, k: kindOf(t) }); }); return draw(); }
+    if ((b = g('data-wipe'))) { if (b.dataset.ok !== '1') { b.dataset.ok = 1; b.textContent = '정말 지울까요? 한 번 더 누르세요'; b.style.color = '#c62828'; return; } const ids = b.dataset.wipe === 'last' ? batch : mine(load()).map(m => m.x.id); cuts = []; mut(o => { o.n = o.n.filter(x => ids.indexOf(x.id) < 0); }); return draw(); }
     if ((b = g('data-keep'))) { mut(o => { const x = o.n.find(x => x.id === b.dataset.keep); if (x) x.keep = 1; }); return draw(); }
     if ((b = g('data-del'))) { mut(o => { o.n = o.n.filter(x => x.id !== b.dataset.del); }); return draw(); }
     if ((b = g('data-ro'))) { mut(o => { const r = o.rot[W] = o.rot[W] || {}; r[b.dataset.ro] = (r[b.dataset.ro] || 0) + 1; }); return draw(); }
