@@ -193,7 +193,7 @@
       each(L, ' input[type=date]') + '{width:122px}' +
       '#__pbx #__pb_go,#yn_weekly #yn_wk_go,#yn_yoy_panel #yg,#yn_salelist #yn_sl_go,#nvx_panel #nvx_go,#yn_salelist #yn_sl_cp,#nvx_panel #nvx_cp{background:#6b3d8f!important;color:#fff!important}' +
       // 탭 줄 단추는 원래 모양 유지
-      each(L, ' .sewon_tabs button') + '{height:27px;padding:0 11px!important;border-radius:14px!important;background:#fff!important}' +
+      each(L, ' .sewon_tabs button') + '{height:27px;padding:0 ' + (PAGES[3][2].length > 5 ? 8 : 11) + 'px!important;border-radius:14px!important;background:#fff!important}' +
       each(L, ' .sewon_tabs button[style*="cursor:default"]') + '{background:#6b3d8f!important;color:#fff!important}' +
       each(L, ' .sewon_tabs button[data-menu]') + '{margin-left:auto!important;border-color:#bbb!important;color:#666!important;font-weight:normal!important}' +
       // 표: 이름·금액이 세로로 쪼개지지 않게
