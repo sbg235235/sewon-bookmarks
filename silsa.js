@@ -11,8 +11,8 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   // 저장: f 파일들[{n 이름, r [[일시, 품번, 사이즈, 수량]], x [상품 택이 아닌 바코드]}], m 무선 바코드로 찍은 것, fix 직접 고친 수량
-  let S = { f: [], m: [], fix: {} };
-  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); S = { f: Array.isArray(o.f) ? o.f : [], m: Array.isArray(o.m) ? o.m : [], fix: o.fix || {} }; } catch (e) {}
+  let S = { f: [], m: [], fix: {}, why: {} }; // why 차이 난 이유
+  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); S = { f: Array.isArray(o.f) ? o.f : [], m: Array.isArray(o.m) ? o.m : [], fix: o.fix || {}, why: o.why || {} }; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { msg('저장 공간이 부족해서 저장하지 못했어요. 창을 닫지 말고 끝내 주세요.', 1); return false; } };
 
   // 택 바코드: 품번 + 색상 + 사이즈 (VS4503/576Q633 Q633 F)
@@ -42,6 +42,7 @@
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="flex:1;font-size:14px">재고 실사 비교</b><span data-x style="cursor:pointer;font-size:18px;padding:0 4px">✕</span></div>' +
     '<div class="b"><div class="dz" data-dz>폰에서 받은 <b>CSV 파일</b>을 여기에 끌어다 놓거나 눌러서 고르세요 (여러 개 한꺼번에 가능)</div><input type="file" data-file accept=".csv,text/csv,.txt" multiple style="display:none"><div data-files></div>' +
     '<details class="bx" data-sc><summary>무선 바코드로 바로 찍기</summary><div class="r" style="margin-top:8px"><input data-in autocomplete="off" spellcheck="false" placeholder="이 칸을 누르고 찍으세요" style="flex:1;min-width:180px;height:38px;font-size:14px;ime-mode:disabled"><button data-un style="height:38px">방금 것 취소</button></div><div data-last></div></details>' +
+    '<div data-log></div>' +
     '<div data-msg class="s" style="margin-top:8px"></div><div data-out></div></div>';
   host.body.appendChild(P);
   const $ = s => P.querySelector(s), msg = (t, bad) => { const e = $('[data-msg]'); e.textContent = t || ''; e.style.color = bad ? '#c62828' : '#777'; };
@@ -173,15 +174,42 @@
       '<div class="s" style="margin-top:4px">세원 재고는 ' + day(base) + ' 기준이에요. 찍은 뒤에 팔리거나 이동한 것은 차이로 나올 수 있어요.</div>' +
       '<details data-kind style="margin-top:6px"' + (op ? ' open' : '') + '><summary style="font-weight:normal;font-size:12px">상품 종류 고르기' + (no.length ? ' · 하나도 안 찍어서 뺀 종류: ' + no.map(g => g + ' ' + G[g].s + '개').join(', ') : '') + '</summary><div class="r" style="margin-top:6px">' + Object.keys(G).sort().map(g => '<button class="ch' + (off[g] ? '' : ' on') + '" data-g="' + g + '">' + g + ' ' + G[g].n + '/' + G[g].s + '</button>').join('') + '</div></details></div>' +
       '<div class="r" style="margin-top:8px">' + vb('diff', '차이만 ' + (mi.length + pl.length) + '종') + vb('mi', '부족 ' + mi.length) + vb('pl', '남음 ' + pl.length) + vb('ok', '완료 ' + ok.length) + vb('all', '전체 ' + L.length) + '<button class="m" data-cp style="margin-left:auto">엑셀로 복사</button></div>' +
-      (V.length ? '<table><tr><th>품번</th><th>제품명</th><th>사이즈</th><th>세원</th><th>실사</th><th>차이</th><th></th></tr>' + V.map(x => '<tr><td class="pc" data-ph="' + esc(x.c) + '" title="누르면 사진 크게"><img loading="lazy" src="' + IMG + gid(x.c) + '.webp?w=100" alt=""><span>' + esc(x.c) + '</span></td><td>' + esc(nameOf(x.c)) + (x.col ? ' <span class="s">' + esc(x.col.replace(/^\w+\s*:\s*/, '')) + '</span>' : '') + '</td><td class="c">' + esc(x.z) + '</td><td class="c">' + x.s + (x.mi ? '<br><span class="s" title="보냈는데 아직 입고 확인이 안 된 것">미착 ' + x.mi + '</span>' : '') + '</td><td class="c"><input data-k="' + esc(x.k) + '" class="' + (x.f ? 'fx' : '') + '" value="' + x.n + '" inputmode="numeric" title="' + (x.f ? '찍은 것은 ' + x.b + '개, 직접 고침' : '다시 세어 보고 고칠 수 있어요') + '"></td><td class="c ' + (x.d < 0 ? 'mi' : x.d > 0 ? 'pl' : '') + '">' + (x.d > 0 ? '+' : '') + x.d + '</td><td class="c">' + (x.d ? '<button data-ok="' + esc(x.k) + '" title="찾았거나 이유를 확인했으면 누르세요. 실사를 세원 수량에 맞추고 목록에서 빼요">완료</button>' : x.f ? '<button data-back="' + esc(x.k) + '" title="처음 찍은 수량으로">되돌리기</button>' : '') + '</td></tr>' + (big === x.c && V.find(y => y.c === big) === x ? bigHtml(big) : '')).join('') + '</table>' : '<div style="padding:18px;text-align:center;color:#1a7f37;font-weight:bold">' + (view === 'ok' ? '아직 완료한 제품이 없어요.' : ok.length && !mi.length && !pl.length ? '✓ 모두 맞췄어요. 완료 ' + ok.length + '종' : '차이 나는 제품이 없어요.') + '</div>') +
+      (V.length ? '<table><tr><th>품번</th><th>제품명</th><th>사이즈</th><th>세원</th><th>실사</th><th>차이</th><th></th></tr>' + V.map(x => '<tr><td class="pc" data-ph="' + esc(x.c) + '" title="누르면 사진 크게"><img loading="lazy" src="' + IMG + gid(x.c) + '.webp?w=100" alt=""><span>' + esc(x.c) + '</span></td><td>' + esc(nameOf(x.c)) + (x.col ? ' <span class="s">' + esc(x.col.replace(/^\w+\s*:\s*/, '')) + '</span>' : '') + (x.b !== x.s || x.f || S.why[base + k0(x)] ? '<input data-why="' + esc(x.k) + '" list="silsa_why" maxlength="60" placeholder="이유 (예: RT 이동 중)" value="' + esc(S.why[base + k0(x)] || '') + '" style="display:block;width:100%;min-width:110px;margin-top:4px;text-align:left;font-size:11px">' : '') + '</td><td class="c">' + esc(x.z) + '</td><td class="c">' + x.s + (x.mi ? '<br><span class="s" title="보냈는데 아직 입고 확인이 안 된 것">미착 ' + x.mi + '</span>' : '') + '</td><td class="c"><input data-k="' + esc(x.k) + '" class="' + (x.f ? 'fx' : '') + '" value="' + x.n + '" inputmode="numeric" title="' + (x.f ? '찍은 것은 ' + x.b + '개, 직접 고침' : '다시 세어 보고 고칠 수 있어요') + '"></td><td class="c ' + (x.d < 0 ? 'mi' : x.d > 0 ? 'pl' : '') + '">' + (x.d > 0 ? '+' : '') + x.d + '</td><td class="c">' + (x.d ? '<button data-ok="' + esc(x.k) + '" title="찾았거나 이유를 확인했으면 누르세요. 실사를 세원 수량에 맞추고 목록에서 빼요">완료</button>' : x.f ? '<button data-back="' + esc(x.k) + '" title="처음 찍은 수량으로">되돌리기</button>' : '') + '</td></tr>' + (big === x.c && V.find(y => y.c === big) === x ? bigHtml(big) : '')).join('') + '</table>' : '<div style="padding:18px;text-align:center;color:#1a7f37;font-weight:bold">' + (view === 'ok' ? '아직 완료한 제품이 없어요.' : ok.length && !mi.length && !pl.length ? '✓ 모두 맞췄어요. 완료 ' + ok.length + '종' : '차이 나는 제품이 없어요.') + '</div>') +
       (xs.length ? '<details style="margin-top:8px"><summary style="font-weight:normal;font-size:12px">제품 택이 아닌 바코드 ' + xs.length + '개는 뺐어요</summary><div class="s" style="margin-top:4px">' + xs.map(esc).join(', ') + '</div></details>' : '') +
+      (L.length ? '<div class="r" style="margin-top:10px"><button class="m" data-end style="flex:1;height:38px">실사 마감 · ' + day(base) + ' 결과 기록하기</button></div>' : '') +
       '<div class="r" style="margin-top:8px"><span data-sewon-photo-bk class="s"></span><span data-clr class="s" style="cursor:pointer;margin-left:auto">찍은 기록 모두 지우기</span></div>';
-    P.lastV = V; P.lastB = base;
+    P.lastV = V; P.lastB = base; P.lastL = L;
+  }
+  // ── 실사 마감 기록: 그때의 결과를 날짜와 함께 따로 저장(찍은 기록을 지워도 남음). w [품번, 이름, 사이즈, 세원, 처음 찍은 수, 확인 후, 이유]
+  const LK = 'sewon_silsa_log'; let openL = 0, allL = 0;
+  const logs = () => { try { const a = JSON.parse(localStorage.getItem(LK) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const putLogs = a => { try { localStorage.setItem(LK, JSON.stringify(a)); return true; } catch (e) { msg('저장 공간이 부족해서 기록하지 못했어요. 지난 실사를 엑셀로 복사한 뒤 오래된 것을 지워 주세요.', 1); return false; } };
+  const sg = d => (d > 0 ? '+' : '') + d, res = w => w[5] !== w[3] ? '차이 남음' : w[4] !== w[3] ? '확인 완료' : '';
+  function drawLog() {
+    const A = logs().sort((a, b) => b.id - a.id); if (!A.length) { $('[data-log]').innerHTML = ''; return; }
+    $('[data-log]').innerHTML = '<div class="bx"><b style="color:' + C + '">지난 실사</b>' + A.map(o => {
+      const lf = o.w.filter(w => w[5] !== w[3]), ch = o.w.filter(w => w[4] !== w[3] || w[5] !== w[4] || w[6]), on = openL === o.id, V = allL ? o.w : ch;
+      return '<div style="border-top:1px solid #eee;margin-top:6px;padding-top:6px"><div class="r" data-lo="' + o.id + '" style="cursor:pointer"><b>' + day(o.d) + '</b><span class="s">' + (o.t.slice(0, 10) === o.d ? '' : day(o.t.slice(0, 10)) + ' ') + o.t.slice(11, 16) + ' 마감</span><span>세원 ' + o.w.reduce((a, w) => a + w[3], 0) + ' · 실사 ' + o.w.reduce((a, w) => a + w[5], 0) + '</span><span class="' + (lf.length ? 'mi' : 's') + '" style="margin-left:auto">' + (lf.length ? '차이 ' + lf.length + '종 남음' : ch.length ? '확인 완료 ' + ch.length + '종' : '차이 없음') + ' ' + (on ? '▴' : '▾') + '</span></div>' +
+        (on ? '<div class="r" style="margin-top:6px"><button class="ch' + (allL ? '' : ' on') + '" data-la="0">차이 났던 것 ' + ch.length + '</button><button class="ch' + (allL ? ' on' : '') + '" data-la="1">전체 ' + o.w.length + '</button><button data-lc="' + o.id + '" style="margin-left:auto">엑셀로 복사</button><button data-ld="' + o.id + '">기록 삭제</button></div>' +
+          (V.length ? '<div style="max-height:320px;overflow:auto"><table><tr><th>품번</th><th>제품명</th><th>사이즈</th><th>세원</th><th>찍은 수</th><th>확인 후</th><th>결과·이유</th></tr>' + V.map(w => '<tr><td style="white-space:nowrap">' + esc(w[0]) + '</td><td>' + esc(w[1]) + '</td><td class="c">' + esc(w[2]) + '</td><td class="c">' + w[3] + '</td><td class="c">' + w[4] + (w[4] !== w[3] ? ' <span class="' + (w[4] < w[3] ? 'mi' : 'pl') + '">(' + sg(w[4] - w[3]) + ')</span>' : '') + '</td><td class="c">' + w[5] + '</td><td>' + esc([res(w), w[6]].filter(Boolean).join(' · ')) + '</td></tr>').join('') + '</table></div>' : '<div class="s" style="padding:10px;text-align:center">차이 난 제품이 없었어요.</div>') : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  function closeOut(b) {
+    const left = P.lastL.filter(x => x.d).length;
+    if (left && b.dataset.sure !== '1') { b.dataset.sure = 1; b.textContent = '차이가 ' + left + '종 남아 있어요. 그래도 기록하려면 한 번 더 누르세요'; b.style.cssText += ';background:#c62828;border-color:#c62828'; return; }
+    const o = { id: Date.now(), d: P.lastB, t: now(), w: P.lastL.map(x => [x.c, nameOf(x.c), x.z, x.s, x.b, x.n, S.why[P.lastB + k0(x)] || '']) }, A = logs(), k = JSON.stringify(o.w), same = A.find(y => y.d === o.d && JSON.stringify(y.w) === k);
+    if (same) { openL = same.id; drawLog(); msg('이미 같은 내용으로 기록돼 있어요.'); return; }
+    if (!putLogs(A.concat(o))) return; openL = o.id; allL = 0; refresh(); drawLog(); msg(day(o.d) + ' 실사 결과를 기록했어요. 위의 지난 실사에서 볼 수 있어요.'); $('[data-log]').scrollIntoView({ block: 'nearest' });
   }
   const copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const a = host.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; host.body.appendChild(a); a.select(); const ok = host.execCommand('copy'); a.remove(); return ok; } };
   P.addEventListener('click', async e => {
-    const b = e.target.closest('[data-day],[data-v],[data-g],[data-del],[data-re],[data-cp],[data-clr],[data-ok],[data-back],[data-ph],[data-big],[data-goo],[data-uk]'); if (!b) return; const s = b.dataset;
-    if (s.ph) openBig(s.ph);
+    const b = e.target.closest('[data-day],[data-v],[data-g],[data-del],[data-re],[data-cp],[data-clr],[data-ok],[data-back],[data-ph],[data-big],[data-goo],[data-uk],[data-end],[data-lo],[data-la],[data-lc],[data-ld]'); if (!b) return; const s = b.dataset;
+    if ('end' in s) closeOut(b);
+    else if (s.lo) { openL = openL === +s.lo ? 0 : +s.lo; allL = 0; drawLog(); }
+    else if (s.la) { allL = +s.la; drawLog(); }
+    else if (s.lc) { const o = logs().find(x => x.id === +s.lc), ok = await copy([['실사일', '품번', '제품명', '사이즈', '세원', '찍은 수', '처음 차이', '확인 후', '결과', '이유'].join('\t')].concat(o.w.map(w => [day(o.d), w[0], w[1], w[2], w[3], w[4], w[4] - w[3], w[5], res(w), w[6]].join('\t'))).join('\n')); b.textContent = ok ? '복사됨 ✓' : '복사 안 됨'; setTimeout(() => { b.textContent = '엑셀로 복사'; }, 1500); }
+    else if (s.ld) { if (b.textContent !== '정말 삭제') { b.textContent = '정말 삭제'; b.style.color = '#c62828'; return; } putLogs(logs().filter(x => x.id !== +s.ld)); openL = 0; drawLog(); }
+    else if (s.ph) openBig(s.ph);
     else if (s.big) { const i = P.querySelector('.bi'); if (i) i.src = s.big + '.webp?w=600'; P.querySelectorAll('.th').forEach(t => t.classList.toggle('on', t === b)); }
     else if (s.uk) window.open('https://www.mulberry.com/gb/search?q=' + encodeURIComponent(s.uk), '_blank');
     else if (s.goo) window.open('https://www.google.com/search?tbm=isch&q=' + encodeURIComponent('Mulberry ' + s.goo), '_blank');
@@ -191,13 +219,15 @@
     else if (s.g) { off[s.g] = !off[s.g]; refresh(); }
     else if (s.del) { if (b.textContent === '✕') { b.textContent = '뺄까요?'; b.style.color = '#c62828'; setTimeout(() => { if (b.isConnected) { b.textContent = '✕'; b.style.color = ''; } }, 3000); return; } if (s.del === 'm') S.m = []; else S.f.splice(+s.del, 1); save(); days = null; refresh(); }
     else if ('re' in s) { Object.keys(cache).forEach(k => delete cache[k]); refresh(); }
-    else if ('cp' in s) { const ok = await copy([['품번', '제품명', '사이즈', '세원', '실사', '차이', '비고'].join('\t')].concat(P.lastV.map(x => [x.c, nameOf(x.c), x.z, x.s, x.n, x.d, x.f ? '처음 찍은 수 ' + x.b + ' → 확인 후 ' + x.n : ''].join('\t'))).join('\n')); b.textContent = ok ? '복사됨 ✓' : '복사 안 됨'; setTimeout(() => { b.textContent = '엑셀로 복사'; }, 1500); }
-    else { if (b.textContent !== '한 번 더 누르면 지워요') { b.textContent = '한 번 더 누르면 지워요'; b.style.color = '#c62828'; return; } S = { f: [], m: [], fix: {} }; save(); days = null; $('[data-last]').innerHTML = ''; msg('찍은 기록을 지웠어요.'); refresh(); }
+    else if ('cp' in s) { const ok = await copy([['품번', '제품명', '사이즈', '세원', '실사', '차이', '비고', '이유'].join('\t')].concat(P.lastV.map(x => [x.c, nameOf(x.c), x.z, x.s, x.n, x.d, x.f ? '처음 찍은 수 ' + x.b + ' → 확인 후 ' + x.n : '', S.why[P.lastB + k0(x)] || ''].join('\t'))).join('\n')); b.textContent = ok ? '복사됨 ✓' : '복사 안 됨'; setTimeout(() => { b.textContent = '엑셀로 복사'; }, 1500); }
+    else { if (b.textContent !== '한 번 더 누르면 지워요') { b.textContent = '한 번 더 누르면 지워요'; b.style.color = '#c62828'; return; } S = { f: [], m: [], fix: {}, why: {} }; save(); days = null; $('[data-last]').innerHTML = ''; msg('찍은 기록을 지웠어요.'); refresh(); }
   });
   P.addEventListener('change', e => {
     const t = e.target, s = t.dataset;
-    if ('from' in s) { from = t.value; off = null; refresh(); } else if ('to' in s) { to = t.value; off = null; refresh(); }
+    if (s.why) { const x = R.find(r => r.k === s.why), v = t.value.replace(/\s+/g, ' ').trim(); if (x) { if (v) S.why[P.lastB + k0(x)] = v; else delete S.why[P.lastB + k0(x)]; save(); } }
+    else if ('from' in s) { from = t.value; off = null; refresh(); } else if ('to' in s) { to = t.value; off = null; refresh(); }
     else if (s.k) { const x = R.find(r => r.k === s.k), v = /^\d+$/.test(t.value.trim()) ? +t.value : null; if (x) { if (v === null || v === x.b) delete S.fix[P.lastB + k0(x)]; else S.fix[P.lastB + k0(x)] = [v, x.b]; save(); refresh(); } }
   });
-  refresh();
+  const dl = host.createElement('datalist'); dl.id = 'silsa_why'; dl.innerHTML = ['판매 후 미등록', 'RT 이동 중', '수선·드라이', '택 누락·못 찍음', '중복으로 찍음', '창고·다른 곳에서 찾음', '못 찾음'].map(v => '<option value="' + v + '">').join(''); P.appendChild(dl);
+  drawLog(); refresh();
 })();
