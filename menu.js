@@ -22,6 +22,7 @@
     ]],
     ['리포트', '주간 · 전년 · 판매 내역 · 타겟', [
       ['주간 리포트', 'weekly.js'],
+      ['보고 글', 'weekly-note.js'],
       ['전년 동요일 비교', 'yoy.js'],
       ['판매 내역 복사', 'sales-list.js'],
       ['신규/기존 구분', 'new-existing.js'],
@@ -248,7 +249,7 @@
     cur = state;
     // 이미 떠 있는 기능 패널은 먼저 닫기 (기능 코드가 '이미 있으면 닫기'로 동작하는 경우 대비)
     var KNOWN = ['__cust', '__rtauto', 'yn-quick', '__smsPanel', '__smsQR', '__pbx', 'sewon_stock_gallery', 'sewon_all_stock', 'sewon_promo', 'sewon_tgt', 'sewon_camp', 'sewon_price_quiz',
-      'yn_yoy_panel', 'yn_weekly', 'yn_salelist', 'nvx_panel'];
+      'yn_yoy_panel', 'yn_weekly', 'sewon_weeknote', 'yn_salelist', 'nvx_panel'];
     liveFrames().forEach(function (w) {
       KNOWN.forEach(function (id) { try { var o = w.document.getElementById(id); if (o) o.remove(); } catch (e) {} });
     });

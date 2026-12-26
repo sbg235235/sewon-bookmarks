@@ -1,0 +1,223 @@
+// 주간보고 글: 세원 판매 숫자 + 직접 넣은 소식·메모 + 정해 둔 문구를 합쳐 주간보고 칸별 글과 다음 주 계획 초안을 만듦 (AI·유료 기능 없음)
+// 소식·메모·고친 글은 이 PC의 이 브라우저(localStorage sewon_weeknote)에만 저장. 저장소에 올리지 말 것. 세원에는 조회만
+(async () => {
+  const PID = 'sewon_weeknote', KEY = 'sewon_weeknote', C = '#6b3d8f', RAW = 'https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/';
+  const T = window.top.document;
+  const allDocs = (d, a = []) => { a.push(d); d.querySelectorAll('iframe,frame').forEach(f => { try { f.contentDocument && allDocs(f.contentDocument, a); } catch (x) {} }); return a; };
+  const host = allDocs(T).filter(d => d.body && d.body.tagName === 'BODY' && !/Top_Menu|Left_Menu|Calendar|P0\d+FR/i.test(d.location.pathname) && d.location.href !== 'about:blank').pop() || T;
+  const old = host.getElementById(PID); if (old) { old.remove(); return; }
+  const p2 = n => String(n).padStart(2, '0'), num = v => +(String(v || '0').replace(/[^\d-]/g, '') || 0) || 0, digits = v => String(v || '').replace(/\D/g, '');
+  const fmt = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()), par = s => { const a = s.split('-').map(Number); return new Date(a[0], a[1] - 1, a[2]); };
+  const add = (s, n) => { const d = par(s); d.setDate(d.getDate() + n); return fmt(d); }, today = () => fmt(new Date()), sunOf = s => add(s, -par(s).getDay());
+  const WD = '일월화수목금토', md = s => +s.slice(5, 7) + '/' + +s.slice(8), won = n => n.toLocaleString('ko-KR') + '원', sleep = ms => new Promise(r => setTimeout(r, ms));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const load = () => { let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {} return { n: Array.isArray(o.n) ? o.n : [], ov: o.ov || {}, tf: o.tf || {}, rot: o.rot || {}, st: o.st || '' }; };
+  const mut = f => { const o = load(); f(o); const lim = add(today(), -120); o.n = o.n.filter(x => x.d > lim); ['ov', 'tf', 'rot'].forEach(k => Object.keys(o[k]).forEach(w => { if (w < lim) delete o[k][w]; })); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { msg('저장 공간이 부족해서 저장하지 못했어요.'); } };
+
+  // ── 소식·메모 읽기
+  const KIND = [['case', '고객 사례'], ['promo', '행사'], ['etc', '매장·재고'], ['traffic', '트래픽'], ['react', '반응'], ['comp', '경쟁사'], ['edu', '교육'], ['plan', '계획']];
+  function kindOf(t) {
+    const cs = /고객|손님|여성|남성|\d0대|[가-힣]{2,3}님|신규|기존/.test(t) && /구매|입점|방문|고민|결제|문의|보고/.test(t);
+    if (/경쟁|코치|롱샴|루이비통|디올|샤넬|구찌|프라다|버버리|셀린|로에베|생로랑|페라가모|토즈/.test(t) && !cs) return 'comp';
+    if (/교육|이수|러닝플러스|스포트라이트/.test(t)) return 'edu';
+    if (/트래픽|관광객|외국인|크루즈|유입|우천|태풍/.test(t)) return 'traffic';
+    if (/프로모션|마크다운|시즌오프|사은|상품권|할인|세일|행사|환원/.test(t) && !(cs && /구매|고민|결제/.test(t))) return 'promo';
+    if (cs) return 'case';
+    if (/반응|가격저항|선호|의견/.test(t)) return 'react';
+    if (/목표|하기$|할 것$/.test(t)) return 'plan';
+    return 'etc';
+  }
+  // 글 속 날짜: 12/28(월), 12월 28일, 28일부터, 12/18~20 → [{a 시작, b 끝(없으면 '')}]
+  function dates(t, base) {
+    const out = [], by = +base.slice(0, 4), bm = +base.slice(5, 7), bd = +base.slice(8);
+    const mk = (m, d) => { if (m < 1 || m > 12 || d < 1 || d > 31) return ''; return [by - 1, by, by + 1].map(y => y + '-' + p2(m) + '-' + p2(d)).sort((x, y) => Math.abs(par(x) - par(base)) - Math.abs(par(y) - par(base)))[0]; };
+    const one = '(\\d{1,2})\\s*(?:/|월)\\s*(\\d{1,2})(?!\\d|\\s*(?:만|개|명|%|건|위))\\s*일?\\s*(?:\\([^)]{1,4}\\))?', re = new RegExp(one + '(?:\\s*[~–-]\\s*(?:' + one + '|(\\d{1,2})일?(?!\\d|\\s*(?:만|개|명|%|건))))?|(?:^|[^\\d/월.])(\\d{1,2})일(?!\\s*(?:간|동안|차|전|후|이내|\\d))', 'g');
+    let m; while ((m = re.exec(t))) {
+      if (m[6]) { const d = +m[6]; let mm = bm; if (d < bd - 15) mm = bm % 12 + 1; const x = mk(mm, d); if (x) out.push({ a: x, b: '' }); continue; }
+      const a = mk(+m[1], +m[2]); if (!a) continue; const b = m[3] ? mk(+m[3], +m[4]) : m[5] ? mk(+m[1], +m[5]) : ''; out.push({ a, b: b && b >= a ? b : '' });
+    }
+    return out;
+  }
+  // 붙여넣은 글(메일 포함)을 항목으로 나눔: 인사말·연락처는 버리고, '기간 : …' 같은 줄은 바로 위 항목에 붙임
+  function split(tx) {
+    const L = [];
+    String(tx).replace(/\r/g, '').split('\n').forEach(s => {
+      s = s.replace(/\u00a0/g, ' ').replace(/01[016789][-. ]?\d{3,4}[-. ]?\d{4}/g, '').replace(/^\s*(?:[lo]\s{2,}|[-–—*•·▶■●◆>✔|ㅇ]+\s*)+/, '').replace(/\s+/g, ' ').trim();
+      if (s.length < 4 || /^(안녕하세요|감사합니다|고맙습니다|수고|좋은 하루|즐거운|보낸 ?사람|받는 ?사람|제목|날짜|참조|첨부|from|to|cc|subject|sent|date)\b/i.test(s) || /^(안녕하세요|감사합니다|수고하세요)/.test(s) || /^.{0,12}(입니다|드림|올림)\.?$/.test(s) || /연락 ?(주세요|바랍니다|부탁)|문의 ?(주세요|바랍니다)/.test(s)) return;
+      const kv = s.match(/^(기간|할인율|일시|장소|대상|혜택|금액)\s*[:：]\s*(.+)$/);
+      if (kv && L.length) L[L.length - 1] += ' / ' + kv[1] + ' ' + kv[2]; else L.push(s);
+    });
+    return L;
+  }
+  const END = [[/(진행)?하고자 합니다$/, (m, a) => (a || '') + ' 예정'], [/예정입니다$/, '예정'], [/(하였|했)습니다$|했어요$/, '함'], [/(되었|됐)습니다$|됐어요$/, '됨'], [/있습니다$|있어요$/, '있음'], [/없습니다$|없어요$/, '없음'], [/바랍니다$/, '바람'], [/합니다$|해요$/, '함'], [/됩니다$|돼요$/, '됨'], [/입니다$|이에요$|예요$/, '임'], [/갔(습니다|어요)$/, '감'], [/왔(습니다|어요)$/, '옴'], [/샀(습니다|어요)$/, '구매함'], [/습니다$/, '음']];
+  const tone = t => t.split(/(?<=[.!?])\s+/).map(s => { s = s.replace(/[.!~\s]+$/, ''); for (const e of END) if (e[0].test(s)) { s = s.replace(e[0], e[1]); break; } return s.replace(/\s+/g, ' ').trim(); }).filter(Boolean).join('. ') + (/[.)]$/.test(t.trim()) || /[가-힣]$/.test(t.trim()) ? '.' : '');
+
+  // ── 화면
+  const P = host.createElement('div'); P.id = PID;
+  P.style.cssText = 'position:fixed;top:16px;right:10px;width:640px;max-width:calc(100vw - 20px);max-height:calc(100vh - 28px);box-sizing:border-box;overflow:auto;z-index:99999;background:#fff;border:2px solid ' + C + ';border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.35);font:13px "Malgun Gothic",sans-serif;color:#222';
+  const I = '#' + PID;
+  P.innerHTML = '<style>' + I + ' button{box-sizing:border-box;height:28px;padding:0 10px;border:1px solid ' + C + ';border-radius:6px;background:#f5effa;color:' + C + ';font:bold 12px "Malgun Gothic",sans-serif;white-space:nowrap;cursor:pointer}' + I + ' button.m{background:' + C + ';color:#fff}' +
+    I + ' .b{padding:10px 12px 12px}' + I + ' .r{display:flex;gap:6px;align-items:center;flex-wrap:wrap}' + I + ' .bx{border:1px solid #d8cfe2;border-radius:8px;padding:10px;margin-top:10px}' + I + ' .r>b{flex:1;min-width:0;color:' + C + '}' + I + ' .s{color:#777;font-size:12px}' +
+    I + ' input,' + I + ' select{box-sizing:border-box;height:28px;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;background:#fff;font:12px "Malgun Gothic",sans-serif}' + I + ' textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1px solid #d8cfe2;border-radius:6px;font:12px/1.6 "Malgun Gothic",sans-serif;resize:vertical}' +
+    I + ' .n{display:flex;gap:6px;align-items:flex-start;padding:5px 0;border-top:1px solid #eee}' + I + ' .n>span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.5}' + I + ' .x{cursor:pointer;color:#999;padding:4px}' + I + ' .ok{color:#1a7f37}</style>' +
+    '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="flex:1;font-size:14px">주간보고 글</b><span data-x style="cursor:pointer;font-size:18px;padding:0 4px">✕</span></div>' +
+    '<div class="b"><div class="r"><button data-w="-7">◀</button><span data-lab style="font-weight:bold;white-space:nowrap"></span><button data-w="7">▶</button><button data-go style="margin-left:auto">세원 다시 조회</button></div>' +
+    '<div class="bx"><div class="r"><b>새 소식·메모</b><span class="s">메일을 통째로 붙여넣어도 돼요</span></div><textarea data-in style="height:64px" placeholder="예) 12/28(월) LNY 런칭 및 디스플레이 변경&#10;예) 신규 40대 여성 고객, 데일리백 찾아 베이스워터 구매"></textarea><div class="r" style="margin-top:6px"><input data-d type="date"><button class="m" data-add style="flex:1">반영하기</button></div><div data-notes style="margin-top:8px;max-height:200px;overflow:auto"></div></div>' +
+    '<div class="bx"><div class="r"><span style="width:60px;font-weight:bold;color:' + C + '">입점 수</span><input data-tf placeholder="일~토 순서로 (엑셀 칸 복사해서 붙여넣기) 예: 13 4 5 10 11 12" style="flex:1;min-width:180px"></div><div class="r" style="margin-top:6px"><span style="width:60px;font-weight:bold;color:' + C + '">직원</span><input data-st placeholder="계획을 쓸 직원 이름 (쉼표로)" style="flex:1;min-width:180px"></div></div>' +
+    '<div data-msg class="s" style="margin-top:10px"></div><div data-out></div></div>';
+  host.body.appendChild(P);
+  const $ = s => P.querySelector(s), msg = t => { $('[data-msg]').innerHTML = t; };
+  let W = sunOf(today()), D = null, seq = 0; // W 보고 주의 일요일, D 세원에서 모은 숫자
+
+  // ── 세원 조회
+  async function rows(a, b) {
+    const L = await Promise.all([0, 1, 2, 3, 4, 5, 6, 7, 8].map(async st => {
+      const q = new URLSearchParams({ h_act_yn: 'Y', h_excel: 'N', txt_sdate: a, txt_edate: b, Txt_StyleNo: '', sel_zone: '', sel_sletype: st }), r = await fetch('/mulberry/01_Sale/P01031FR.asp?' + q, { credentials: 'include' });
+      return [...new DOMParser().parseFromString(new TextDecoder('euc-kr').decode(await r.arrayBuffer()), 'text/html').querySelectorAll('tr')].filter(t => !t.querySelector('table')).map(t => [...t.cells].map(c => c.textContent.replace(/\s+/g, ' ').trim())).filter(c => c.length >= 19 && /^\d{4}-\d\d-\d\d$/.test(c[0]) && c[0] >= a && c[0] <= b);
+    }));
+    return [].concat(...L);
+  }
+  async function joinDates(sd, ed) { // 가입일 (판매 내역 복사와 같은 방식: 안 보이는 창에서 고객 조회)
+    const f = host.createElement('iframe'); f.style.cssText = 'position:absolute;width:1px;height:1px;left:-9999px'; f.src = '/mulberry/05_Cust/ZZ_Main_Frame.asp?menu=02'; host.body.appendChild(f);
+    await Promise.race([new Promise(r => f.onload = r), sleep(15000)]);
+    try {
+      const fm = f.contentDocument.forms.fm, w = f.contentWindow, radio = (n, v) => [...fm.elements].filter(e => e.name === n).forEach(e => e.checked = e.value === v);
+      radio('Rdo_Gu1', 'A'); radio('Rdo_Gu5', 'A'); fm.txt_sdate.value = sd; fm.txt_edate.value = ed;
+      allDocs(w.document).forEach(d => { if (d.location.href.includes('P05021FR')) d.__ynOld = 1; }); w.sbCheck('S');
+      for (let i = 0; i < 60; i++) {
+        await sleep(400); const d = allDocs(w.document).find(d => d.location.href.includes('P05021FR') && !d.__ynOld); if (!d || d.readyState !== 'complete' || !d.body) continue;
+        const R = [...d.querySelectorAll('tr')].filter(t => !t.querySelector('table')).map(t => [...t.cells].map(c => c.textContent.trim())).filter(t => t.length > 8 && /^\d+$/.test(t[0]));
+        if (R.length || /조회된 정보가 없습니다/.test(d.body.textContent)) { const m = {}; R.forEach(t => { m[digits(t[3])] = t[6]; }); return m; }
+      }
+      return null;
+    } catch (e) { return null; } finally { f.remove(); }
+  }
+  const sum = L => L.reduce((s, c) => s + num(c[18]), 0);
+  function digest(R, jd, off) {
+    const cu = {}, tk = {}, day = [0, 0, 0, 0, 0, 0, 0], ty = { 정상: 0, 마크다운: 0, 프로모션: 0, MFS: 0 }, tm = { 정상: 0, 마크다운: 0, 프로모션: 0, MFS: 0 }, cat = { 가방: 0, 지갑: 0, 스카프: 0, 기타: 0 }, it = [], st = {}, ret = [];
+    const tn = v => /MFS/i.test(v) ? 'MFS' : /인하/.test(v) ? '마크다운' : /할인|행사|프로모션/.test(v) ? '프로모션' : '정상';
+    let bb = 0, blank = 0;
+    R.forEach(c => {
+      const ph = digits(c[10]), k = c[9] || ph ? c[9] + '|' + ph : '비회원' + blank++, q = num(c[15]), a = num(c[18]), o = cu[k] || (cu[k] = { ph, s: 0, L: {}, d: [] }), code = c[3].toUpperCase(); o.s += a; day[par(c[0]).getDay()] += a; if (q > 0) o.d.push(c[0]);
+      const e = c[1] || '-'; st[e] = st[e] || { a: 0, x: 0 }; st[e].a += a;
+      if (/^ZAX/.test(code)) { bb++; o.bb = (o.bb || 0) + 1; tk[c[0] + k + e] = 1; return; } if (q > 0) tk[c[0] + k + e] = 1;
+      const x = o.L[code] || (o.L[code] = { code, en: c[5] !== c[3] ? c[5] : '', t: tn(c[12]), q: 0, a: 0, d: c[0], e, neg: 0 }); x.q += q; x.a += a; if (q < 0) x.neg = 1;
+    });
+    let nw = [0, 0], od = [0, 0], cross = [], un = 0, bbBuy = 0;
+    Object.values(cu).forEach(o => {
+      const L = Object.values(o.L), P1 = L.filter(x => x.q > 0); L.filter(x => x.neg).forEach(x => ret.push(x));
+      if (P1.reduce((s, x) => s + x.q, 0) > 1) { cross.push({ s: P1.reduce((s, x) => s + x.a, 0), L: P1 }); if (st[P1[0].e]) st[P1[0].e].x++; }
+      P1.forEach(x => { it.push(x); ty[x.t] += x.q; tm[x.t] += x.a; const n = (x.en + ' ' + x.code).toLowerCase(); x.c = /^v|scarf|shawl|muffler/.test(n) || /^V/.test(x.code) ? '스카프' : /^H[HSBG]/.test(x.code) || /mini (alexa|bays|iris|rox|lily|darley|zip)|small darley sat/.test(n) ? '가방' : /^RL/.test(x.code) ? '지갑' : '기타'; cat[x.c] += x.q; x.nm = off && /[가-힣]/.test(off[x.code] || '') ? off[x.code] : x.en || x.code; });
+      if (P1.length && o.bb) bbBuy += o.bb; if (!P1.length && o.s <= 0) return; const j = jd && o.ph ? jd[o.ph] : ''; if (!j) { un++; return; } const g = o.d.indexOf(j) >= 0 ? nw : od; g[0]++; g[1] += o.s;
+    });
+    return { tot: sum(R), day, ty, tm, cat, it: it.sort((a, b) => b.a - a.a), st, ret, bb, bbBuy, tk: Object.keys(tk).length, nw, od, un, cross: cross.sort((a, b) => b.s - a.s), n: it.reduce((s, x) => s + x.q, 0) };
+  }
+  async function run() {
+    const my = ++seq; $('[data-lab]').textContent = md(W) + '(일) ~ ' + md(add(W, 6)) + '(토)'; $('[data-d]').value = today() >= W && today() <= add(W, 6) ? today() : add(W, 6); const o = load(); $('[data-tf]').value = o.tf[W] || ''; D = null; notes(); $('[data-out]').innerHTML = ''; msg('세원에서 판매 내역을 조회하고 있어요… (10초쯤)');
+    try {
+      const E = add(W, 6), G = await Promise.all([rows(W, E), rows(add(W, -364), add(E, -364)), rows(add(W, -357), add(E, -357))]); if (my !== seq || !P.isConnected) return;
+      let off = null; try { if (!window.sewonOfficial) (0, eval)(await (await fetch(RAW + 'siblings.js?t=' + Date.now(), { cache: 'no-store' })).text()); off = (await window.sewonOfficial()).byCode; } catch (e) {}
+      const jd = G[0].length ? await joinDates(W, E) : {}; if (my !== seq || !P.isConnected) return;
+      D = digest(G[0], jd, off); D.jd = !!jd; D.ly = sum(G[1]); D.next = sum(G[2]); D.w = W;
+      const names = Object.keys(D.st).filter(n => n !== '-'); let ord = []; try { ord = (localStorage.getItem('nvx_emp_order') || '').split(',').map(s => s.trim()).filter(Boolean); } catch (e) {}
+      if (!$('[data-st]').value) $('[data-st]').value = o.st || (ord.filter(n => names.indexOf(n) >= 0).concat(names.filter(n => ord.indexOf(n) < 0))).join(', ');
+      draw();
+    } catch (e) { if (my === seq) msg('<span style="color:#c62828">세원 조회가 안 됐어요. 로그인을 확인하고 [세원 다시 조회]를 눌러 주세요.</span>'); }
+  }
+
+  // ── 글 만들기
+  const pick = (L, i) => L[((i % L.length) + L.length) % L.length];
+  function crm() { // 행사 문자(camp.js)에서 이번 주에 보낸 인원
+    try {
+      const d = JSON.parse(localStorage.getItem('sewon_camp') || '{}'), k = (JSON.parse(localStorage.getItem('sewon_camp_call') || '{}') || {})[W] || '', E = add(W, 6); let n = 0; const M = [];
+      (d.c || []).forEach(c => { const m = Object.keys(c.sent || {}).filter(p => c.sent[p] >= W && c.sent[p] <= E).length; if (m) { n += m; M.push(c.name.replace(/^\d+월\s*/, '')); } });
+      return n ? { n, t: M.join(', ') + ' 고객 CRM (LMS' + (k ? ', 콜링' + (/^\d+$/.test(k) ? ' ' + k + '명' : '') : '') + ') 총 ' + n + '명' } : null;
+    } catch (e) { return null; }
+  }
+  function mine(o) { // 이 주에 쓸 소식: 이 주에 적은 것 + 날짜가 이번 주·다음 주에 걸친 것
+    const E = add(W, 6), N1 = add(W, 7), N2 = add(W, 13);
+    return o.n.map(x => { const ds = dates(x.t, x.d), here = x.d >= W && x.d <= E, nx = ds.filter(r => (r.a >= N1 && r.a <= N2) || (r.b && r.b >= N1 && r.b <= N2)), nw = ds.some(r => r.a <= E && (r.b ? r.b >= W : r.a >= W)); return { x, here, nx: nx.length ? (nx[0].a >= N1 ? nx[0].a : nx[0].b) : '', now: nw }; }).filter(m => m.here || m.nx || (m.now && m.x.k === 'promo' && m.x.d <= E));
+  }
+  function write(o) {
+    const M = mine(o), rot = o.rot[W] || {}, wk = Math.round(par(W) / 6048e5), of = (k, f) => M.filter(m => m.here && m.x.k === k && (!f || f(m))).map(m => tone(m.x.t)), out = [], R = k => wk + (rot[k] || 0), pc = (a, b) => b ? Math.round(a / b * 100) : 0;
+    const tf = (o.tf[W] || '').split(/[^\d]+/).filter(Boolean).map(Number).slice(0, 7), tt = tf.reduce((s, v) => s + v, 0), uniq = L => L.filter((v, i) => v && L.indexOf(v) === i), S = D, bags = S.it.filter(x => x.c === '가방'), names = L => uniq(L.map(x => x.nm)).slice(0, 3).join(', '), hot = names(bags.length ? bags : S.it), sale = S.it.filter(x => x.t !== '정상'), sq = sale.reduce((s, x) => s + x.q, 0), sa = sale.reduce((s, x) => s + x.a, 0);
+    const best = S.day.indexOf(Math.max(...S.day)), buy = M.filter(m => m.here && m.x.k === 'case' && /구매|결제/.test(m.x.t) && !/고민|예정|보류|미구매/.test(m.x.t)).map(m => tone(m.x.t)), think = of('case', m => buy.indexOf(tone(m.x.t)) < 0), c = crm();
+    // X7 매출
+    let H = [];
+    if (S.n && S.day[best] / S.tot >= .35) H.push(md(add(W, best)) + '(' + WD[best] + ') 하루 ' + won(S.day[best]) + '으로 주간 매출의 ' + pc(S.day[best], S.tot) + '%를 차지함.');
+    if (S.it[0]) H.push(S.it[0].nm + ' 제품이 ' + won(Math.round(S.it[0].a / S.it[0].q)) + '으로 단일 제품 최고 판매금액.');
+    if (S.ly > 0) H.push('전년 동주(' + won(S.ly) + ') 대비 ' + (S.tot >= S.ly ? '+' : '') + pc(S.tot - S.ly, S.ly) + '%.');
+    if (S.cross[0]) H.push(uniq(S.cross[0].L.map(x => x.nm)).join(' + ') + ' 동시 구매로 ' + won(S.cross[0].s) + ' 매출 기록.');
+    if (S.cat.지갑 + S.cat.스카프) H.push('가방 외 ' + [S.cat.지갑 ? '지갑·소품 ' + S.cat.지갑 + '개' : '', S.cat.스카프 ? '스카프 ' + S.cat.스카프 + '개' : ''].filter(Boolean).join(', ') + '가 함께 판매됨.');
+    if (S.n && S.ty.정상 / S.n >= .5) H.push('정상 상품이 판매의 ' + pc(S.ty.정상, S.n) + '%로 정상가 중심의 판매가 이루어짐.'); else if (sq) H.push('할인 상품이 판매의 ' + pc(sq, S.n) + '%로 행사 상품 중심의 판매가 이루어짐.');
+    H = H.map((v, i) => pick(H, i + (rot.X7 || 0) * 3)).slice(0, 3);
+    if (S.n) out.push(['X7', '매출 코멘트', [S.jd && S.nw[0] + S.od[0] ? '신규 ' + S.nw[0] + '명 ' + won(S.nw[1]) + ' / 기존 ' + S.od[0] + '명 ' + won(S.od[1]) + ', 합계 ' + won(S.tot) : '합계 ' + won(S.tot), Object.keys(S.ty).filter(k => S.ty[k]).map(k => k + ' ' + S.ty[k] + '개').join(' / ') + ' - 총 ' + S.n + '개' + (S.cross.length ? ', 크로스셀링 ' + S.cross.length + '건' : '') + (S.bb ? ', 바이백 ' + S.bb + '건' : '')].concat(H, buy, c ? [c.t] : []), 1]);
+    // C51 트래픽
+    const Tr = [];
+    if (tt) { const mx = tf.indexOf(Math.max(...tf)), we = (tf[0] || 0) + (tf[6] || 0); Tr.push('총 ' + tt + '명 입점, 구매 ' + S.tk + '건으로 CVR ' + pc(S.tk, tt) + '%.', md(add(W, mx)) + '(' + WD[mx] + ') ' + tf[mx] + '명으로 가장 많았으며, 주말 ' + we + '명 / 주중 ' + (tt - we) + '명.'); }
+    const Tt = Tr.concat(of('traffic')); if (Tt.length) out.push(['C51', '트래픽', Tt]);
+    // C77 고객
+    const Cu = []; if (S.jd && S.nw[0] + S.od[0]) { const a = S.nw[0] + S.od[0], n = S.nw[0] >= S.od[0]; Cu.push(pick([(n ? '신규' : '기존') + ' 고객 비중이 ' + pc(Math.max(S.nw[0], S.od[0]), a) + '%로 ' + (n ? '신규 고객 중심의 구매가 이루어짐.' : '기존 고객의 재구매가 중심이 됨.'), '신규 ' + S.nw[0] + '명, 기존 ' + S.od[0] + '명 구매. 1인당 구매 금액은 신규 ' + won(S.nw[0] ? Math.round(S.nw[1] / S.nw[0]) : 0) + ', 기존 ' + won(S.od[0] ? Math.round(S.od[1] / S.od[0]) : 0) + '.'], R('C77'))); }
+    if (hot) Cu.push(pick([hot + ' 등이 판매됨.', '판매 상품은 ' + hot + ' 순으로 금액이 높았음.'], R('C77'))); if (S.bb) Cu.push('바이백 ' + S.bb + '건 진행' + (S.bbBuy === S.bb ? ', 새 제품 구매로 연결함.' : '함.'));
+    if (Cu.length + think.length) out.push(['C77', '고객', Cu.concat(think), 1]);
+    // N81·N82 행사, AB81 경쟁사
+    const Pr = M.filter(m => m.x.k === 'promo' && m.now && m.x.d <= add(W, 6)).map(m => m.x.t), dept = Pr.filter(t => /롯데|백화점|카드|사은|상품권|히든/.test(t)), mul = Pr.filter(t => dept.indexOf(t) < 0);
+    if (dept.length) out.push(['N81', '백화점 프로모션', dept]); if (mul.length) out.push(['N82', '멀버리 프로모션', mul]); if (of('comp').length) out.push(['AB81', '경쟁사·홍보', of('comp')]);
+    // C85 프로모션 반응
+    const Re = sq ? [pick(['할인 상품 ' + sq + '개 판매(' + won(sa) + ', 매출의 ' + pc(sa, S.tot) + '%). ' + names(sale) + ' 등이 판매됨.', Object.keys(S.ty).filter(k => k !== '정상' && S.ty[k]).map(k => k + ' ' + S.ty[k] + '개').join(', ') + ' 판매로 전체 매출의 ' + pc(sa, S.tot) + '%를 차지함. 주요 상품은 ' + names(sale) + '.'], R('C85'))] : []; const Rx = Re.concat(of('react')); if (Rx.length) out.push(['C85', '프로모션 반응', Rx, sq ? 1 : 0]);
+    const Et = of('etc', m => !m.nx); if (Et.length) out.push(['C88', '기타 (재고·매장)', Et]);
+    // 다음 주 계획
+    const Nx = M.filter(m => m.nx && !/^(case|traffic|comp)$/.test(m.x.k)).sort((a, b) => a.nx < b.nx ? -1 : 1), has = re => Nx.filter(m => re.test(m.x.t))[0], cut = t => { t = tone(t); return t.length > 90 ? t.slice(0, 88).replace(/[\s,/·]+\S*$/, '') + '.' : t; };
+    const end = has(/(마크다운|시즌오프|세일|프로모션).{0,20}(종료|마감|마지막|까지)|(종료|마감).{0,12}(마크다운|시즌오프|세일)/), prs = Nx.filter(m => /프로모션|할인/.test(m.x.t) && /부터|시작|기간|진행/.test(m.x.t)), pr = prs.filter(m => /\d\s*%/.test(m.x.t))[0] || prs[0], la = has(/런칭|론칭|신상|LNY|출시|컬렉션/i), gi = has(/사은|상품권/), pct = pr && (pr.x.t.match(/\d{1,2}\s*%/) || [''])[0], pn = pct ? pct + ' 프로모션' : '프로모션';
+    const ln = la && (/LNY/i.test(la.x.t) ? 'LNY' : (la.x.t.match(/([가-힣A-Za-z]+)\s*(런칭|론칭|출시|컬렉션)/) || ['', '신상품'])[1]);
+    const nd = (m, last) => { const L = []; dates(m.x.t, m.x.d).forEach(v => [v.a, v.b].forEach(x => { if (x && x >= add(W, 7) && x <= add(W, 13)) L.push(x); })); L.sort(); return md(last ? L[L.length - 1] : L[0]); };
+    const ew = end && (end.x.t.match(/마크다운|시즌오프|세일/) || end.x.t.match(/프로모션/) || ['행사'])[0], done = [], SC = []; // SC 다음 주 일정 문장, done 문장으로 쓴 소식
+    if (end) { done.push(end); SC.push(nd(end) + ' ' + ew + ' 마지막 날까지 판매에 집중.'); }
+    if (pr) { done.push(...prs); SC.push(nd(pr, 1) + '부터 ' + pn + ' 진행. 해당 상품과 가격을 미리 숙지하고 진열 변경.'); }
+    if (la) { done.push(la); SC.push(nd(la) + ' ' + ln + ' 런칭에 맞춰 디스플레이 변경 및 신상품 숙지.'); }
+    if (gi && gi !== pr) { done.push(gi); SC.push(nd(gi) + ' 사은행사 일정에 맞춰 관심 고객 방문 약속 확보.'); }
+    Nx.forEach(m => { if (m.x.k === 'promo' && end && /마크다운|시즌오프/.test(m.x.t) && !/부터/.test(m.x.t)) done.push(m); });
+    const loose = M.filter(m => m.here && m.x.k === 'promo' && !dates(m.x.t, m.x.d).length); // 날짜 없는 행사 소식
+    const EV = []; // 다음 주 일정에서 나온 계획
+    if (end) EV.push(ew + ' 종료 전까지 구매를 고민 중인 고객에게 우선 연락하여 마지막 구매 기회를 안내.'); if (pr) EV.push(pn + ' 해당 상품을 숙지하고 비구매 캡춰 고객의 관심 상품과 맞춰 개별 안내.', '신규 입점 고객에게 ' + pn + ' 상품을 먼저 제안하고, 정상 상품과 비교 안내하여 구매 전환 유도.'); if (la) EV.push(ln + ' 런칭에 맞춰 신상품에 관심 있을 기존 고객을 선별하여 CRM 진행.', ln + ' 진열을 활용해 매장 앞 고객의 입점을 유도하고 신상품을 한 번씩 소개하기.'); if (gi) EV.push('사은 혜택을 기다리는 고객에게 일정과 금액대를 미리 안내하여 행사 기간 방문 약속 잡기.');
+    const GA = ['비구매 캡춰 고객의 관심 상품을 다시 확인하여 맞춤 상품 제안. 구매 전환 1건 목표.', '이번 주 신규 구매 고객에게 사후 연락하여 재방문으로 이어질 수 있도록 관계 형성.', '바이백 문의 고객 콜링으로 방문 예약 연결 및 새 제품 구매 유도.', '최근 6개월 내 방문이 없는 기존 고객을 선별하여 개별 CRM 진행. 방문 약속 2건 목표.', '매장 앞에서 망설이는 고객에게 먼저 다가가 입점 유도. 비구매 캡춰 3건 목표.', '고민 후 돌아간 고객에게 당일 안에 상품 사진과 가격을 문자로 안내하여 재방문 유도.', '입점이 많은 시간대에 매장 앞 응대를 집중하고 목적 구매 고객을 놓치지 않기.', '고객별 구매 이력을 확인하여 보유하지 않은 디자인과 컬러 위주로 제안.'];
+    const GB = [S.cat.스카프 ? '가방 구매 고객에게 어울리는 스카프를 함께 착용 제안. 크로스셀링 1건 목표.' : '이번 주 판매가 없었던 스카프를 가방과 함께 제안. 크로스셀링 1건 목표.', S.cat.지갑 ? '가방과 같은 컬러의 지갑을 연결 제안하여 객단가 향상. 크로스셀링 1건 목표.' : '이번 주 판매가 없었던 지갑·카드홀더를 선물용으로 제안. 1건 목표.', hot ? hot.split(', ')[0] + '처럼 반응이 좋았던 상품을 우선 제안하고 재고와 컬러를 미리 확인.' : '주력 가방의 재고와 컬러를 미리 확인하고 우선 제안.', S.n && S.ty.정상 / S.n < .5 ? '할인 상품 고객에게 정상 상품도 함께 비교 안내하여 정상 판매 비중 높이기.' : '정상 상품의 소재와 수납력을 강조하여 할인 없이도 구매로 이어지도록 설명 강화.', S.nw[0] < S.od[0] ? '신규 고객 비중을 높이기 위해 첫 방문 고객 응대와 고객 카드 등록에 집중.' : '기존 고객 재구매를 높이기 위해 관심 상품 입고 시 먼저 안내.', '선물 목적 고객에게 예산대별 상품을 2~3개씩 바로 제안할 수 있도록 준비.'];
+    const GS = ['직원별 매출 목표와 진행 상황을 매일 점검하고, 고객 정보와 판매 기회를 공유하여 서로 서포트.', '입점이 많은 시간대에 근무를 집중하고, 매장 앞에 한 명은 항상 대기하도록 운영.', '비구매 캡춰 고객을 직원별로 나눠 재방문을 관리하고 주중 진행 상황을 점검.', '진열과 컬러 구성을 점검하여 매장 앞 고객의 시선을 끌 수 있도록 디스플레이 관리.', '객단가 향상을 위해 가방과 소품을 함께 제안하는 응대를 직원 간 공유.'];
+    out.push(['J92', '다음 주 매장 계획', uniq(SC.concat(Nx.filter(m => done.indexOf(m) < 0).concat(loose).map(m => cut(m.x.t)))).concat(of('plan', m => !m.nx), pick(GS, R('J92')), S.next > 0 ? '전년 같은 주 매출 ' + won(S.next) + ' 감안하여 목표 관리.' : ''), 1]);
+    const used = {}, take = (L, i) => { for (let j = 0; j < L.length; j++) { const v = pick(L, i + j); if (!used[v]) { used[v] = 1; return v; } } return pick(L, i); };
+    ($('[data-st]').value || '').split(/[,，\s]+/).filter(Boolean).slice(0, 6).forEach((n, i) => { const k = 'J' + (93 + i), r = rot[k] || 0; out.push([k, n + ' 계획', [EV.length && i < EV.length ? take(EV, i + r) : take(GA, wk + i * 3 + r), i % 2 || EV.length > i ? take(i % 2 ? GA : GB, wk + i * 2 + r) : take(GB, wk + i + r)], 1]); });
+    if (of('edu').length) out.push(['C101', '교육', of('edu')]);
+    return out.map(x => [x[0], x[1], uniq(x[2]).join('\n').replace(/\.\.+/g, '.'), x[3]]);
+  }
+  function draw() {
+    const o = load(), ov = o.ov[W] || {}; notes(); if (!D) return;
+    const L = write(o), t = today(), part = t >= W && t <= add(W, 6);
+    msg('<span class="ok">✓</span> 세원 숫자 반영' + (part ? ' · <b>' + md(t) + ' 지금까지</b>의 숫자예요' : '') + (D.jd ? '' : ' · 신규/기존은 조회가 안 돼서 뺐어요') + (D.un && D.jd ? ' · 신규/기존을 모르는 고객 ' + D.un + '명은 인원에서 뺐어요' : '') + (D.ret.length ? '<br>반품: ' + esc(D.ret.map(x => x.nm || x.en || x.code).join(', ')) + ' (개수에서 뺐어요)' : '') + '<br>계획은 정해 둔 문구에서 고른 제안이에요. 실제로 할 일에 맞게 고쳐 주세요.');
+    $('[data-out]').innerHTML = L.map(x => '<div class="bx"><div class="r"><b>' + esc(x[1]) + ' <span class="s" style="font-weight:normal">' + x[0] + (ov[x[0]] != null ? ' · 직접 고침' : '') + '</span></b>' + (ov[x[0]] != null ? '<button data-re="' + x[0] + '">처음대로</button>' : x[3] ? '<button data-ro="' + x[0] + '">다른 문구</button>' : '') + '<button class="m" data-cp="' + x[0] + '">복사</button></div><textarea data-c="' + x[0] + '">' + esc(ov[x[0]] != null ? ov[x[0]] : x[2]) + '</textarea></div>').join('');
+    P.querySelectorAll('[data-c]').forEach(a => { a.style.height = Math.min(260, a.scrollHeight + 4) + 'px'; });
+  }
+  function notes() {
+    const M = mine(load()).sort((a, b) => a.x.d < b.x.d ? 1 : -1);
+    $('[data-notes]').innerHTML = M.length ? M.map(m => '<div class="n"><span>' + esc(m.x.t) + '<br><span class="s">' + md(m.x.d) + ' 적음' + (m.nx && m.x.k !== 'case' ? ' · <b class="ok">' + md(m.nx) + ' 다음 주 계획에 반영</b>' : '') + '</span></span><select data-k="' + m.x.id + '">' + KIND.map(k => '<option value="' + k[0] + '"' + (k[0] === m.x.k ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select><span class="x" style="flex:none" data-del="' + m.x.id + '" title="지우기">✕</span></div>').join('') : '<div class="s">아직 넣은 소식이 없어요. 넣으면 아래 글과 계획에 바로 들어가요.</div>';
+  }
+  function copy(b, v) { const x = host.createElement('textarea'); let ok = false; x.value = v; x.style.cssText = 'position:fixed;top:0;left:-999px'; host.body.appendChild(x); x.select(); try { ok = host.execCommand('copy'); } catch (e) {} x.remove(); const t = b.dataset.t || (b.dataset.t = b.textContent); b.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(() => b.textContent = t, 1500); }
+  P.addEventListener('click', e => {
+    const g = a => e.target.closest('[' + a + ']'); let b;
+    if (g('data-x')) return P.remove();
+    if ((b = g('data-w'))) { W = add(W, +b.dataset.w); return run(); }
+    if (g('data-go')) return run();
+    if (g('data-add')) { const a = $('[data-in]'), L = split(a.value), d = $('[data-d]').value || today(); if (!L.length) return a.focus(); mut(o => { L.forEach((t, i) => { if (!o.n.some(x => x.t === t && x.d === d)) o.n.push({ id: Date.now().toString(36) + i, d, t, k: kindOf(t) }); }); }); a.value = ''; return draw(); }
+    if ((b = g('data-del'))) { mut(o => { o.n = o.n.filter(x => x.id !== b.dataset.del); }); return draw(); }
+    if ((b = g('data-ro'))) { mut(o => { const r = o.rot[W] = o.rot[W] || {}; r[b.dataset.ro] = (r[b.dataset.ro] || 0) + 1; }); return draw(); }
+    if ((b = g('data-re'))) { mut(o => { if (o.ov[W]) delete o.ov[W][b.dataset.re]; }); return draw(); }
+    if ((b = g('data-cp'))) return copy(b, $('[data-c="' + b.dataset.cp + '"]').value);
+  });
+  P.addEventListener('change', e => {
+    const t = e.target; if (t.dataset.k) { mut(o => { const x = o.n.find(x => x.id === t.dataset.k); if (x) x.k = t.value; }); return draw(); }
+    if (t.dataset.c) { mut(o => { (o.ov[W] = o.ov[W] || {})[t.dataset.c] = t.value; }); return draw(); }
+    if (t.hasAttribute('data-tf')) { mut(o => { o.tf[W] = t.value.trim(); }); return draw(); }
+    if (t.hasAttribute('data-st')) { mut(o => { o.st = t.value.trim(); }); return draw(); }
+  });
+  $('[data-tf]').addEventListener('paste', e => { const v = (e.clipboardData && e.clipboardData.getData('text') || '').trim(); if (/\n/.test(v)) { e.preventDefault(); e.target.value = v.split(/\s+/).join(' '); mut(o => { o.tf[W] = e.target.value; }); draw(); } }); // 엑셀 세로 칸
+  run();
+})();

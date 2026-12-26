@@ -122,6 +122,10 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/yoy.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
 ```
 
+### 주간보고 글
+
+`weekly-note.js` — 세원 판매 숫자(한 주·전년 같은 주·전년 다음 주, 신규/기존은 가입일 기준)와 직접 붙여넣은 소식·메일을 합쳐 주간보고 칸별 글과 다음 주 계획 초안을 만든다. 문장은 코드에 정해 둔 문구를 주차마다 바꿔 쓰는 방식이라 AI·유료 기능이 없다. 날짜가 다음 주에 걸친 소식은 계획에 들어간다. 행사 문자(`sewon_camp`)의 발송 인원도 읽는다. 소식과 고친 글은 그 PC(localStorage `sewon_weeknote`)에만 두고 저장소에 올리지 말 것.
+
 ### 주간 리포트
 
 `weekly.js` — 한 주(일~토, 토요일엔 이번 주·그 외엔 지난주) 매출을 엑셀 주간 리포트 칸 순서대로 복사: 이번 주/전년 같은 주 매출, 요일별 인원 매출, 인원별 전년 매출·판매 티켓 수. 직원 순서는 직원별 판매와 같은 저장값을 씀.
