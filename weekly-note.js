@@ -278,7 +278,7 @@
   function draw() {
     const o = load(), ov = o.ov[W] || {}; notes(); if (!D) return;
     const L = write(o), t = today(), part = t >= W && t <= add(W, 6);
-    msg('<span class="ok">✓</span> 세원 숫자 반영' + (part ? ' · <b>' + mdw(t) + ' 지금까지</b>의 숫자예요' : '') + (D.jd ? '' : ' · 신규/기존은 조회가 안 돼서 뺐어요') + (D.un && D.jd ? ' · 신규/기존을 모르는 고객 ' + D.un + '명은 인원에서 뺐어요' : '') + (D.ret.length ? '<br>반품: ' + esc(D.ret.map(x => x.nm || x.en || x.code).join(', ')) + ' (개수에서 뺐어요)' : '') + '<br>계획은 정해 둔 문구에서 고른 제안이에요. 실제로 할 일에 맞게 고쳐 주세요.');
+    msg('<span class="ok">✓</span> 세원 숫자 반영' + (part ? ' · <b>' + mdw(t) + ' 지금까지</b>의 숫자예요' : '') + (D.jd ? '' : ' · 신규/기존은 조회가 안 돼서 뺐어요') + (D.un && D.jd ? ' · 신규/기존을 모르는 고객 ' + D.un + '명은 인원에서 뺐어요' : '') + (D.ret.length ? '<br>반품: ' + esc(D.ret.map(x => x.nm || x.en || x.code).join(', ')) + ' (개수에서 뺐어요)' : '') + '<br>계획은 정해 둔 문구에서 고른 제안이에요. 실제로 할 일에 맞게 고쳐 주세요.<br><b>복사한 뒤 엑셀 칸을 한 번만 누르고 Ctrl+V</b> 하면 한 칸에 다 들어가요 (더블클릭하고 붙이면 앞뒤에 따옴표가 붙어요).');
     $('[data-out]').innerHTML = L.map(x => '<div class="bx"><div class="r"><b>' + esc(x[1]) + ' <span class="s" style="font-weight:normal">' + x[0] + (ov[x[0]] != null ? ' · 직접 고침' : '') + '</span></b>' + (ov[x[0]] != null ? '<button data-re="' + x[0] + '">처음대로</button>' : x[3] ? '<button data-ro="' + x[0] + '">다른 문구</button>' : '') + '<button class="m" data-cp="' + x[0] + '">복사</button></div><textarea data-c="' + x[0] + '">' + esc(ov[x[0]] != null ? ov[x[0]] : x[2]) + '</textarea></div>').join('');
     fit();
   }
@@ -312,7 +312,8 @@
     if ((b = g('data-del'))) { mut(o => { o.n = o.n.filter(x => x.id !== b.dataset.del); }); return draw(); }
     if ((b = g('data-ro'))) { mut(o => { const r = o.rot[W] = o.rot[W] || {}; r[b.dataset.ro] = (r[b.dataset.ro] || 0) + 1; }); return draw(); }
     if ((b = g('data-re'))) { mut(o => { if (o.ov[W]) delete o.ov[W][b.dataset.re]; }); return draw(); }
-    if ((b = g('data-cp'))) return copy(b, $('[data-c="' + b.dataset.cp + '"]').value);
+    if ((b = g('data-cp'))) { // 여러 줄은 따옴표로 감싸야 엑셀이 한 칸(합쳐진 칸 포함)에 줄바꿈째 넣음
+      const v = $('[data-c="' + b.dataset.cp + '"]').value.replace(/\s+$/, ''); return copy(b, v.indexOf('\n') >= 0 ? '"' + v.replace(/"/g, '""') + '"' : v); }
   });
   P.addEventListener('change', e => {
     const t = e.target; if (t.dataset.k) { mut(o => { const x = o.n.find(x => x.id === t.dataset.k); if (x) x.k = t.value; }); return draw(); }
