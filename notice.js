@@ -34,7 +34,7 @@
   var $ = function (s) { return P.querySelector(s); }, B = $('[data-b]');
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   var ymd = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
-  var today = ymd(new Date()), md = function (s) { return (s.slice(0, 4) === today.slice(0, 4) ? '' : s.slice(2, 4) + '/') + +s.slice(5, 7) + '/' + +s.slice(8, 10); };
+  var today = ymd(new Date()), md = function (s) { return (s.slice(0, 4) === today.slice(0, 4) ? '' : s.slice(2, 4) + '/') + +s.slice(5, 7) + '/' + +s.slice(8, 10) + '(' + '일월화수목금토'.charAt(new Date(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10)).getDay()) + ')'; };
   var gap = function (s) { return Math.round((Date.UTC(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10)) - Date.UTC(+today.slice(0, 4), today.slice(5, 7) - 1, +today.slice(8, 10))) / 864e5); };
 
   // 분류 자동 고르기: 제목(없으면 메모 첫 줄)에 있는 말을 더 크게 침. 직접 누르면 그 뒤로는 안 바꿈

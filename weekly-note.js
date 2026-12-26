@@ -202,6 +202,12 @@
     });
     return M;
   }
+  // 글에 나오는 날짜에는 항상 요일을 붙임: 12/28 → 12/28(월), 12/18~20 → 12/18(금)~12/20(일). 이미 적힌 요일은 그대로
+  const NOT = '\\s*(?:만|천|백|개|명|건|위|원|%|층|호|년|대)', dow = t => {
+    const wd = (m, d) => { const y0 = +W.slice(0, 4), L = [y0 - 1, y0, y0 + 1].map(y => new Date(y, m - 1, d)).filter(x => x.getMonth() === m - 1).sort((a, b) => Math.abs(a - par(W)) - Math.abs(b - par(W))); return L.length && +m >= 1 && +m <= 12 ? '(' + WD[L[0].getDay()] + ')' : ''; };
+    return t.replace(new RegExp('((?:^|[^\\d/A-Za-z.])(\\d{1,2})/\\d{1,2}(?:\\s*\\([일월화수목금토]\\))?)\\s*~\\s*(\\d{1,2})일?(?![\\d/.,]|' + NOT + ')', 'g'), (a, h, m, d) => +d <= 31 ? h + '~' + m + '/' + d : a)
+      .replace(new RegExp('(^|[^\\d/A-Za-z.])(\\d{1,2})/(\\d{1,2})(?![\\d/]|' + NOT + ')(?:\\s*\\(([일월화수목금토])(?:요일)?\\))?', 'g'), (a, h, m, d, w) => { const x = w ? '(' + w + ')' : wd(m, d); return x ? h + m + '/' + d + x : a; });
+  };
   function write(o) {
     const M = marks(mine(o)).filter(m => !m.dup), rot = o.rot[W] || {}, wk = Math.round(par(W) / 6048e5), of = (k, f) => M.filter(m => m.here && m.x.k === k && (!f || f(m))).map(m => tone(m.x.t)), out = [], R = k => wk + (rot[k] || 0), pc = (a, b) => b ? Math.round(a / b * 100) : 0;
     const tf = (o.tf[W] || '').split(/[^\d]+/).filter(Boolean).map(Number).slice(0, 7), tt = tf.reduce((s, v) => s + v, 0), uniq = L => L.filter((v, i) => v && L.indexOf(v) === i), S = D, bags = S.it.filter(x => x.c === '가방'), names = L => uniq(L.map(x => x.nm)).slice(0, 3).join(', '), hot = names(bags.length ? bags : S.it), sale = S.it.filter(x => x.t !== '정상'), sq = sale.reduce((s, x) => s + x.q, 0), sa = sale.reduce((s, x) => s + x.a, 0);
@@ -260,7 +266,7 @@
     const used = {}, take = (L, i) => { for (let j = 0; j < L.length; j++) { const v = pick(L, i + j); if (!used[v]) { used[v] = 1; return v; } } return pick(L, i); };
     ($('[data-st]').value || '').split(/[,，\s]+/).filter(Boolean).slice(0, 6).forEach((n, i) => { const k = 'J' + (93 + i), r = rot[k] || 0; out.push([k, n + ' 계획', [EV.length && i < EV.length ? take(EV, i + r) : take(GA, wk + i * 3 + r), i % 2 || EV.length > i ? take(i % 2 ? GA : GB, wk + i * 2 + r) : take(GB, wk + i + r)], 1]); });
     if (of('edu').length) out.push(['C101', '교육', of('edu')]);
-    return out.map(x => [x[0], x[1], uniq(x[2]).join('\n').replace(/\.\.+/g, '.'), x[3]]);
+    return out.map(x => [x[0], x[1], dow(uniq(x[2]).join('\n').replace(/\.\.+/g, '.')), x[3]]);
   }
   function draw() {
     const o = load(), ov = o.ov[W] || {}; notes(); if (!D) return;
