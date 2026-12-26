@@ -51,21 +51,13 @@
     });
   }
   var BT = 'box-sizing:border-box;height:28px;margin:0;padding:0 10px;border:1px solid ' + C + ';border-radius:6px;background:#f5effa;color:' + C + ';font:bold 12px "Malgun Gothic",sans-serif;white-space:nowrap;cursor:pointer';
-  // 같은 품번 다른 컬러를 영국 공식몰에서 찾음 (무료 검색 화면 조회만)
-  var UK = {}; function uk(c) {
-    return UK[c] || (UK[c] = fetch('https://www.mulberry.com/gb/search?q=' + encodeURIComponent(c)).then(function (r) { return r.text(); }).then(function (h) {
-      var g = 'G_' + c.replace('/', '_'), G = (h.match(/G_[A-Z]{2}\d{4}_[0-9A-Z]{7}(?![0-9A-Z])/g) || []).filter(function (x, i, a) { return a.indexOf(x) === i && x !== g && x.slice(0, 8) === g.slice(0, 8); }), S = G.filter(function (x) { return x.slice(0, 12) === g.slice(0, 12); });
-      return (S.length ? S : G).slice(0, 4);
-    }).catch(function () { return []; }));
-  }
-  // 사진 넣기 칸
+  // 사진 넣기 칸 (다른 컬러 사진은 그 제품으로 착각하니 보여 주지 않는다)
   function box(el) {
     el.__ph = 1; var c = clean(el.getAttribute('data-sewon-photo')), d = el.ownerDocument;
     var draw = function (t, bad) {
       el.innerHTML = (L[c] ? (el.hasAttribute('data-mini') ? '' : '<img src="' + L[c] + '" alt="" style="display:block;margin:0 auto;max-width:100%;height:260px;object-fit:contain">') + '<div style="text-align:center;color:#777;font-size:12px;margin-top:4px">이 PC에 저장한 사진 · <span data-pd style="cursor:pointer;text-decoration:underline">지우기</span></div>' :
-        '<div tabindex="0" data-pz style="border:2px dashed #d8cfe2;border-radius:8px;padding:10px;text-align:center;color:#777;font-size:12px;line-height:1.6;cursor:pointer;outline-color:' + C + '">사진을 복사해서 <b>여기를 누르고 Ctrl+V</b><br>(구글 사진도 돼요)</div><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:6px"><button data-pg style=\'' + BT + '\'>구글 이미지</button><button data-pu style=\'' + BT + '\'>영국 공식몰</button><button data-pf style=\'' + BT + '\'>사진 파일</button></div><div data-pa style="color:#777;font-size:12px;text-align:center;margin-top:6px"></div><input type="file" accept="image/*" style="display:none">') + '<div style="text-align:center;font-size:12px;margin-top:4px;color:' + (bad ? '#c62828' : '#1a7f37') + '">' + (t || '') + '</div>';
+        '<div tabindex="0" data-pz style="border:2px dashed #d8cfe2;border-radius:8px;padding:10px;text-align:center;color:#777;font-size:12px;line-height:1.6;cursor:pointer;outline-color:' + C + '">사진을 복사해서 <b>여기를 누르고 Ctrl+V</b><br>(구글 사진도 돼요)</div><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:6px"><button data-pg style=\'' + BT + '\'>구글 이미지</button><button data-pu style=\'' + BT + '\'>영국 공식몰</button><button data-pf style=\'' + BT + '\'>사진 파일</button></div><input type="file" accept="image/*" style="display:none">') + '<div style="text-align:center;font-size:12px;margin-top:4px;color:' + (bad ? '#c62828' : '#1a7f37') + '">' + (t || '') + '</div>';
       var z = el.querySelector('[data-pz]'), f = el.querySelector('input');
-      if (z) uk(c).then(function (G) { var a = el.querySelector('[data-pa]'); if (a && G.length) a.innerHTML = '영국 공식몰의 <b>다른 컬러</b> 사진이에요<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:4px">' + G.map(function (g) { return '<div><img src="' + IMG.slice(0, -2) + g + '.webp?w=300" alt="" style="display:block;width:88px;height:110px;object-fit:contain"><span style="font-size:11px">' + g.slice(2).replace('_', '/') + '</span></div>'; }).join('') + '</div>'; });
       if (z) { z.ondragover = function (e) { e.preventDefault(); e.stopPropagation(); }; z.ondrop = function (e) { e.preventDefault(); e.stopPropagation(); if (e.dataTransfer.files[0]) save(e.dataTransfer.files[0]); }; f.onclick = function (e) { e.stopPropagation(); }; f.onchange = function () { if (f.files[0]) save(f.files[0]); }; }
     };
     async function save(b) {
