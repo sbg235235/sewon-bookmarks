@@ -101,9 +101,7 @@
       const rowH = (n, o, grey) => { let r = '<tr style="border-top:1px solid #eee' + (grey ? ';color:#868e96' : '') + '"><td style="padding:3px 5px;font-weight:bold">' + n + '</td>'; o.day.forEach(v => r += '<td style="' + E + '">' + (v ? won(v) : '') + '</td>'); return r + '<td style="' + E + ';font-weight:bold">' + won(o.a) + '</td></tr>'; };
       names.forEach(n => h += rowH(n, A.g[n] || Z));
       extra.filter(n => A.g[n]).forEach(n => h += rowH(n + ' *', A.g[n], 1));
-      h += '</table><div style="display:flex;gap:4px;margin:6px 0 2px">';
-      for (let i = 0; i < 7; i++) h += '<button data-c="d' + i + '" style="' + B + '">' + WD[i] + '</button>';
-      h += '</div><div style="color:#868e96;font-size:11px">요일 버튼 → 엑셀 그 요일 <b>매출금액</b> 열의 첫 직원 칸 선택 후 Ctrl+V (판매 없는 날은 빈칸)</div>';
+      h += '</table>';
 
       h += '<div style="font-weight:bold;color:#6b4a9b;margin:12px 0 4px">③ 인원 별 전년 매출 · 판매한 티켓 수</div><table style="border-collapse:collapse;width:100%"><tr><th style="' + TH + ';text-align:left">성명</th><th style="' + TH + '">전년 매출(FY2526)</th><th style="' + TH + '">판매한 티켓 수</th><th style="' + TH + '">이번 주 매출</th></tr>';
       const rowC = (n, grey) => { const a = A.g[n] || Z, l = L.g[n] || Z; return '<tr style="border-top:1px solid #eee' + (grey ? ';color:#868e96' : '') + '"><td style="padding:3px 5px;font-weight:bold">' + n + (grey ? ' *' : '') + '</td><td style="' + E + '">' + (l.a ? won(l.a) : '') + '</td><td style="' + E + ';text-align:center">' + a.t + '</td><td style="' + E + '">' + won(a.a) + '</td></tr>'; };
@@ -120,7 +118,6 @@
         lyp: col(n => blank((L.g[n] || Z).a)),
         tk: col(n => String((A.g[n] || Z).t))
       };
-      for (let i = 0; i < 7; i++) data['d' + i] = col(n => blank((A.g[n] || Z).day[i]));
       out.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => copy(data[b.getAttribute('data-c')], b); });
     } catch (e) {
       out.innerHTML = '<span style="color:#d6336c">오류가 났어요. 세원 로그인을 확인하고 조회를 다시 눌러 주세요.</span>';
