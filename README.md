@@ -10,6 +10,8 @@
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/menu.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
 ```
 
+메뉴 위쪽 **전달사항**: 카톡·메일 안내를 사진(Ctrl+V)과 함께 적어 두고 검색한다(`notice.js`). 입력일은 자동, 내용은 그 PC 브라우저(IndexedDB)에만 저장하고 백업 파일로 옮긴다.
+
 메뉴 위쪽 **전화**: 업무일지 '전화' 시트에서 번호만 골라 그 PC에 저장하고 검색한다(`phonebook.js`). 비밀번호·계좌는 저장하지 않는다.
 
 ## 폰 재고조회 (아이폰 사파리 책갈피)
