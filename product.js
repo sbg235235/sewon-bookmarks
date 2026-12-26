@@ -150,7 +150,7 @@
     var why = __mWhy(it.code + '|' + size), me = __mMe(); if (__mNames().indexOf(me) < 0) me = '';
     var line = [it.code, [it.name, it.color, size && size !== 'F' ? '사이즈 ' + size : ''].filter(Boolean).join(' · ')].filter(Boolean).join('\r\n'); // 품번 한 줄, 제품명 · 색상 한 줄
     return { subj: '[매장RT] 롯데부산본점_' + it.code,
-      body: ['안녕하세요.😊', '롯데부산본점입니다.', '완주 건 요청드립니다.', '', line, ''].concat(ex ? ['고객님께서 새 상품을 원하셔서 부득이하게 ' + ex + 'PCS 보유 매장에 요청드립니다.', ''] : [], why.length ? why.concat('') : [], ['가능하시면 ' + (it.how || '행낭') + ' 출고 부탁드립니다.', '확인 후 회신 부탁드립니다.', '', (me ? me + ' ' : '') + '드림']).join('\r\n') };
+      body: ['안녕하세요 😊', '롯데부산본점입니다.', '완주 건 요청드립니다.', '', line, ''].concat(ex ? ['고객님께서 새 상품을 원하셔서 부득이하게 ' + ex + 'PCS 보유 매장에 요청드립니다.', ''] : [], why.length ? why.concat('') : [], ['가능하시면 ' + (it.how || '행낭') + ' 출고 부탁드립니다.', '확인 후 회신 부탁드립니다.', '', (me || '롯데부산본점') + ' 드림']).join('\r\n') };
   }
   // 요청한 매장에 보내는 답장 (그 매장 메일에서 회신을 눌러 붙여넣음). k: ry 받겠다 · rt 출고해 준다고 해서 감사 · rn 다른 매장에 요청하겠다
   function __mReply(it, k) {
@@ -217,8 +217,8 @@
   }
   function __rqText(q, k, why) {
     var me = __mMe(), mv = q.day + ' ' + q.how + ' 이동'; if (__mNames().indexOf(me) < 0) me = '';
-    var b = k === 'ok' ? [(q.nw ? '새상품으로 ' : '') + mv + '하겠습니다.'] : k === 'yes' ? ['확인 감사합니다.', '', q.day + ' ' + q.how + (q.how === '택배' ? '로' : '으로') + ' 이동 진행하겠습니다.'] : k === 'pic' ? ['해당 건 이동 가능하나, 컨디션이슈 있어 우선 사진공유 드립니다.', '', '확인 후 이동여부 회신바랍니다.'] : [why === '재고 없음' ? '해당 상품은 현재 매장에 재고가 없어 이동이 어렵습니다.' : why === '컨디션 이슈' ? '해당 상품은 컨디션이슈가 있어 이동이 어렵습니다.' : '해당 상품은 판매 예정으로 이동이 어렵습니다.'];
-    return ['안녕하세요, 롯데부산본점 입니다😊', ''].concat(b, ['', '수고하세요!', (me || '롯데부산본점') + ' 드림']).join('\r\n');
+    var b = k === 'ok' ? [(q.nw ? '새 상품으로 ' : '') + mv + '하겠습니다.'] : k === 'yes' ? ['확인 감사합니다.', '', q.day + ' ' + q.how + (q.how === '택배' ? '로' : '으로') + ' 이동 진행하겠습니다.'] : k === 'pic' ? ['해당 건은 이동 가능하나, 컨디션 이슈가 있어 우선 사진 공유드립니다.', '', '확인 후 이동 여부 회신 부탁드립니다.'] : [why === '재고 없음' ? '해당 상품은 현재 매장에 재고가 없어 이동이 어렵습니다.' : why === '컨디션 이슈' ? '해당 상품은 컨디션 이슈가 있어 이동이 어렵습니다.' : '해당 상품은 판매 예정으로 이동이 어렵습니다.'];
+    return ['안녕하세요, 롯데부산본점입니다 😊', ''].concat(b, ['', '수고하세요!', (me || '롯데부산본점') + ' 드림']).join('\r\n');
   }
   function __rqPaint(rt, it) {
     var D = rt.ownerDocument, box = rt.querySelector('.rq'), my = 0, wd = new Date().getDay(), days = ['오늘', '내일', '월요일'];
@@ -288,7 +288,7 @@
     var rt = btn.closest('.rt'), box = rt.querySelector('.rtm'), key = __mKey(btn, it), me = btn.dataset.rtm, v = __mLog(key)[me] || {}, st = 'style="padding:0;font-size:11px"';
     var q = v.q || parseInt(btn.closest('tr').cells[2].textContent, 10) || '', ip = 'style="flex:none;height:24px;box-sizing:border-box;margin:0;padding:0 4px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;width:';
     box.innerHTML = '<div style="display:flex;align-items:center;gap:4px;white-space:nowrap"><b>안 된 사유</b><span style="flex:1"></span><input data-m="ab" title="메일에 적을 매장 줄임말" ' + ip + '64px"><input data-m="q" title="수량" ' + ip + '30px;text-align:center">PCS</div>' +
-      '<div class="r" style="gap:4px">' + ['컨디션이슈', '판매됨', '고객 예약'].map(function (w) { return '<button ' + st + ' data-w="' + w + '">' + w + '</button>'; }).join('') + '<button ' + st + ' data-m="in">직접 입력</button><button ' + st + ' data-w="">사유 없이</button></div>';
+      '<div class="r" style="gap:4px">' + ['컨디션 이슈', '판매됨', '고객 예약'].map(function (w) { return '<button ' + st + ' data-w="' + w + '">' + w + '</button>'; }).join('') + '<button ' + st + ' data-m="in">직접 입력</button><button ' + st + ' data-w="">사유 없이</button></div>';
     var ab = box.querySelector('[data-m=ab]'), qi = box.querySelector('[data-m=q]'), ab0 = __mAb(me, btn.dataset.rtn); ab.value = ab0; qi.value = q;
     var go = function (w) {
       var L = __mLog(key), a = ab.value.trim() || ab0; L[me] = L[me] || {}; L[me].no = Date.now(); L[me].why = w; L[me].ab = a; L[me].q = parseInt(qi.value, 10) || 0; __mLog(key, L);

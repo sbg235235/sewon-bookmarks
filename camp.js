@@ -64,9 +64,9 @@
     o.textContent = typeof e === 'string' ? e : e && /quota/i.test(e.name + e.message) ? '저장 공간이 부족해서 저장하지 못했어요. 백업한 뒤 오래된 문자를 지워 주세요.' : '저장된 기록을 읽거나 쓰지 못했어요. 이 화면을 캡처해 주세요.'; B.insertBefore(o, B.firstChild); P.scrollTop = 0;
   }
 
-  var FOOT = '\n\nT. 051-810-3158\nM. 010-5177-7824\n주소: 부산 부산진구 가야대로 772 롯데백화점부산본점 1층 멀버리\n[영업시간]\n평일: 10:30 ~ 20:00\n금~일,공휴일 :10:30 ~ 20:30', HOLE = '(여기에 내용을 적어 주세요)';
+  var FOOT = '\n\nT. 051-810-3158\nM. 010-5177-7824\n주소: 부산 부산진구 가야대로 772 롯데백화점 부산본점 1층 멀버리\n[영업시간]\n월~목: 10:30 ~ 20:00\n금~일, 공휴일: 10:30 ~ 20:30', HOLE = '(여기에 내용을 적어 주세요)';
   // 업무일지 한 줄: '2022-06-11 ~ 2022-10-31 80명 시즌오프임박, 바이백 LMS'. 오늘 보낸 사람이 있으면 오늘 인원만, 없으면 그 명단에서 보낸 전체
-  var memo = function (c) { return c.memo || (c.id === 'past202612' ? '시즌오프임박, 바이백 LMS' : c.name.replace(/^\d+월\s*/, '').replace(/\s*·\s*/g, ', ') + ' LMS'); };
+  var memo = function (c) { return c.memo || (c.id === 'past202612' ? '시즌오프 임박, 바이백 LMS' : c.name.replace(/^\d+월\s*/, '').replace(/\s*·\s*/g, ', ') + ' LMS'); };
   function span(g) { // 예전 명단은 이름(2022.06.11~10.31 구매, 2023년 구매)에서 기간을 읽음
     if (isD(g.f) && isD(g.t)) return g.f + ' ~ ' + g.t;
     var m = g.label.match(/^(\d{4})\.(\d\d)\.(\d\d)~(?:(\d{4})\.)?(\d\d)\.(\d\d)/); if (m) return m[1] + '-' + m[2] + '-' + m[3] + ' ~ ' + (m[4] || m[1]) + '-' + m[5] + '-' + m[6];
