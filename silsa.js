@@ -121,13 +121,24 @@
   const RAW = 'https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/', gid = c => 'G_' + c.replace('/', '_'), IMG = 'https://images.mulberry.com/i/mulberrygroup/', SET = 'https://images.mulberry.com/s/mulberrygroup/';
   (async () => { try { if (!window.sewonOfficial) (0, eval)(await (await fetch(RAW + 'siblings.js?t=' + Date.now(), { cache: 'no-store' })).text()); ko = (await window.sewonOfficial()).byCode || {}; if (P.isConnected && P.lastV) refresh(); } catch (e) {} })();
   // 사진을 누르면 바로 아래에 크게 (한 번 더 누르면 접힘)
-  let big = '', bigL = {};
-  const bigHtml = c => { const L = bigL[c] || [], one = L.length ? L[0] : IMG + gid(c); return '<tr class="bg"><td colspan="7"><img class="bi" src="' + esc(one) + '.webp?w=600" alt="" data-err><div class="r" style="justify-content:center;margin-top:6px">' + (L.length > 1 ? L.map((u, i) => '<img class="th' + (i ? '' : ' on') + '" data-big="' + esc(u) + '" src="' + esc(u) + '.webp?w=100" alt="">').join('') : '') + '</div><div class="r" style="justify-content:center;margin-top:6px"><button data-goo="' + esc(c) + '">구글 이미지</button></div></td></tr>'; };
+  let big = '', bigL = {}, alt = {}; // alt: 이 컬러 사진이 없을 때 영국 공식몰에서 찾은 같은 품번 다른 컬러
+  const btns = c => '<div class="r" style="justify-content:center;margin-top:8px"><button data-uk="' + esc(c) + '">영국 공식몰</button><button data-goo="' + esc(c) + '">구글 이미지</button></div>';
+  const noHtml = c => '<tr class="bg"><td colspan="7"><div style="padding:6px">공식몰에 이 컬러 사진이 없어요.</div>' + (alt[c] === 1 ? '<div class="s">영국 공식몰에서 찾는 중…</div>' : alt[c].length ? '<div class="s">같은 품번 <b>다른 컬러</b> 사진이에요</div><div class="r" style="justify-content:center;margin-top:6px">' + alt[c].map(g => '<div><img src="' + IMG + g + '.webp?w=300" alt="" style="width:130px;height:162px;object-fit:contain;display:block"><span class="s">' + esc(g.slice(2).replace('_', '/')) + '</span></div>').join('') + '</div>' : '<div class="s">영국 공식몰에도 없어요. 구글 이미지에서 찾아보세요.</div>') + btns(c) + '</td></tr>';
+  const bigHtml = c => { if (alt[c]) return noHtml(c); const L = bigL[c] || [], one = L.length ? L[0] : IMG + gid(c); return '<tr class="bg"><td colspan="7"><img class="bi" src="' + esc(one) + '.webp?w=600" alt="" data-err><div class="r" style="justify-content:center;margin-top:6px">' + (L.length > 1 ? L.map((u, i) => '<img class="th' + (i ? '' : ' on') + '" data-big="' + esc(u) + '" src="' + esc(u) + '.webp?w=100" alt="">').join('') : '') + '</div>' + btns(c) + '</td></tr>'; };
   P.addEventListener('error', e => { const t = e.target; if (t.tagName !== 'IMG') return; if ('err' in t.dataset) t.outerHTML = '<div class="s" style="padding:14px">공식몰 사진이 없는 제품이에요. 구글 이미지에서 찾아보세요.</div>'; else t.style.visibility = 'hidden'; }, true);
   async function openBig(c) {
     big = big === c ? '' : c; await refresh(); const v = P.querySelector('.bg'); if (v) v.scrollIntoView({ block: 'nearest' }); if (!big || bigL[c]) return;
     try { const r = await fetch(SET + gid(c) + '_IS.json'); bigL[c] = r.ok ? (await r.json()).items.filter(t => t.type === 'img').map(t => t.src) : []; } catch (e) { bigL[c] = []; }
-    if (P.isConnected && big === c && bigL[c].length > 1) refresh();
+    // 사진 서버는 없는 품번에도 빈 그림을 주므로, 있을 수 없는 품번의 그림과 크기가 같으면 '없음'으로 본다
+    if (!bigL[c].length) try {
+      const sz = async k => { const r = await fetch(IMG + gid(k) + '.webp?w=300'); return r.ok ? (await r.blob()).size : 0; }, a = await sz(c);
+      if (!a || a === await sz('ZZ9999/999Z999')) {
+        alt[c] = 1; if (P.isConnected && big === c) await refresh();
+        let G = []; try { const h = await (await fetch('https://www.mulberry.com/gb/search?q=' + encodeURIComponent(c))).text(); G = [...new Set(h.match(/G_[A-Z]{2}\d{4}_[0-9A-Z]{7}(?![0-9A-Z])/g) || [])].filter(g => g.slice(0, 8) === gid(c).slice(0, 8)); } catch (e) {}
+        const same = G.filter(g => g.slice(0, 12) === gid(c).slice(0, 12)); alt[c] = (same.length ? same : G).slice(0, 4);
+      }
+    } catch (e) {}
+    if (P.isConnected && big === c && (alt[c] || bigL[c].length > 1)) refresh();
   }
   const inSel = t => days[t.slice(0, 10)] && (!from || t.slice(11, 16) >= from) && (!to || t.slice(11, 16) <= to);
   async function refresh() {
@@ -167,9 +178,10 @@
   }
   const copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const a = host.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; host.body.appendChild(a); a.select(); const ok = host.execCommand('copy'); a.remove(); return ok; } };
   P.addEventListener('click', async e => {
-    const b = e.target.closest('[data-day],[data-v],[data-g],[data-del],[data-re],[data-cp],[data-clr],[data-ok],[data-back],[data-ph],[data-big],[data-goo]'); if (!b) return; const s = b.dataset;
+    const b = e.target.closest('[data-day],[data-v],[data-g],[data-del],[data-re],[data-cp],[data-clr],[data-ok],[data-back],[data-ph],[data-big],[data-goo],[data-uk]'); if (!b) return; const s = b.dataset;
     if (s.ph) openBig(s.ph);
     else if (s.big) { const i = P.querySelector('.bi'); if (i) i.src = s.big + '.webp?w=600'; P.querySelectorAll('.th').forEach(t => t.classList.toggle('on', t === b)); }
+    else if (s.uk) window.open('https://www.mulberry.com/gb/search?q=' + encodeURIComponent(s.uk), '_blank');
     else if (s.goo) window.open('https://www.google.com/search?tbm=isch&q=' + encodeURIComponent('Mulberry ' + s.goo), '_blank');
     else if (s.day) { days[s.day] = !days[s.day]; if (!Object.values(days).some(Boolean)) days[s.day] = true; off = null; refresh(); }
     else if (s.v) { view = s.v; refresh(); }
