@@ -92,8 +92,8 @@
             return '<div class="g"><span>' + esc(g.label) + '<br><span class="sub">' + (l ? (s ? '<b>' + when(c, g) + '</b> · ' : '') + g.p.length + '명 중 <b>' + s + '명</b> 보냄 · ' + l + '명 남음' : '<b class="ok">완료 ✓</b> ' + (s ? '<b>' + when(c, g) + '</b> · ' : '') + s + '명 보냄') + (s ? ' · <span class="lk" data-a="dia" data-c="' + c.id + '" data-g="' + g.id + '" title="' + esc(diary(c, g)) + '">일지 복사</span>' : '') + '</span></span>' +
               '<button data-a="list" data-c="' + c.id + '" data-g="' + g.id + '">명단</button><button class="m" data-a="send" data-c="' + c.id + '" data-g="' + g.id + '"' + (l ? '' : ' disabled') + '>QR 보내기</button></div>';
           }).join('') : '<div class="sub" style="margin-top:6px">아직 추린 고객이 없어요.</div>') +
-          '<div style="margin-top:6px;text-align:right"><span class="lk" data-a="edit" data-c="' + c.id + '">문구 보기·수정</span> &nbsp; <span class="lk" data-a="delc" data-c="' + c.id + '">지우기</span></div></div>';
-      }).join('') : '<div class="bx sub" style="text-align:center;line-height:1.8">아직 만든 문자가 없어요.<br>예) 12월 바이백, 1월 신상품</div>') +
+          '<div style="margin-top:6px;text-align:right"><span class="lk" data-a="next" data-c="' + c.id + '" style="float:left;color:' + C + '">다음 기간 추천</span><span class="lk" data-a="edit" data-c="' + c.id + '">문구 보기·수정</span> &nbsp; <span class="lk" data-a="delc" data-c="' + c.id + '">지우기</span></div></div>';
+      }).join('') : '<div class="bx sub" style="text-align:center;line-height:1.8">아직 만든 문자가 없어요.<br>예) 12월 바이백, 1월 신상품<br><br>전에 보낸 기록이 있었는데 비어 보이면, 새로 보내지 말고 평소 쓰던 브라우저로 열거나 아래 백업 불러오기를 눌러 주세요.</div>') +
       (nos.length ? '<details class="sub" style="margin-top:10px"><summary style="cursor:pointer">수신 거부 ' + nos.length + '명</summary>' + nos.map(function (p) { return '<div class="pp"><span>' + esc(d.no[p].nm) + ' ' + tel(p) + '</span><span class="lk" data-a="unno" data-p="' + p + '">해제</span></div>'; }).join('') + '</details>' : '') +
       '<div class="sub" style="margin-top:12px">기록은 이 PC의 이 브라우저에만 저장돼요 · <span class="lk" data-a="csv">엑셀로 저장</span> · <span class="lk" data-a="bak">백업 파일</span> · <span class="lk" data-a="res">백업 불러오기</span></div>';
   }
@@ -143,7 +143,7 @@
   }
   function pick(cid, keep) {
     var c = find(load(), cid), y = new Date().getFullYear(), t = now();
-    if (!keep || !F || F.cid !== cid) F = { cid: cid, from: y + '-01-01', to: t, k: /바이백/.test(c.name) ? 'bag' : '', q: '', rec: 0 };
+    if (!keep || !F || F.cid !== cid) { var lg = c.g.filter(function (g) { return typeof g.k === 'string'; }).pop(); F = { cid: cid, from: y + '-01-01', to: t, k: lg ? lg.k : /바이백/.test(c.name) ? 'bag' : '', q: lg && lg.q || '', rec: 0 }; }
     PV = null; DP = []; var ys = []; for (var i = y; i > y - 7; i--) ys.push(i);
     B.innerHTML = '<div class="row hd"><b>' + esc(c.name) + '</b><span class="lk" data-a="home">돌아가기</span></div>' +
       (c.g.length ? '<div class="sub" style="margin-top:4px">이미 추린 고객: ' + c.g.map(function (g) { return esc(g.label); }).join(' / ') + '</div>' : '') +
@@ -153,7 +153,7 @@
       '<div class="row"><span class="l">상품</span>' + KIND.map(function (k) { return '<button data-a="kd" data-k="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>' +
       '<div class="row"><span class="l">검색어</span><input data-f="q" placeholder="품번이나 상품명 (안 적어도 돼요)" style="flex:1"></div>' +
       '<div class="row"><span class="l">다른 문자</span><select data-f="rec"><option value="0">최근에 받았어도 넣고 날짜만 표시</option><option value="7">최근 7일 안에 받은 고객 빼기</option><option value="14">최근 14일 안에 받은 고객 빼기</option><option value="30">최근 30일 안에 받은 고객 빼기</option></select></div>' +
-      '<div class="row"><button class="m w" data-a="go">고객 추리기</button></div><div data-out></div>';
+      '<div class="row"><button class="m w" data-a="go">고객 추리기</button><button class="w" data-a="rec">다음 기간 추천</button></div><div data-out></div>';
     sync();
   }
   // ── 한 명씩 고르기: 이름·번호로 세원 고객을 찾아(고객정보조회 P05021FR, 조회만) 담거나, 번호를 직접 넣음
@@ -273,10 +273,38 @@
       var R = await rows(f.from, end, function (n) { var x = $('[data-pc]'); if (x) x.textContent = n; });
       if (!o.isConnected) return;
       if (!R.length) { o.innerHTML = '<div class="er">판매 내역이 없어요. 기간이 맞는지, 세원에 로그인되어 있는지 확인해 주세요.</div>'; return; }
-      var d = load(); PV = people(R, f, d, find(d, f.cid)); PV.label = lb; PV.cid = f.cid; PV.f = f.from; PV.t = f.to; view();
+      var d = load(); PV = people(R, f, d, find(d, f.cid)); PV.label = lb; PV.cid = f.cid; PV.f = f.from; PV.t = f.to; PV.k = f.k; PV.q = f.q.trim(); view();
     } catch (e) { if (o.isConnected) { o.innerHTML = ''; fail(typeof e === 'string' ? e : '세원 조회가 끊겼어요. 로그인을 확인하고 다시 눌러 주세요.'); } }
     finally { busy = false; b.disabled = false; }
   };
+  // ── 다음 기간 추천: 반년씩 끊어 아직 안 보낸 고객 수를 세고, 지금까지 보낸 기간의 바로 앞을 추천. 상품·검색어는 고른 조건 그대로
+  act.rec = async function () {
+    if (busy) return; var cid = F.cid, f0 = JSON.parse(JSON.stringify(F)), o = $('[data-out]'), er = $('.fail'), t = now(), S = '', L = [], y, h; if (er) er.remove(); PV = null;
+    find(load(), cid).g.forEach(function (g) { var m = span(g).match(/^(\d{4}-\d\d-\d\d) ~/); if (m && (!S || m[1] < S)) S = m[1]; }); // S 지금까지 보낸 기간 중 가장 앞 날짜
+    for (y = +t.slice(0, 4); y >= 2019; y--) for (h = 1; h >= 0; h--) {
+      var a = y + (h ? '-07-01' : '-01-01'), b = y + (h ? '-12-31' : '-06-30'); if (a > t) continue; if (b > t) b = t;
+      if (S && S > a && S <= b) { L.push([S, b]); b = add(S, -1); } L.push([a, b]);
+    }
+    busy = true; P.querySelectorAll('[data-a=go],[data-a=rec]').forEach(function (b) { b.disabled = true; });
+    o.innerHTML = '<div class="sub" style="padding:16px;text-align:center">2019년부터 안 보낸 고객 세는 중… <b data-pc>0</b>%<br>처음 한 번은 30초쯤 걸려요</div>'; o.scrollIntoView({ block: 'nearest' });
+    try {
+      var R = await rows('2019-01-01', t, function (n) { var x = $('[data-pc]'); if (x) x.textContent = n; }); if (!o.isConnected) return;
+      if (!R.length) throw '판매 내역이 없어요. 세원에 로그인되어 있는지 확인해 주세요.';
+      var d = load(), c = find(d, cid), top = -1;
+      L = L.map(function (p) { var e = add(p[1], 90), f = JSON.parse(JSON.stringify(f0)); f.from = p[0]; f.to = p[1]; return { a: p[0], b: p[1], n: people(R.filter(function (r) { return r.d >= p[0] && r.d <= e; }), f, d, c).p.length }; });
+      L.some(function (x, i) { if (x.n && (!S || x.b < S)) { top = i; return true; } });
+      var row = function (x, i) { return '<div class="pp" style="align-items:center"><span' + (i === top ? ' style="font-weight:bold;color:' + C + '"' : '') + '><span class="nw">' + x.a + ' ~ ' + x.b + '</span>' + (i === top ? ' <span class="nw">← 추천</span>' : '') + '</span><b class="nw">' + x.n + '명</b><button data-a="use" data-f0="' + x.a + '" data-t0="' + x.b + '"' + (i === top ? ' class="m"' : '') + '>이 기간으로</button></div>'; };
+      var ix = L.map(function (x, i) { return i; }).filter(function (i) { return L[i].n; }), old = ix.filter(function (i) { return !S || L[i].b < S; }), late = ix.filter(function (i) { return S && L[i].a >= S; });
+      o.innerHTML = '<div class="bx"><b style="color:' + C + '">아직 안 보낸 고객</b> <span class="sub">' + esc(KIND.filter(function (k) { return k[0] === f0.k; })[0][1]) + (f0.q.trim() ? ' · ' + esc(f0.q.trim()) : '') + (S ? ' · ' + S + ' 이후 구매 고객까지 보냄' : '') + '</span>' +
+        (old.length ? '<div style="margin-top:4px">' + old.map(function (i) { return row(L[i], i); }).join('') + '</div>' : '<div class="sub" style="margin-top:6px">더 예전에 산 고객은 모두 보냈어요.</div>') +
+        (late.length ? '<details style="margin-top:8px"' + (old.length ? '' : ' open') + '><summary style="cursor:pointer" class="sub">' + S + ' 이후에 산 고객 중 남은 분 (이미 보낸 기간도 포함)</summary>' + late.map(function (i) { return row(L[i], i); }).join('') + '</details>' : '') +
+        '<div class="sub" style="margin-top:6px">여러 번 산 고객은 기간마다 세어서, 앞 기간을 보내면 다음 기간 인원이 조금 줄어요.</div></div>';
+      o.scrollIntoView({ block: 'nearest' });
+    } catch (e) { if (o.isConnected) { o.innerHTML = ''; fail(typeof e === 'string' ? e : '세원 조회가 끊겼어요. 로그인을 확인하고 다시 눌러 주세요.'); } }
+    finally { busy = false; P.querySelectorAll('[data-a=go],[data-a=rec]').forEach(function (b) { b.disabled = false; }); }
+  };
+  act.use = function (b) { F.from = b.dataset.f0; F.to = b.dataset.t0; sync(); return act.go($('[data-a=go]')); };
+  act.next = function (b) { pick(b.dataset.c); return act.rec(); }; // 첫 화면에서 바로 추천 보기
   function view() {
     var s = PV.s, L = PV.p, x = [[s.dup, '이 문자를 이미 받았거나 명단에 있음'], [s.ret, '반품'], [s.no, '수신 거부'], [s.rec, '최근 다른 문자 받음'], [s.bad, '휴대폰 번호 없음']].filter(function (v) { return v[0]; });
     $('[data-out]').innerHTML = '<div class="bx"><div><b style="font-size:16px;color:' + C + '">' + L.length + '명</b> <span class="sub">' + (s.buys > L.length ? '구매 ' + s.buys + '건을 사람별로 합쳤어요' : esc(PV.label)) + '</span></div>' +
@@ -289,7 +317,7 @@
   }
   act.out = function (b) { PV.p = PV.p.filter(function (p) { return p.ph !== b.dataset.p; }); var l = $('.list'), t = l ? l.scrollTop : 0; view(); if ($('.list')) $('.list').scrollTop = t; };
   function store(day) {
-    var v = PV, g = { id: uid(), label: v.label, f: v.f, t: v.t, at: now(), p: v.p.map(function (p) { return { ph: p.ph, nm: p.nm, d: p.d, it: p.it }; }) };
+    var v = PV, g = { id: uid(), label: v.label, f: v.f, t: v.t, k: v.k, q: v.q, at: now(), p: v.p.map(function (p) { return { ph: p.ph, nm: p.nm, d: p.d, it: p.it }; }) };
     mut(function (d) { var c = find(d, v.cid); if (!c) throw '이 문자가 지워졌어요.'; c.g.push(g); if (day) g.p.forEach(function (p) { if (!c.sent[p.ph]) c.sent[p.ph] = day; }); }); PV = null; home();
   }
   act.keep = function () { store(''); };
@@ -329,7 +357,7 @@
       if (i >= seq.length) { // 다 보냈으면 일지 한 줄을 보여 줌
         var dc = find(load(), cid), dg = grp(dc, gid); if (seq.length < 2 && dg.p.length > 1 || !cnt(dc, dg)) return end(); var ln = diary(dc, dg), rest = left(load(), dc, dg).length;
         O.innerHTML = '<div><b style="font-size:16px;color:#1a7f37">' + (rest ? '끝까지 봤어요 · ' + rest + '명 남음' : '다 보냈어요 ✓') + '</b><div class="sub" style="margin-top:8px">업무일지에 붙여넣을 내용</div><div style="margin:6px 0 10px;padding:10px;border-radius:6px;background:#f5effa;font-size:13px">' + esc(ln) + '</div>' +
-          '<div data-b style="display:flex;gap:6px"><button class="w m" data-q="dia">일지 복사</button><button class="w" data-q="end">닫기</button></div></div>'; O.dataset.ln = ln; return;
+          '<div data-b style="display:flex;gap:6px"><button class="w m" data-q="dia">일지 복사</button><button class="w" data-q="next">다음 기간 추천</button><button class="w" data-q="end">닫기</button></div></div>'; O.dataset.ln = ln; return;
       }
       var d = load(), c = find(d, cid), K = cks(d), on = n > 1 ? K.filter(function (x) { return x.on; }) : []; per = Math.max(1, n - on.length); // 확인용까지 합쳐 10·20명
       var part = seq.slice(i, i + per), go = part.filter(function (p) { return !ex[p.ph] && !d.no[p.ph]; }), p = part[0], many = n > 1, q = null, last = i + per >= seq.length, tos = many ? (test ? [] : go).concat(on.filter(function (x) { return test || !go.some(function (y) { return y.ph === x.ph; }); })) : go;
@@ -351,7 +379,7 @@
     }
     O.onclick = guard(async function (e) {
       e.stopPropagation(); var b = e.target.closest('[data-q]'); if (!b || b.disabled) return; var a = b.dataset.q, part = seq.slice(i, i + per), go = part.filter(function (x) { return !ex[x.ph]; });
-      if (a === 'end') return end(); if (a === 'dia') return copy(b, O.dataset.ln);
+      if (a === 'end') return end(); if (a === 'dia') return copy(b, O.dataset.ln); if (a === 'next') { O.remove(); pick(cid); return act.rec(); }
       if (a === 'test') { test = !test; return draw(); }
       if (a === 'add') { adding = true; draw(); return O.querySelector('[data-cn]').focus(); }
       if (a === 'ck') { mut(function (d) { d.ck = cks(d); d.ck[+b.dataset.k].on = b.checked ? 1 : 0; }); return draw(); }
