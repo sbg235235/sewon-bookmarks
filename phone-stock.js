@@ -301,7 +301,7 @@ else if(/^t=/.test(h)){const f=h.slice(2),id=PANELS[f];if(id&&!document.getEleme
 }finally{navBusy=false;}
 }
 window.addEventListener('popstate',navApply);
-(async()=>{try{if(!window.sewonOfficial)(0,eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t='+Date.now(),{cache:'no-store'})).text());window.__sewonOff=await window.sewonOfficial();}catch(e){}})();
+(async()=>{try{if(!window.sewonOfficial||!window.sewonMat)(0,eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t='+Date.now(),{cache:'no-store'})).text());window.__sewonOff=await window.sewonOfficial();}catch(e){}})();
 let list=[],onlyHas=true,last=null;
 const show=h=>{out.innerHTML=h;window.scrollTo(0,0);};
   // 한글 검색: 한글 모델명·소재·색상을 영어 제품명 단어로 바꿔서 찾음 (모르는 단어는 알려 주면 추가)
@@ -351,7 +351,7 @@ try{
 if(/[가-힣]/.test(q)){
 /* 한글 검색: ① 공식몰 한글 제품명 ② 판매 내역 영어 제품명(한글→영어 단어) */
 const bases={},offName={};
-try{if(!window.sewonOfficial)(0,eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t='+Date.now(),{cache:'no-store'})).text());
+try{if(!window.sewonOfficial||!window.sewonMat)(0,eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t='+Date.now(),{cache:'no-store'})).text());
 const off=await window.sewonOfficial();
 Object.keys(off.byModel).forEach(m=>{off.byModel[m].forEach(c=>{if(!window.sewonKoHit(m,q,c))return;const b=c.split('/')[0];bases[b]=bases[b]||m;offName[c]=m;});});}catch(e){}
 const mt=window.sewonMat?window.sewonMat(q):{rest:q,ok:()=>true},terms=koTerms(mt.rest);

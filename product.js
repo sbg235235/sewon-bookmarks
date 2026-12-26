@@ -2,7 +2,7 @@
   // 한글(공식몰)·영어(판매 내역) 이름 같이 보여 주기
   var __off = null;
   (async function () { try {
-    if (!window.sewonOfficial) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t=' + Date.now(), { cache: 'no-store' })).text());
+    if (!window.sewonOfficial || !window.sewonMat) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t=' + Date.now(), { cache: 'no-store' })).text());
     __off = await window.sewonOfficial();
   } catch (e) {} })();
   function __nm(t) {
@@ -73,7 +73,7 @@
     var bases = {}, offName = {};
     // 1) 공식몰 한글 제품명에서 찾기
     try {
-      if (!window.sewonOfficial) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t=' + Date.now(), { cache: 'no-store' })).text());
+      if (!window.sewonOfficial || !window.sewonMat) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t=' + Date.now(), { cache: 'no-store' })).text());
       var off = await window.sewonOfficial();
       Object.keys(off.byModel).forEach(function (m) {
         off.byModel[m].forEach(function (c) { if (!window.sewonKoHit(m, q, c)) return; var b = c.split('/')[0]; bases[b] = bases[b] || m; offName[c] = m; });
