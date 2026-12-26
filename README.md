@@ -56,6 +56,8 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 
 ### 재고 실사
 
+`barcode.js` — 택 바코드(Code 93)를 그리는 공용 파일. 우리 매장 재고 상세와 재고 실사 펼친 사진에서 쓴다(품번 조회는 product.js 안의 것을 그대로 씀).
+
 `silsa.js` — 폰(QRbot)으로 찍어 내보낸 CSV 여러 개와 무선 바코드로 찍은 것을 합쳐, 찍은 날 기준 세원 매장재고(P04091FR 실재고)와 비교한다. QRbot 파일에는 예전 기록도 들어 있어서 가장 최근 날만 자동으로 고르고, 이미 넣은 줄은 뺀다. 하나도 안 찍은 상품 종류(품번 앞 두 글자)는 비교에서 뺀다. 세원 실사등록은 건드리지 않는다. 기록은 그 PC(localStorage `sewon_silsa`)에만 둔다.
 
 ### 제품 사진 저장

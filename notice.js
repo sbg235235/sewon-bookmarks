@@ -28,7 +28,7 @@
     I + ' .im i{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font:bold 12px/20px ' + F + ';text-align:center;cursor:pointer}' +
     I + ' .dr{border:2px dashed #d8cfe2;border-radius:8px;padding:14px;text-align:center;color:#888;line-height:1.7;margin:8px 0;cursor:pointer}' + I + '.over .dr{background:#f5effa;border-color:' + C + '}' + I + ' .er{color:#c62828;margin-top:8px}' + I + ' .lk{color:#888;font-size:12px;text-decoration:underline;cursor:pointer}' +
     I + ' .big{position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;cursor:zoom-out}' + I + ' .big img{max-width:96%;max-height:94%;background:#fff}' +
-    '</style><div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="font-size:14px;flex:1">전달사항</b><span data-x style="cursor:pointer;font-size:18px">✕</span></div>' +
+    '</style><div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="font-size:14px;flex:1">전달사항</b><button data-m title="세원 메뉴" style="height:24px;margin-right:12px;border:1px solid #cdb9dd;border-radius:12px;background:none;color:#fff;font-weight:normal">메뉴</button><span data-x style="cursor:pointer;font-size:18px">✕</span></div>' +
     '<div data-b style="padding:10px 12px 12px"></div><input data-f type="file" accept="image/*" multiple style="display:none"><input data-r type="file" accept=".json" style="display:none">';
   D.body.appendChild(P);
   var $ = function (s) { return P.querySelector(s); }, B = $('[data-b]');
@@ -160,7 +160,9 @@
   $('[data-f]').onchange = function () { add(Array.prototype.slice.call(this.files)); this.value = ''; };
   $('[data-r]').onchange = function () { restore(this.files[0]); this.value = ''; };
   var off = false;
-  $('[data-x]').onclick = function () { if (ed) keep(); if (dirty() && !off) { off = true; err = '저장하지 않은 내용이 있어요. 그냥 닫으려면 ✕를 한 번 더 누르세요.'; draw(); return; } P.remove(); };
+  if (!window.sewonMenu) $('[data-m]').style.display = 'none';
+  var leave = function () { if (ed) keep(); if (dirty() && !off) { off = true; err = '저장하지 않은 내용이 있어요. 그냥 나가려면 한 번 더 누르세요.'; draw(); return false; } P.remove(); return true; };
+  $('[data-x]').onclick = leave; $('[data-m]').onclick = function () { if (leave()) window.sewonMenu(); };
   function onPaste(e) { // 이 창이 떠 있으면 어디서 Ctrl+V 해도 사진을 받음. 글자는 평소처럼 적던 칸에 들어감
     if (!P.isConnected) { D.removeEventListener('paste', onPaste, true); return; }
     var f = Array.prototype.filter.call((e.clipboardData && e.clipboardData.files) || [], function (x) { return /^image\//.test(x.type); });

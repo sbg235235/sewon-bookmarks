@@ -365,10 +365,11 @@
       (x.dc ? ' <span class="dc">(' + esc(x.kind) + ' ' + x.dc + '%)</span>' : '') + (x.promo ? '<br><span class="pr">기간행사 ' + x.promo.dc + '% 적용 중 → ' + won(x.promo.price) + '원</span>' : '') +
       '<br>우리 매장 실재고 <b>' + x.real + '개</b> · 전산 ' + x.sys +
       (x.mi ? ' · 미착 ' + x.mi : '') + (x.size && x.size !== 'F' ? ' · 사이즈 ' + esc(x.size) : '') + '</div>' +
-      '<button data-g style="margin-top:6px;height:28px;padding:0 12px;border:1px solid ' + C + ';background:#f5effa;border-radius:6px">🔍 구글 이미지</button>' +
+      '<button data-g style="margin-top:6px;height:28px;padding:0 12px;border:1px solid ' + C + ';background:#f5effa;border-radius:6px">🔍 구글 이미지</button><div data-bcbox></div>' +
       '<div data-other style="margin-top:8px;color:#888">다른 매장 재고 조회 중…</div></div>' +
       '<div data-colors style="flex:1.4 1 520px;min-width:320px;font-size:13px;color:#888">다른 컬러 찾는 중…</div></div></div>';
     P.appendChild(M);
+    (async function () { try { if (!window.sewonBarcode) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/barcode.js?t=' + Date.now(), { cache: 'no-store' })).text()); if (M.isConnected) M.querySelector('[data-bcbox]').innerHTML = window.sewonBarcode(x.code, [x.size], { w: 300 }); } catch (e) {} })(); // 택 바코드
     otherStores(x, M.querySelector('[data-other]'));
     otherColors(x, M.querySelector('[data-colors]'), openDetail);
     M.onclick = function (ev) {

@@ -125,8 +125,10 @@
   // 사진을 누르면 바로 아래에 크게 (한 번 더 누르면 접힘)
   let big = '', bigL = {}, alt = {}; // alt: 공식 사진이 없는 품번
   const btns = c => '<div class="r" style="justify-content:center;margin-top:8px"><button data-uk="' + esc(c) + '">영국 공식몰</button><button data-goo="' + esc(c) + '">구글 이미지</button></div>';
-  const noHtml = c => '<tr class="bg"><td colspan="7"><div style="padding:6px">공식몰에 이 컬러 사진이 없어요.</div><div data-sewon-photo="' + esc(c) + '" style="max-width:460px;margin:0 auto"></div></td></tr>';
-  const bigHtml = c => { if (alt[c]) return noHtml(c); const L = bigL[c] || [], one = L.length ? L[0] : IMG + gid(c); return '<tr class="bg"><td colspan="7"><img class="bi" src="' + esc(one) + '.webp?w=600" alt="" data-err><div class="r" style="justify-content:center;margin-top:6px">' + (L.length > 1 ? L.map((u, i) => '<img class="th' + (i ? '' : ' on') + '" data-big="' + esc(u) + '" src="' + esc(u) + '.webp?w=100" alt="">').join('') : '') + '</div>' + btns(c) + '</td></tr>'; };
+  (async () => { try { if (!window.sewonBarcode) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/barcode.js?t=' + Date.now(), { cache: 'no-store' })).text()); if (P.isConnected && big) refresh(); } catch (e) {} })();
+  const bar = c => window.sewonBarcode ? window.sewonBarcode(c, R.filter(x => x.c === c).map(x => x.z), { w: 300, b: 480, a: 'c' }) : ''; // 택 바코드(나온 사이즈마다)
+  const noHtml = c => '<tr class="bg"><td colspan="7"><div style="padding:6px">공식몰에 이 컬러 사진이 없어요.</div><div data-sewon-photo="' + esc(c) + '" style="max-width:460px;margin:0 auto"></div>' + bar(c) + '</td></tr>';
+  const bigHtml = c => { if (alt[c]) return noHtml(c); const L = bigL[c] || [], one = L.length ? L[0] : IMG + gid(c); return '<tr class="bg"><td colspan="7"><img class="bi" src="' + esc(one) + '.webp?w=600" alt="" data-err><div class="r" style="justify-content:center;margin-top:6px">' + (L.length > 1 ? L.map((u, i) => '<img class="th' + (i ? '' : ' on') + '" data-big="' + esc(u) + '" src="' + esc(u) + '.webp?w=100" alt="">').join('') : '') + '</div>' + bar(c) + btns(c) + '</td></tr>'; };
   P.addEventListener('error', e => { const t = e.target; if (t.tagName !== 'IMG') return; if ('err' in t.dataset) t.outerHTML = '<div class="s" style="padding:14px">공식몰 사진이 없는 제품이에요. 구글 이미지에서 찾아보세요.</div>'; else t.style.visibility = 'hidden'; }, true);
   async function openBig(c) {
     big = big === c ? '' : c; await refresh(); const v = P.querySelector('.bg'); if (v) v.scrollIntoView({ block: 'nearest' }); if (!big || bigL[c]) return;

@@ -85,7 +85,7 @@
   });
   if (open) return;
   // 예전에 불러온 공용 파일은 버리고 새로 받음 (F5를 안 눌러도 메뉴를 다시 열면 새 버전이 되게)
-  ['sewonTarget', 'sewonRtMail', 'sewonRtOrder', 'sewonOfficial', 'sewonSiblings', 'sewonMat', 'sewonPhoto'].forEach(function (k) { try { window[k] = undefined; } catch (e) {} });
+  ['sewonTarget', 'sewonRtMail', 'sewonRtOrder', 'sewonOfficial', 'sewonSiblings', 'sewonMat', 'sewonPhoto', 'sewonBarcode'].forEach(function (k) { try { window[k] = undefined; } catch (e) {} });
 
   var host = null, best = -1;
   all.forEach(function (w) {
@@ -298,6 +298,12 @@
           p.insertBefore(tabBar(p.ownerDocument, pg, idx), p.firstChild);
         }
       } else if (p && !p.isConnected) {
+        // 세원 도우미는 창을 바꿔 가며 띄움(시작 → 판매등록·반출등록, 화면을 옮긴 뒤 뜨기도 함): 새 창에도 탭·메뉴 버튼이 붙게 90초까지 찾음
+        if (t[1] === 'helper.js') {
+          var nx = null; liveFrames().forEach(function (w) { ['__rtauto', '__cust', '__launch'].forEach(function (id) { try { var o = w.document.getElementById(id); if (o && visible(o)) nx = o; } catch (e) {} }); });
+          if (nx) { if (state.els.indexOf(nx) < 0) state.els.push(nx); state.panel = nx; state.gone = 0; return; }
+          state.gone = state.gone || Date.now(); if (Date.now() - state.gone < 90000) return;
+        }
         // 패널을 ✕로 닫으면 끝
         state.stop(); if (cur === state) cur = null; return;
       }
@@ -311,6 +317,7 @@
   }
 
   // 다른 창에서 기능 열기 (예: 품번 조회의 반출등록 열기 → 세원 도우미)
+  window.sewonMenu = function () { closeCur(); reopenMenu(); }; // 메뉴 목록에 없는 창(전달사항)의 '메뉴' 버튼용
   window.sewonGo = function (file) { var p = null; PAGES.forEach(function (g) { g[2].forEach(function (f, j) { if (f[1] === file) p = launch(g, j); }); }); return p; };
   P.onclick = function (e) {
     var t = e.target;
