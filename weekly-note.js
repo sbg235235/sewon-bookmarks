@@ -146,8 +146,25 @@
     const E = add(W, 6), N1 = add(W, 7), N2 = add(W, 13);
     return o.n.map(x => { const ds = dates(x.t, x.d), here = x.d >= W && x.d <= E, nx = ds.filter(r => (r.a >= N1 && r.a <= N2) || (r.b && r.b >= N1 && r.b <= N2)), nw = ds.some(r => r.a <= E && (r.b ? r.b >= W : r.a >= W)); return { x, here, nx: nx.length ? (nx[0].a >= N1 ? nx[0].a : nx[0].b) : '', now: nw }; }).filter(m => m.here || m.nx || (m.now && m.x.k === 'promo' && m.x.d <= E));
   }
+  // 중복 메모: 저장은 그대로 두고 글에는 한 번만. 낱말이 같거나(순서·조사 무시) 한쪽이 다른 쪽에 다 들어 있으면 긴 것만 씀(dup)
+  // 숫자·상품·손님이 조금이라도 다르면 빼지 않고 '비슷한 메모'로만 표시(sim). 고객 사례는 날짜가 다르면 다른 손님일 수 있어 빼지 않음
+  const words = t => [...new Set(tone(t).toLowerCase().replace(/\(\s*[일월화수목금토]\s*\)/g, ' ').replace(/(\d{1,2})월\s*(\d{1,2})일/g, '$1/$2').replace(/(\d),(?=\d{3})/g, '$1').split(/[^0-9a-z가-힣\/%.]+/).map(w => w.replace(/^[.\/]+|[.\/]+$/g, '').replace(/^([가-힣a-z0-9\/%]{2,}?)(으로|에서|에게|까지는|은|는|이|가|을|를|의|에|도|로|함|됨|임)$/, '$1')).filter(w => w && !/^(및|등|또|그리고)$/.test(w)))];
+  const near = (a, b) => { const g = L => { const t = L.join(''), o = []; for (let i = 0; i < t.length - 1; i++) o.push(t.substr(i, 2)); return o; }, x = g(a), y = g(b), n = x.length + y.length; let h = 0; x.forEach(v => { const i = y.indexOf(v); if (i >= 0) { h++; y.splice(i, 1); } }); return n ? 2 * h / n : 0; };
+  function marks(M) {
+    const A = M.map((m, i) => ({ m, i, w: words(m.x.t) })).sort((a, b) => b.w.length - a.w.length || a.i - b.i), K = [], plan = m => m.nx && !/^(case|traffic|comp)$/.test(m.x.k);
+    A.forEach(a => {
+      if (!a.m.x.keep && a.w.length) {
+        const same = K.filter(k => a.w.every(w => k.w.indexOf(w) >= 0) && (a.w.length === k.w.length || a.w.length >= 3));
+        const d = same.filter(k => (k.m.here || !a.m.here) && (k.m.now || !a.m.now) && (plan(k.m) || !plan(a.m)) && ((a.m.x.k !== 'case' && k.m.x.k !== 'case') || a.m.x.d === k.m.x.d))[0];
+        if (d) { a.m.dup = d.m.x.t; return; }
+        const c = same[0] || K.filter(k => near(a.w, k.w) >= .7)[0]; if (c) a.m.sim = c.m.x.t;
+      }
+      K.push(a);
+    });
+    return M;
+  }
   function write(o) {
-    const M = mine(o), rot = o.rot[W] || {}, wk = Math.round(par(W) / 6048e5), of = (k, f) => M.filter(m => m.here && m.x.k === k && (!f || f(m))).map(m => tone(m.x.t)), out = [], R = k => wk + (rot[k] || 0), pc = (a, b) => b ? Math.round(a / b * 100) : 0;
+    const M = marks(mine(o)).filter(m => !m.dup), rot = o.rot[W] || {}, wk = Math.round(par(W) / 6048e5), of = (k, f) => M.filter(m => m.here && m.x.k === k && (!f || f(m))).map(m => tone(m.x.t)), out = [], R = k => wk + (rot[k] || 0), pc = (a, b) => b ? Math.round(a / b * 100) : 0;
     const tf = (o.tf[W] || '').split(/[^\d]+/).filter(Boolean).map(Number).slice(0, 7), tt = tf.reduce((s, v) => s + v, 0), uniq = L => L.filter((v, i) => v && L.indexOf(v) === i), S = D, bags = S.it.filter(x => x.c === '가방'), names = L => uniq(L.map(x => x.nm)).slice(0, 3).join(', '), hot = names(bags.length ? bags : S.it), sale = S.it.filter(x => x.t !== '정상'), sq = sale.reduce((s, x) => s + x.q, 0), sa = sale.reduce((s, x) => s + x.a, 0);
     const best = S.day.indexOf(Math.max(...S.day)), buy = M.filter(m => m.here && m.x.k === 'case' && /구매|결제/.test(m.x.t) && !/고민|예정|보류|미구매/.test(m.x.t)).map(m => tone(m.x.t)), think = of('case', m => buy.indexOf(tone(m.x.t)) < 0), c = crm();
     // X7 매출
@@ -212,9 +229,10 @@
     $('[data-out]').innerHTML = L.map(x => '<div class="bx"><div class="r"><b>' + esc(x[1]) + ' <span class="s" style="font-weight:normal">' + x[0] + (ov[x[0]] != null ? ' · 직접 고침' : '') + '</span></b>' + (ov[x[0]] != null ? '<button data-re="' + x[0] + '">처음대로</button>' : x[3] ? '<button data-ro="' + x[0] + '">다른 문구</button>' : '') + '<button class="m" data-cp="' + x[0] + '">복사</button></div><textarea data-c="' + x[0] + '">' + esc(ov[x[0]] != null ? ov[x[0]] : x[2]) + '</textarea></div>').join('');
     P.querySelectorAll('[data-c]').forEach(a => { a.style.height = Math.min(260, a.scrollHeight + 4) + 'px'; });
   }
+  let skip = 0;
   function notes() {
-    const M = mine(load()).sort((a, b) => a.x.d < b.x.d ? 1 : -1);
-    $('[data-notes]').innerHTML = M.length ? M.map(m => '<div class="n"><span>' + esc(m.x.t) + '<br><span class="s">' + md(m.x.d) + ' 적음' + (m.nx && m.x.k !== 'case' ? ' · <b class="ok">' + md(m.nx) + ' 다음 주 계획에 반영</b>' : '') + '</span></span><select data-k="' + m.x.id + '">' + KIND.map(k => '<option value="' + k[0] + '"' + (k[0] === m.x.k ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select><span class="x" style="flex:none" data-del="' + m.x.id + '" title="지우기">✕</span></div>').join('') : '<div class="s">아직 넣은 소식이 없어요. 넣으면 아래 글과 계획에 바로 들어가요.</div>';
+    const M = marks(mine(load())).sort((a, b) => a.x.d < b.x.d ? 1 : -1), nd = M.filter(m => m.dup).length, cut = t => esc(t.length > 24 ? t.slice(0, 23) + '…' : t);
+    $('[data-notes]').innerHTML = (skip ? '<div class="s">이미 있는 메모 ' + skip + '건은 다시 넣지 않았어요.</div>' : '') + (nd ? '<div class="s">겹치는 메모 ' + nd + '건은 글에 한 번만 넣었어요.</div>' : '') + (M.length ? M.map(m => '<div class="n"><span' + (m.dup ? ' style="color:#aaa"' : '') + '>' + esc(m.x.t) + '<br><span class="s">' + md(m.x.d) + ' 적음' + (m.nx && m.x.k !== 'case' && !m.dup ? ' · <b class="ok">' + md(m.nx) + ' 다음 주 계획에 반영</b>' : '') + (m.dup ? ' · “' + cut(m.dup) + '”와 겹쳐서 뺌 · <u data-keep="' + m.x.id + '" style="cursor:pointer;color:#6b3d8f">그래도 넣기</u>' : m.sim ? ' · <span style="color:#b26a00">“' + cut(m.sim) + '”와 비슷해요. 같은 내용이면 ✕</span>' : '') + '</span></span><select data-k="' + m.x.id + '">' + KIND.map(k => '<option value="' + k[0] + '"' + (k[0] === m.x.k ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select><span class="x" style="flex:none" data-del="' + m.x.id + '" title="지우기">✕</span></div>').join('') : '<div class="s">아직 넣은 소식이 없어요. 넣으면 아래 글과 계획에 바로 들어가요.</div>'); skip = 0;
   }
   function copy(b, v) { const x = host.createElement('textarea'); let ok = false; x.value = v; x.style.cssText = 'position:fixed;top:0;left:-999px'; host.body.appendChild(x); x.select(); try { ok = host.execCommand('copy'); } catch (e) {} x.remove(); const t = b.dataset.t || (b.dataset.t = b.textContent); b.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(() => b.textContent = t, 1500); }
   P.addEventListener('click', e => {
@@ -222,7 +240,8 @@
     if (g('data-x')) return P.remove();
     if ((b = g('data-w'))) { W = add(W, +b.dataset.w); return run(); }
     if (g('data-go')) return run();
-    if (g('data-add')) { const a = $('[data-in]'), L = split(a.value), d = $('[data-d]').value || today(); if (!L.length) return a.focus(); mut(o => { L.forEach((t, i) => { if (!o.n.some(x => x.t === t && x.d === d)) o.n.push({ id: Date.now().toString(36) + i, d, t, k: kindOf(t) }); }); }); a.value = ''; return draw(); }
+    if (g('data-add')) { const a = $('[data-in]'), L = split(a.value), d = $('[data-d]').value || today(); if (!L.length) return a.focus(); mut(o => { L.forEach((t, i) => { if (o.n.some(x => x.t === t && x.d === d)) skip++; else o.n.push({ id: Date.now().toString(36) + i, d, t, k: kindOf(t) }); }); }); a.value = ''; return draw(); }
+    if ((b = g('data-keep'))) { mut(o => { const x = o.n.find(x => x.id === b.dataset.keep); if (x) x.keep = 1; }); return draw(); }
     if ((b = g('data-del'))) { mut(o => { o.n = o.n.filter(x => x.id !== b.dataset.del); }); return draw(); }
     if ((b = g('data-ro'))) { mut(o => { const r = o.rot[W] = o.rot[W] || {}; r[b.dataset.ro] = (r[b.dataset.ro] || 0) + 1; }); return draw(); }
     if ((b = g('data-re'))) { mut(o => { if (o.ov[W]) delete o.ov[W][b.dataset.re]; }); return draw(); }
