@@ -7,7 +7,7 @@
   var add = function (s, n) { var d = par(s); d.setDate(d.getDate() + n); return fmt(d); };
   var sunday = function (s) { return add(s, -par(s).getDay()); };
   var num = function (s) { return +String(s == null ? '' : s).replace(/[^\d.-]/g, '') || 0; };
-  function get() { try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); return d && d.days && Object.keys(d.days).length ? d : null; } catch (e) { return null; } }
+  function get() { try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.next && fmt(new Date()) >= d.next.from) { d.from = d.next.from; d.to = d.next.to; delete d.next; } return d && d.days && Object.keys(d.days).length ? d : null; } catch (e) { return null; } }
   function put(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
   function weekNo(d, s) { // 저장된 주차 번호 하나를 기준으로 계산
     var k = Object.keys(d.wk || {})[0]; if (!k) return 0;
@@ -23,8 +23,12 @@
       var at = t < from ? from : t > to ? to : t, w = weekNo(d, at), a = 0;
       if (w) { [4, 9, 13, 17, 22, 26, 30, 35, 39, 43, 48, 53].some(function (e) { if (w <= e) { from = add(sunday(at), (a + 1 - w) * 7); to = add(from, (e - a) * 7 - 1); return true; } a = e; }); }
     }
-    d.from = from; d.to = to; put(d); return d;
+    if (from > t && d.from <= t && t <= d.to) d.next = { from: from, to: to }; // 다음 달 타겟을 미리 넣음: 그날이 되면 '이번 달'이 바뀜 (get에서)
+    else { d.from = from; d.to = to; delete d.next; }
+    put(d); return d;
   }
+  // 날짜 없이 타겟만 붙여넣을 때 시작일: 저장된 기간 다음 날부터 첫 일요일
+  function start() { var d = get(), t = fmt(new Date()); if (!d || d.to < add(sunday(t), -1)) return sunday(t); var s = add(d.next ? d.next.to : d.to, 1); return s === sunday(s) ? s : add(sunday(s), 7); }
   async function sales(from, to) { // 날짜별 매출 합계 (주간 리포트와 같은 계산: 판매구분 0~8, 반품·바이백 포함)
     if (cache && cache.k === from + to && Date.now() - cache.t < 60 * 1000) return cache.v;
     var out = {}, who = {};
@@ -88,6 +92,6 @@
     var t = D.createElement('textarea'), ok = false; t.value = v; t.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(t); t.select();
     try { ok = D.execCommand('copy'); } catch (e) {} t.remove(); return ok;
   }
-  window.sewonTarget = { staff: staff, lastYear: lastYear, add: add, diary: diary, copy: copy, get: get, put: put, save: save, calc: calc, num: num, fresh: function () { cache = null; },
+  window.sewonTarget = { staff: staff, lastYear: lastYear, add: add, diary: diary, copy: copy, get: get, start: start, put: put, save: save, calc: calc, num: num, fresh: function () { cache = null; },
     won: function (n) { return Math.round(n).toLocaleString('ko-KR'); }, pct: function (v) { return (v * 100).toFixed(1).replace(/\.0$/, '') + '%'; } };
 })();

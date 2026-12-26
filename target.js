@@ -36,9 +36,9 @@
   var $ = function (s) { return P.querySelector(s); }, B = $('[data-b]'), T;
   $('[data-x]').onclick = function () { P.remove(); };
   try {
-    if (!window.sewonTarget || !window.sewonTarget.diary) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
+    if (!window.sewonTarget || !window.sewonTarget.start) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
     T = window.sewonTarget;
-    if (!T.diary) throw 0;
+    if (!T.start) throw 0;
   } catch (e) { B.innerHTML = '<div class="er">새 버전을 받는 중이에요. 5분쯤 뒤에 F5를 누르고 다시 열어 주세요.</div>'; return; }
   var rng = function (a, b) { var f = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10); }; return f(a) + '~' + (a.slice(0, 7) === b.slice(0, 7) ? +b.slice(8, 10) : f(b)); },
     dd = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10) + '(' + '일월화수목금토'.charAt(new Date(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10)).getDay()) + ')'; };
@@ -67,7 +67,24 @@
       done(days, wk);
     } catch (e) { say('', typeof e === 'string' ? e : '엑셀을 읽지 못했어요. 회사 보안이 걸린 파일이면 아래 칸에 붙여넣어 주세요.'); }
   }
-  function paste(v) { // 매출 시트 C~F열(Date, LY, LY.Traffic, Target) 또는 날짜·타겟 두 칸
+  function only(v) { // 타겟 한 칸(열)만 복사한 것: 숫자·빈칸만 있는 줄. 빈칸은 휴무(0)
+    var L = v.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(function (x) { return x.trim(); });
+    return L.some(function (x) { return /\d/.test(x); }) && L.every(function (x) { return /^(-|₩?\s?\d{1,3}(,\d{3})+|₩?\s?\d+)?$/.test(x); }) ? L.map(function (x) { return x === '-' ? 0 : T.num(x); }) : null;
+  }
+  function check(L, from) { // 저장 전에 날짜별로 보여 줌
+    var sum = 0, off = [], h = '';
+    L.forEach(function (n, i) { var k = T.add(from, i); sum += n; if (!n) off.push(dd(k)); h += '<div' + (n ? '' : ' style="color:#c62828"') + '><span class="sub">' + dd(k) + '</span><br>' + (n ? '<b>' + (n / 1e4).toLocaleString('ko-KR') + '만</b>' : '휴무') + '</div>'; });
+    var sun = new Date(+from.slice(0, 4), from.slice(5, 7) - 1, +from.slice(8, 10)).getDay() === 0;
+    B.innerHTML = '<div style="margin-top:10px">첫 줄 날짜 <input type="date" data-s value="' + from + '"> <span class="sub">다르면 바꿔 주세요</span></div>' +
+      (sun ? '' : '<div class="er">첫 줄이 일요일이 아니에요. 날짜가 맞는지 확인해 주세요.</div>') +
+      '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px 2px;text-align:center;font-size:12px;white-space:nowrap;margin-top:10px">' + h + '</div>' +
+      '<div style="margin-top:12px"><b>' + rng(from, T.add(from, L.length - 1)) + '</b> · ' + L.length + '일 · 합계 <b>' + T.won(sum) + '원</b>' + (off.length ? '<br><span class="sub">휴무: ' + off.join(', ') + '</span>' : '') + '</div>' +
+      '<div class="bt"><button class="m" data-a="ok">저장</button><button data-a="new">다시 붙여넣기</button></div>';
+    B.querySelector('[data-s]').onchange = function (e) { e.stopPropagation(); if (this.value) check(L, this.value); };
+    B.querySelector('[data-a=ok]').onclick = function (e) { e.stopPropagation(); var days = {}; L.forEach(function (n, i) { days[T.add(from, i)] = n; }); done(days, {}); };
+  }
+  function paste(v) {
+    var L = only(v); if (L) return check(L, T.start()); // 매출 시트 C~F열(Date, LY, LY.Traffic, Target) 또는 날짜·타겟 두 칸
     var days = {}, wk = {};
     v.split(/\r?\n/).forEach(function (l) {
       var c = l.split('\t'), i = c.findIndex(function (x) { return day(x); }); if (i < 0) return;
@@ -83,7 +100,7 @@
     try {
       if (v.indexOf('<') >= 0) throw 0;
       var o = JSON.parse(v.trim().slice(MARK.length)), t = o.sewon_target && JSON.parse(o.sewon_target), dt = /^\d{4}-\d\d-\d\d$/;
-      if (t && !(t.days && dt.test(t.from) && dt.test(t.to) && Object.keys(t.days).every(function (k) { return dt.test(k) && typeof t.days[k] === 'number'; }))) throw 0;
+      if (t && !((!t.next || dt.test(t.next.from) && dt.test(t.next.to)) && t.days && dt.test(t.from) && dt.test(t.to) && Object.keys(t.days).every(function (k) { return dt.test(k) && typeof t.days[k] === 'number'; }))) throw 0;
       var ks = KEYS.filter(function (k) { return typeof o[k] === 'string'; }); if (!ks.length) throw 0;
       ks.forEach(function (k) { localStorage.setItem(k, o[k]); });
     } catch (e) { return say('', '설정을 읽지 못했어요. 다른 브라우저에서 설정 복사를 다시 눌러 주세요.'); }
@@ -96,12 +113,12 @@
   }
   D.addEventListener('paste', onPaste, true);
   function done(days, wk) {
-    if (!Object.keys(days).length) return say('', '날짜와 타겟을 찾지 못했어요. 매출 시트의 Date부터 Target까지 복사해 주세요.');
+    if (!Object.keys(days).length) return say('', '타겟을 찾지 못했어요. 타겟 칸만 한 줄로 복사하거나, 매출 시트의 Date부터 Target까지 복사해 주세요.');
     T.save(days, wk); T.fresh(); show();
   }
   function say(txt, err) {
     B.innerHTML = '<div class="drop">' + (txt || '<b style="font-size:14px;color:' + C + '">업무일지 엑셀을 여기에 끌어다 놓으세요</b><br>매출 시트의 날짜와 타겟만 읽어서 이 PC에 저장해요.<br>다른 브라우저에서 설정 복사를 눌렀다면 여기서 Ctrl+V 하세요.') + '</div>' +
-      (err ? '<div class="er">' + err + '</div>' : '') + '<textarea placeholder="또는 매출 시트의 Date~Target 칸(C~F열)을 복사해서 여기에 붙여넣기"></textarea>' +
+      (err ? '<div class="er">' + err + '</div>' : '') + '<textarea placeholder="또는 타겟 칸만 복사해서 여기에 붙여넣기 (Date~Target 칸도 돼요)"></textarea>' +
       '<div class="bt"><button class="m" data-a="file">엑셀 고르기</button>' + (T.get() ? '<button data-a="back">돌아가기</button>' : '') + '</div>';
     B.querySelector('textarea').onpaste = function (e) { var v = (e.clipboardData || host.clipboardData).getData('text'); e.preventDefault(); paste(v); };
   }
@@ -126,6 +143,7 @@
         return '<tr class="' + (x.now ? 'now' : '') + '"><td>' + (x.no ? x.no + '주 ' : '') + '<span class="sub" style="font-weight:normal">' + rng(x.from, x.to) + '</span></td><td>' + T.won(x.t) + '</td><td>' + T.won(x.s) + '</td><td>' + (x.t ? T.pct(x.pct) : '-') + '</td><td class="' + (x.rest <= 0 ? 'ok' : '') + '">' + (x.rest > 0 ? T.won(x.rest) : '+' + T.won(-x.rest)) + '</td></tr>'; }).join('') + '</table>' +
       '<div class="sub" style="margin-top:10px" title="누계는 어제까지">' + T.diary(r) + '</div>' +
       '<div class="bt"><button class="m" data-a="diary">📋 업무일지 줄 복사</button><button data-a="copy">📋 달성률 복사</button><button data-a="fresh">새로고침</button><button data-a="new">타겟 바꾸기</button></div>' +
+      (r.data.next ? '<div class="sub" style="margin-top:10px">다음 타겟 ' + rng(r.data.next.from, r.data.next.to) + ' 저장됨 · 그날부터 자동으로 바뀌어요</div>' : '') +
       '<details class="sub" style="margin-top:10px"><summary style="cursor:pointer">이번 달 기간 바꾸기</summary><input type="date" data-d="from" value="' + m.from + '">~<input type="date" data-d="to" value="' + m.to + '"></details>' +
       '<div class="sub" style="margin-top:8px">다른 브라우저로 옮기기 · <span data-a="pack" title="타겟과 담당자 이름을 복사" style="text-decoration:underline;cursor:pointer">설정 복사</span> · <span data-a="new" style="text-decoration:underline;cursor:pointer">설정 붙여넣기</span></div>';
     B.dataset.line = line; B.dataset.diary = T.diary(r);
