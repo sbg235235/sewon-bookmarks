@@ -99,19 +99,18 @@
   const END = [[/(?:[을를] )?(진행)?하고자 합니다$/, (m, a) => (a ? ' ' + a : '') + ' 예정'], [/예정입니다$/, '예정'], [/(하였|했)습니다$|했어요$/, '함'], [/(되었|됐)습니다$|됐어요$/, '됨'], [/있습니다$|있어요$/, '있음'], [/없습니다$|없어요$/, '없음'], [/바랍니다$/, '바람'], [/합니다$|해요$/, '함'], [/됩니다$|돼요$/, '됨'], [/입니다$|이에요$|예요$/, '임'], [/갔(습니다|어요)$/, '감'], [/왔(습니다|어요)$/, '옴'], [/샀(습니다|어요)$/, '구매함'], [/습니다$/, '음']];
   const tone = t => t.split(/(?<=[.!?])\s+/).map(s => { s = s.replace(/[.!~\s]+$/, ''); for (const e of END) if (e[0].test(s)) { s = s.replace(e[0], e[1]); break; } return s.replace(/\s+/g, ' ').trim(); }).filter(Boolean).join('. ') + (/[.)]$/.test(t.trim()) || /[가-힣]$/.test(t.trim()) ? '.' : '');
 
-  const NB = ['사은·카드 대기', '재고·컬러 없음', '가격', '타 브랜드 비교', '고민 중'];
   // ── 화면
   const P = host.createElement('div'); P.id = PID;
-  P.style.cssText = 'position:fixed;top:16px;right:10px;width:640px;max-width:calc(100vw - 20px);max-height:calc(100vh - 28px);box-sizing:border-box;overflow:auto;z-index:99999;background:#fff;border:2px solid ' + C + ';border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.35);font:13px "Malgun Gothic",sans-serif;color:#222';
+  P.style.cssText = 'position:fixed;top:16px;right:10px;width:760px;max-width:calc(100vw - 20px);max-height:calc(100vh - 28px);box-sizing:border-box;overflow:auto;z-index:99999;background:#fff;border:2px solid ' + C + ';border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.35);font:13px "Malgun Gothic",sans-serif;color:#222';
   const I = '#' + PID;
-  P.innerHTML = '<style>' + I + ' button{box-sizing:border-box;height:28px;padding:0 10px;border:1px solid ' + C + ';border-radius:6px;background:#f5effa;color:' + C + ';font:bold 12px "Malgun Gothic",sans-serif;white-space:nowrap;cursor:pointer}' + I + ' button.m{background:' + C + ';color:#fff}' +
+  P.innerHTML = '<style>' + '#' + PID + ' .n>span:first-child{flex:1;min-width:0}#' + PID + ' .ft{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default}#' + PID + ' .ft.op{white-space:normal}' + I + ' button{box-sizing:border-box;height:28px;padding:0 10px;border:1px solid ' + C + ';border-radius:6px;background:#f5effa;color:' + C + ';font:bold 12px "Malgun Gothic",sans-serif;white-space:nowrap;cursor:pointer}' + I + ' button.m{background:' + C + ';color:#fff}' +
     I + ' .b{padding:10px 12px 12px}' + I + ' .r{display:flex;gap:6px;align-items:center;flex-wrap:wrap}' + I + ' .bx{border:1px solid #d8cfe2;border-radius:8px;padding:10px;margin-top:10px}' + I + ' .r>b{flex:1;min-width:0;color:' + C + '}' + I + ' .s{color:#777;font-size:12px}' +
     I + ' input,' + I + ' select{box-sizing:border-box;height:28px;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;background:#fff;font:12px "Malgun Gothic",sans-serif}' + I + ' textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1px solid #d8cfe2;border-radius:6px;font:12px/1.6 "Malgun Gothic",sans-serif;resize:vertical}' +
     I + ' .n{display:flex;gap:6px;align-items:flex-start;padding:5px 0;border-top:1px solid #eee}' + I + ' .n>span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.5}' + I + ' .x{cursor:pointer;color:#999;padding:4px}' + I + ' .ok{color:#1a7f37}</style>' +
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="flex:1;font-size:14px">주간보고 글</b><span data-x style="cursor:pointer;font-size:18px;padding:0 4px">✕</span></div>' +
     '<div class="b"><div class="r"><button data-w="-7">◀</button><span data-lab style="font-weight:bold;white-space:nowrap"></span><button data-w="7">▶</button><button data-go style="margin-left:auto">세원 다시 조회</button></div>' +
     '<div class="bx"><div class="r"><b>새 소식·메모</b><span class="s">메일을 통째로 붙여넣어도 돼요</span></div><textarea data-in style="height:64px" placeholder="예) 12/28(월) LNY 런칭 및 디스플레이 변경&#10;예) 신규 40대 여성 고객, 데일리백 찾아 베이스워터 구매"></textarea><div class="r" style="margin-top:6px"><input data-d type="date"><button class="m" data-add style="flex:1">반영하기</button></div><div data-notes style="margin-top:8px;max-height:200px;overflow:auto"></div></div>' +
-    '<div class="bx"><div class="r"><span style="width:60px;font-weight:bold;color:' + C + '">입점 수</span><input data-tf placeholder="일~토 순서로 (엑셀 칸 복사해서 붙여넣기) 예: 13 4 5 10 11 12" style="flex:1;min-width:180px"></div><div class="r" style="margin-top:6px"><span style="width:60px;font-weight:bold;color:' + C + '">직원</span><input data-st placeholder="계획을 쓸 직원 이름 (쉼표로)" style="flex:1;min-width:180px"></div><div class="r" style="margin-top:8px"><span style="width:60px;font-weight:bold;color:' + C + '">비구매<br>사유</span><div style="flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px">' + NB.map((n, i) => '<label class="r" style="gap:4px;flex-wrap:nowrap;font-size:12px;white-space:nowrap"><input data-nb="' + i + '" inputmode="numeric" maxlength="2" style="width:36px;text-align:center">' + n + '</label>').join('') + '</div></div></div>' +
+    '<div class="bx"><div class="r"><span style="width:60px;font-weight:bold;color:' + C + '">입점 수</span><input data-tf placeholder="일~토 순서로 (엑셀 칸 복사해서 붙여넣기) 예: 13 4 5 10 11 12" style="flex:1;min-width:180px"></div><div class="r" style="margin-top:6px"><span style="width:60px;font-weight:bold;color:' + C + '">직원</span><input data-st placeholder="계획을 쓸 직원 이름 (쉼표로)" style="flex:1;min-width:180px"></div></div>' +
     '<div data-msg class="s" style="margin-top:10px"></div><div data-out></div></div>';
   host.body.appendChild(P);
   const $ = s => P.querySelector(s), msg = t => { $('[data-msg]').innerHTML = t; };
@@ -166,7 +165,7 @@
     const s0 = sum(R), n0 = sum(R.filter(c => !/MFS|인하|할인|행사|프로모션/i.test(c[12]))); return { s: s0, n: T.length, at: T.length ? Math.round(s0 / T.length) : 0, low: T.filter(v => v < 5e5).length, fp: s0 > 0 ? Math.round(n0 / s0 * 100) : 0 };
   }
   async function run() {
-    const my = ++seq; $('[data-lab]').textContent = md(W) + '(일) ~ ' + md(add(W, 6)) + '(토)'; $('[data-d]').value = today() >= W && today() <= add(W, 6) ? today() : add(W, 6); const o = load(); $('[data-tf]').value = o.tf[W] || ''; P.querySelectorAll('[data-nb]').forEach((x, i) => { x.value = (o.nb[W] || [])[i] || ''; }); D = null; notes(); $('[data-out]').innerHTML = ''; msg('세원에서 판매 내역을 조회하고 있어요… (10초쯤)');
+    const my = ++seq; $('[data-lab]').textContent = md(W) + '(일) ~ ' + md(add(W, 6)) + '(토)'; $('[data-d]').value = today() >= W && today() <= add(W, 6) ? today() : add(W, 6); const o = load(); $('[data-tf]').value = o.tf[W] || ''; D = null; notes(); $('[data-out]').innerHTML = ''; msg('세원에서 판매 내역을 조회하고 있어요… (10초쯤)');
     try {
       const E = add(W, 6), G = await Promise.all([rows(W, E), rows(add(W, -364), add(E, -364)), rows(add(W, -357), add(E, -357)), rows(add(W, -7), add(W, -1))]); if (my !== seq || !P.isConnected) return;
       let off = null; try { if (!window.sewonOfficial) (0, eval)(await (await fetch(RAW + 'siblings.js?t=' + Date.now(), { cache: 'no-store' })).text()); off = (await window.sewonOfficial()).byCode; } catch (e) {}
@@ -245,7 +244,6 @@
     // C77 고객
     const Cu = []; if (S.jd && S.nw[0] + S.od[0]) { const a = S.nw[0] + S.od[0], n = S.nw[0] >= S.od[0]; Cu.push(pick([(n ? '신규' : '기존') + ' 고객 비중이 ' + pc(Math.max(S.nw[0], S.od[0]), a) + '%로 ' + (n ? '신규 고객 중심의 구매가 이루어짐.' : '기존 고객의 재구매가 중심이 됨.'), '신규 ' + S.nw[0] + '명, 기존 ' + S.od[0] + '명 구매. 1인당 구매 금액은 신규 ' + won(S.nw[0] ? Math.round(S.nw[1] / S.nw[0]) : 0) + ', 기존 ' + won(S.od[0] ? Math.round(S.od[1] / S.od[0]) : 0) + '.'], R('C77'))); }
     if (hot) Cu.push(pick([hot + ' 등이 판매됨.', '판매 상품은 ' + hot + ' 순으로 금액이 높았음.'], R('C77'))); if (S.bb) Cu.push('바이백 ' + S.bb + '건 진행' + (S.bbBuy === S.bb ? ', 새 제품 구매로 연결함.' : '함.'));
-    const nb = (o.nb[W] || []).map((v, i) => [NB[i], num(v)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), nt = nb.reduce((x, v) => x + v[1], 0); if (nt) Cu.push('비구매 캡춰 ' + nt + '명 사유: ' + nb.map((x, i) => x[0] + ' ' + x[1] + '명' + (i ? '' : '(' + pc(x[1], nt) + '%)')).join(', ') + '.');
     if (Cu.length + think.length) out.push(['C77', '고객', Cu.concat(think), 1]);
     // N81·N82 행사, AB81 경쟁사
     const Pr = M.filter(m => m.x.k === 'promo' && m.now && m.x.d <= add(W, 6)).map(m => /(니다|요)[.!]?$/.test(m.x.t) ? tone(m.x.t) : m.x.t), dept = Pr.filter(t => /롯데|백화점|카드|사은|상품권|히든/.test(t)), mul = Pr.filter(t => dept.indexOf(t) < 0);
@@ -280,17 +278,25 @@
   function draw() {
     const o = load(), ov = o.ov[W] || {}; notes(); if (!D) return;
     const L = write(o), t = today(), part = t >= W && t <= add(W, 6);
-    msg('<span class="ok">✓</span> 세원 숫자 반영' + (part ? ' · <b>' + md(t) + ' 지금까지</b>의 숫자예요' : '') + (D.jd ? '' : ' · 신규/기존은 조회가 안 돼서 뺐어요') + (D.un && D.jd ? ' · 신규/기존을 모르는 고객 ' + D.un + '명은 인원에서 뺐어요' : '') + (D.ret.length ? '<br>반품: ' + esc(D.ret.map(x => x.nm || x.en || x.code).join(', ')) + ' (개수에서 뺐어요)' : '') + '<br>계획은 정해 둔 문구에서 고른 제안이에요. 실제로 할 일에 맞게 고쳐 주세요.');
+    msg('<span class="ok">✓</span> 세원 숫자 반영' + (part ? ' · <b>' + mdw(t) + ' 지금까지</b>의 숫자예요' : '') + (D.jd ? '' : ' · 신규/기존은 조회가 안 돼서 뺐어요') + (D.un && D.jd ? ' · 신규/기존을 모르는 고객 ' + D.un + '명은 인원에서 뺐어요' : '') + (D.ret.length ? '<br>반품: ' + esc(D.ret.map(x => x.nm || x.en || x.code).join(', ')) + ' (개수에서 뺐어요)' : '') + '<br>계획은 정해 둔 문구에서 고른 제안이에요. 실제로 할 일에 맞게 고쳐 주세요.');
     $('[data-out]').innerHTML = L.map(x => '<div class="bx"><div class="r"><b>' + esc(x[1]) + ' <span class="s" style="font-weight:normal">' + x[0] + (ov[x[0]] != null ? ' · 직접 고침' : '') + '</span></b>' + (ov[x[0]] != null ? '<button data-re="' + x[0] + '">처음대로</button>' : x[3] ? '<button data-ro="' + x[0] + '">다른 문구</button>' : '') + '<button class="m" data-cp="' + x[0] + '">복사</button></div><textarea data-c="' + x[0] + '">' + esc(ov[x[0]] != null ? ov[x[0]] : x[2]) + '</textarea></div>').join('');
-    P.querySelectorAll('[data-c]').forEach(a => { a.style.height = Math.min(260, a.scrollHeight + 4) + 'px'; });
+    fit();
   }
   let skip = 0, older = 0, cuts = [], batch = []; // cuts: 방금 붙여넣은 글에서 뺀 부탁·안내 문장
+  const mdw = x => md(x) + '(' + WD[par(x).getDay()] + ')';
+  // 줄바꿈 없이 한 줄에: 넘치면 글자를 11px까지 줄이고, 그래도 넘치면 메모는 …로 줄임(누르면 다 보임), 글 칸은 줄바꿈
+  const cv = host.createElement('canvas').getContext('2d'), wide = (t, z) => { cv.font = z + 'px "Malgun Gothic",sans-serif'; return cv.measureText(t).width; };
+  const size = (L, w, z) => { while (z > 11 && L.some(t => wide(t, z) > w)) z -= .5; return z; };
+  function fit() {
+    P.querySelectorAll('.ft').forEach(e => { if (e.clientWidth) e.style.fontSize = size([e.textContent], e.clientWidth - 2, 13) + 'px'; });
+    P.querySelectorAll('[data-c]').forEach(a => { const c = host.defaultView.getComputedStyle(a), w = a.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 2; if (w > 0) a.style.fontSize = size(a.value.split('\n'), w, 12) + 'px'; a.style.height = 'auto'; a.style.height = Math.min(260, a.scrollHeight + 4) + 'px'; });
+  }
   function notes() {
     const M = marks(mine(load())).sort((a, b) => a.x.d < b.x.d ? 1 : -1), nd = M.filter(m => m.dup).length, cut = t => esc(t.length > 24 ? t.slice(0, 23) + '…' : t);
     // 한 번에 넣은 묶음: id 앞부분이 넣은 시각이라 2초 안에 들어간 것을 같은 묶음으로 봄
     const at = x => parseInt(String(x.id).slice(0, 8), 36) || 0, all = load().n, lt = Math.max(0, ...M.map(m => at(m.x))), bt = all.filter(x => lt - at(x) < 2000); batch = bt.map(x => x.id);
     const wipe = M.length > 1 ? '<div class="s" style="display:flex;gap:12px;margin-bottom:4px">' + (bt.length > 1 && bt.length < M.length ? '<u data-wipe="last" style="cursor:pointer">마지막에 넣은 ' + bt.length + '개 지우기</u>' : '') + '<u data-wipe="all" style="cursor:pointer">메모 ' + M.length + '개 모두 지우기</u></div>' : '';
-    $('[data-notes]').innerHTML = wipe + (older ? '<div class="s">아래에 이어진 예전 메일은 빼고 맨 위 메일만 넣었어요.</div>' : '') + (cuts.length ? '<details data-cutbox class="s"><summary style="cursor:pointer">본사가 매장에 부탁·안내한 문장 ' + cuts.length + '개는 뺐어요 · 보기</summary>' + cuts.map((t, i) => '<div class="n"><span>' + esc(t) + '</span><u data-cut="' + i + '" style="flex:none;cursor:pointer;color:#6b3d8f">넣기</u></div>').join('') + '</details>' : '') + (skip ? '<div class="s">이미 있는 메모 ' + skip + '건은 다시 넣지 않았어요.</div>' : '') + (nd ? '<div class="s">겹치는 메모 ' + nd + '건은 글에 한 번만 넣었어요.</div>' : '') + (M.length ? M.map(m => '<div class="n"><span' + (m.dup ? ' style="color:#aaa"' : '') + '>' + esc(m.x.t) + '<br><span class="s">' + md(m.x.d) + ' 적음' + (m.nx && m.x.k !== 'case' && !m.dup ? ' · <b class="ok">' + md(m.nx) + ' 다음 주 계획에 반영</b>' : '') + (m.dup ? ' · “' + cut(m.dup) + '”와 겹쳐서 뺌 · <u data-keep="' + m.x.id + '" style="cursor:pointer;color:#6b3d8f">그래도 넣기</u>' : m.sim ? ' · <span style="color:#b26a00">“' + cut(m.sim) + '”와 비슷해요. 같은 내용이면 ✕</span>' : '') + '</span></span><select data-k="' + m.x.id + '">' + KIND.map(k => '<option value="' + k[0] + '"' + (k[0] === m.x.k ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select><span class="x" style="flex:none" data-del="' + m.x.id + '" title="지우기">✕</span></div>').join('') : '<div class="s">아직 넣은 소식이 없어요. 넣으면 아래 글과 계획에 바로 들어가요.</div>'); skip = 0; older = 0;
+    $('[data-notes]').innerHTML = wipe + (older ? '<div class="s">아래에 이어진 예전 메일은 빼고 맨 위 메일만 넣었어요.</div>' : '') + (cuts.length ? '<details data-cutbox class="s"><summary style="cursor:pointer">본사가 매장에 부탁·안내한 문장 ' + cuts.length + '개는 뺐어요 · 보기</summary>' + cuts.map((t, i) => '<div class="n"><span>' + esc(t) + '</span><u data-cut="' + i + '" style="flex:none;cursor:pointer;color:#6b3d8f">넣기</u></div>').join('') + '</details>' : '') + (skip ? '<div class="s">이미 있는 메모 ' + skip + '건은 다시 넣지 않았어요.</div>' : '') + (nd ? '<div class="s">겹치는 메모 ' + nd + '건은 글에 한 번만 넣었어요.</div>' : '') + (M.length ? M.map(m => '<div class="n"><span' + (m.dup ? ' style="color:#aaa"' : '') + '><span class="ft" title="' + esc(m.x.t) + '">' + esc(m.x.t) + '</span><span class="s">' + mdw(m.x.d) + ' 적음' + (m.nx && m.x.k !== 'case' && !m.dup ? ' · <b class="ok">' + mdw(m.nx) + ' 다음 주 계획에 반영</b>' : '') + (m.dup ? ' · “' + cut(m.dup) + '”와 겹쳐서 뺌 · <u data-keep="' + m.x.id + '" style="cursor:pointer;color:#6b3d8f">그래도 넣기</u>' : m.sim ? ' · <span style="color:#b26a00">“' + cut(m.sim) + '”와 비슷해요. 같은 내용이면 ✕</span>' : '') + '</span></span><select data-k="' + m.x.id + '">' + KIND.map(k => '<option value="' + k[0] + '"' + (k[0] === m.x.k ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select><span class="x" style="flex:none" data-del="' + m.x.id + '" title="지우기">✕</span></div>').join('') : '<div class="s">아직 넣은 소식이 없어요. 넣으면 아래 글과 계획에 바로 들어가요.</div>'); skip = 0; older = 0; fit();
   }
   function copy(b, v) { const x = host.createElement('textarea'); let ok = false; x.value = v; x.style.cssText = 'position:fixed;top:0;left:-999px'; host.body.appendChild(x); x.select(); try { ok = host.execCommand('copy'); } catch (e) {} x.remove(); const t = b.dataset.t || (b.dataset.t = b.textContent); b.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(() => b.textContent = t, 1500); }
   P.addEventListener('click', e => {
@@ -300,6 +306,7 @@
     if (g('data-go')) return run();
     if (g('data-add')) { const a = $('[data-in]'), Q = split(a.value), L = Q.L, d = $('[data-d]').value || today(); if (!L.length && !Q.cut.length) return a.focus(); cuts = Q.cut; older = Q.older; mut(o => { L.forEach((q, i) => { const t = q.t; if (o.n.some(x => x.t === t && x.d === d)) skip++; else o.n.push({ id: Date.now().toString(36) + i, d, t, k: q.k || kindOf(t) }); }); }); a.value = ''; return draw(); }
     if ((b = g('data-cut'))) { const t = cuts.splice(+b.dataset.cut, 1)[0]; mut(o => { o.n.push({ id: Date.now().toString(36) + 'c', d: $('[data-d]').value || today(), t, k: kindOf(t) }); }); return draw(); }
+    if (e.target.classList.contains('ft')) { e.target.classList.toggle('op'); return; }
     if ((b = g('data-wipe'))) { if (b.dataset.ok !== '1') { b.dataset.ok = 1; b.textContent = '정말 지울까요? 한 번 더 누르세요'; b.style.color = '#c62828'; return; } const ids = b.dataset.wipe === 'last' ? batch : mine(load()).map(m => m.x.id); cuts = []; mut(o => { o.n = o.n.filter(x => ids.indexOf(x.id) < 0); }); return draw(); }
     if ((b = g('data-keep'))) { mut(o => { const x = o.n.find(x => x.id === b.dataset.keep); if (x) x.keep = 1; }); return draw(); }
     if ((b = g('data-del'))) { mut(o => { o.n = o.n.filter(x => x.id !== b.dataset.del); }); return draw(); }
@@ -310,7 +317,6 @@
   P.addEventListener('change', e => {
     const t = e.target; if (t.dataset.k) { mut(o => { const x = o.n.find(x => x.id === t.dataset.k); if (x) x.k = t.value; }); return draw(); }
     if (t.dataset.c) { mut(o => { (o.ov[W] = o.ov[W] || {})[t.dataset.c] = t.value; }); return draw(); }
-    if (t.dataset.nb) { mut(o => { o.nb[W] = [...P.querySelectorAll('[data-nb]')].map(x => num(x.value) || ''); }); return draw(); }
     if (t.hasAttribute('data-tf')) { mut(o => { o.tf[W] = t.value.trim(); }); return draw(); }
     if (t.hasAttribute('data-st')) { mut(o => { o.st = t.value.trim(); }); return draw(); }
   });
