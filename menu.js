@@ -155,7 +155,7 @@
     var hh = '<b style="color:#6b3d8f;margin-right:4px">' + pg[0] + '</b>';
     pg[2].forEach(function (t, j) {
       var on = j === idx;
-      hh += '<button data-tab="' + j + '" style="padding:4px 11px;border-radius:14px;cursor:' + (on ? 'default' : 'pointer') + ';' +
+      hh += '<button data-tab="' + j + '" style="padding:4px ' + (pg[2].length > 5 ? 8 : 11) + 'px;border-radius:14px;cursor:' + (on ? 'default' : 'pointer') + ';' +
         'border:1px solid #6b3d8f;font:bold 12px \'Malgun Gothic\',sans-serif;' +
         (on ? 'background:#6b3d8f;color:#fff' : 'background:#fff;color:#6b3d8f') + '">' + t[0] + '</button>';
     });
