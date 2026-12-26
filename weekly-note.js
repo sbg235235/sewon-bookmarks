@@ -4,7 +4,7 @@
   const PID = 'sewon_weeknote', KEY = 'sewon_weeknote', C = '#6b3d8f', RAW = 'https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/';
   const T = window.top.document;
   const allDocs = (d, a = []) => { a.push(d); d.querySelectorAll('iframe,frame').forEach(f => { try { f.contentDocument && allDocs(f.contentDocument, a); } catch (x) {} }); return a; };
-  const host = allDocs(T).filter(d => d.body && d.body.tagName === 'BODY' && !/Top_Menu|Left_Menu|Calendar|P0\d+FR/i.test(d.location.pathname) && d.location.href !== 'about:blank').pop() || T;
+  const host = allDocs(T).filter(d => d.body && d.body.tagName === 'BODY' && !/Top_Menu|Left_Menu|Calendar|P0\d+FR/i.test(d.location.pathname) && d.location.href !== 'about:blank' && !(d.defaultView.frameElement && d.defaultView.frameElement.tagName === 'IFRAME')).pop() || T;
   const old = host.getElementById(PID); if (old) { old.remove(); return; }
   const p2 = n => String(n).padStart(2, '0'), num = v => +(String(v || '0').replace(/[^\d-]/g, '') || 0) || 0, digits = v => String(v || '').replace(/\D/g, '');
   const fmt = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()), par = s => { const a = s.split('-').map(Number); return new Date(a[0], a[1] - 1, a[2]); };
