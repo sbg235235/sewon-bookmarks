@@ -104,25 +104,20 @@
       h += '</table>';
 
       h += '<div style="font-weight:bold;color:#6b4a9b;margin:12px 0 4px">③ 인원 별 전년 매출 · 응대 · 티켓 수</div><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input data-csin placeholder="업무일지 매출 시트의 이번 주 M~R칸(응대수·영수증수)을 복사해서 여기에 Ctrl+V" style="flex:1 1 100%;width:100%;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px"></div><div data-csm style="font-size:11px;color:#868e96;margin:-2px 0 6px"></div><table style="border-collapse:collapse;width:100%"><tr><th style="' + TH + ';text-align:left">성명</th><th style="' + TH + '">전년 매출(FY2526)</th><th style="' + TH + '">응대한 고객 수</th><th style="' + TH + '">판매한 티켓 수</th><th style="' + TH + '">CVR</th><th style="' + TH + '">이번 주 매출</th></tr>';
-      const rowC = (n, grey) => { const a = A.g[n] || Z, l = L.g[n] || Z; return '<tr style="border-top:1px solid #eee' + (grey ? ';color:#868e96' : '') + '"><td style="padding:3px 5px;font-weight:bold">' + n + (grey ? ' *' : '') + '</td><td style="' + E + '">' + (l.a ? won(l.a) : '') + '</td><td style="' + E + ';text-align:center" data-cs="' + n + '"></td><td style="' + E + ';text-align:center">' + a.t + '</td><td style="' + E + ';text-align:center" data-cv="' + n + '"></td><td style="' + E + '">' + won(a.a) + '</td></tr>'; };
+      const rowC = (n, grey) => { const a = A.g[n] || Z, l = L.g[n] || Z; return '<tr style="border-top:1px solid #eee' + (grey ? ';color:#868e96' : '') + '"><td style="padding:3px 5px;font-weight:bold">' + n + (grey ? ' *' : '') + '</td><td data-one style="' + E + '">' + (l.a ? won(l.a) : '') + '</td><td data-one style="' + E + ';text-align:center" data-cs="' + n + '"></td><td data-one style="' + E + ';text-align:center">' + a.t + '</td><td style="' + E + ';text-align:center" data-cv="' + n + '"></td><td style="' + E + '">' + won(a.a) + '</td></tr>'; };
       names.forEach(n => h += rowC(n));
       extra.forEach(n => h += rowC(n, 1));
-      h += '</table><div style="display:flex;gap:6px;margin:6px 0 2px"><button data-c="lyp" style="' + B + '">전년 매출 복사</button><button data-c="cs" style="' + B + '">응대·티켓 한 번에 복사</button></div>' +
-        '<div data-hint style="color:#666;font-size:11px;margin-bottom:2px"></div>' +
+      h += '</table><div style="color:#666;font-size:11px;margin:6px 0 2px">숫자를 누르면 그 숫자만 복사돼요. 엑셀에서 합쳐진 칸 하나를 누르고 붙여넣으세요 (여러 칸을 한꺼번에 붙이면 합치기가 풀려요)</div>' +
         '<div style="color:#868e96;font-size:11px">티켓 = 직원·날짜·고객별 영수증 1건 (반품만 있는 건 제외, 바이백 포함) · 전년은 같은 요일 기준 364일 전</div>';
       if (extra.length) h += '<div style="color:#868e96;font-size:11px;margin-top:4px">* 엑셀 순서에 없는 이름이라 복사에는 안 들어가요. 넣으려면 위 순서에 추가해 주세요.</div>';
       out.innerHTML = h;
 
-      const col = f => names.map(n => f(n)).join('\r\n');
       // 응대수: 업무일지 '매출' 시트에서 붙여넣은 것을 직원별로 더해 그 주에 저장(이 PC에만). 티켓 수는 세원 기준
       const wkey = fmt(sun), CK = 'sewon_wk_cs', csAll = () => { try { return JSON.parse(localStorage.getItem(CK) || '{}') || {}; } catch (e) { return {}; } };
       const csm = (t, bad) => { const e = out.querySelector('[data-csm]'); e.textContent = t; e.style.color = bad ? '#c62828' : '#868e96'; return e; };
       const csOf = () => csAll()[wkey] || null;
       const paintCs = () => {
         const o = csOf(); names.forEach(n => { const c = out.querySelector('[data-cs="' + n + '"]'), v = out.querySelector('[data-cv="' + n + '"]'), t = (A.g[n] || Z).t, k = o ? o.v[n] || 0 : null; if (c) c.textContent = k == null ? '' : k; if (v) v.textContent = k ? Math.round(t / k * 100) + '%' : ''; });
-        const f1 = names[0] || '첫 직원', f2 = names[names.length - 1] || '';
-        out.querySelector('[data-c=cs]').textContent = o ? '응대·티켓 한 번에 복사' : '티켓 수 복사';
-        out.querySelector('[data-hint]').textContent = '엑셀에서 ' + f1 + (o ? ' 응대 칸부터 ' + f2 + ' 티켓 칸까지' : ' 칸부터 ' + f2 + ' 칸까지') + ' 끌어서 고른 뒤 Ctrl+V 하면 크기가 다르다는 창이 안 떠요';
         if (!o) return;
         const df = o.r ? names.filter(n => (o.r[n] || 0) !== (A.g[n] || Z).t).map(n => n + ' 엑셀 ' + (o.r[n] || 0) + ' / 세원 ' + (A.g[n] || Z).t) : [];
         csm('응대 ' + names.reduce((x, n) => x + (o.v[n] || 0), 0) + '명 넣었어요 (' + o.d + '일치). 숫자가 바뀌면 다시 붙여넣으세요.');
@@ -150,11 +145,9 @@
       csin.onpaste = e => { e.preventDefault(); e.stopPropagation(); const er = readCs((e.clipboardData || host.defaultView.clipboardData).getData('text') || ''); csin.value = ''; if (er) csm(er, 1); else paintCs(); };
       paintCs();
       const data = {
-        // 업무일지 주차 시트는 한 칸이 3칸씩 합쳐져 있음: 같은 폭(3칸)으로 복사해야 '크기가 다릅니다' 창이 안 뜸
-        get cs() { const o = csOf(); return col(n => (o ? (o.v[n] || 0) + '\t\t\t' : '') + (A.g[n] || Z).t + '\t\t'); },
-        ly: String(L.tot), ty: String(A.tot),
-        lyp: col(n => blank((L.g[n] || Z).a) + '\t\t')
+        ly: String(L.tot), ty: String(A.tot)
       };
+      out.querySelectorAll('[data-one]').forEach(td => { td.style.cursor = 'pointer'; td.title = '누르면 복사'; td.onclick = () => { const v = td.textContent.replace(/[^\d]/g, ''); if (v && td.textContent !== '복사됨 ✓') copy(v, td); }; });
       out.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => copy(data[b.getAttribute('data-c')], b); });
     } catch (e) {
       out.innerHTML = '<span style="color:#d6336c">오류가 났어요. 세원 로그인을 확인하고 조회를 다시 눌러 주세요.</span>';
