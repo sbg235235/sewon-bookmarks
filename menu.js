@@ -297,6 +297,8 @@
       .catch(function (err) { state.stop(); alert(t[0] + ' 불러오기 실패: ' + err.message); });
   }
 
+  // 다른 창에서 기능 열기 (예: 품번 조회의 반출등록 열기 → 세원 도우미)
+  window.sewonGo = function (file) { var p = null; PAGES.forEach(function (g) { g[2].forEach(function (f, j) { if (f[1] === file) p = launch(g, j); }); }); return p; };
   P.onclick = function (e) {
     var t = e.target;
     if (t.closest && t.closest('[data-x]')) { P.remove(); return; }
