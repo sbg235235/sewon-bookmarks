@@ -23,6 +23,7 @@
   P.innerHTML = '<style>' +
     I + ' [data-b] button{box-sizing:border-box;height:28px;padding:0 10px;border:1px solid ' + C + ';border-radius:6px;background:#f5effa;color:' + C + ';font:bold 12px "Malgun Gothic",sans-serif;white-space:nowrap;cursor:pointer}' +
     I + ' [data-b] button.m,' + I + ' [data-b] button.on{background:' + C + ';color:#fff}' + I + ' [data-b] button.w{height:38px;flex:1 1 0;padding:0 4px}' + I + ' button:disabled{opacity:.4;cursor:default}' +
+    I + ' .tps{display:flex;gap:6px;margin-top:8px}' + I + ' [data-b] .tps button{flex:1 1 0;min-width:0;height:auto;padding:4px;display:flex;flex-direction:column;align-items:center;gap:4px}' + I + ' .tps img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:3px;background:#f6f6f6}' +
     I + ' .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}' + I + ' .row>.l{width:60px;flex:none;font-weight:bold;color:' + C + '}' +
     I + ' [data-b] input,' + I + ' select{box-sizing:border-box;height:28px;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;background:#fff;font:12px "Malgun Gothic",sans-serif}' +
     I + ' textarea{width:100%;box-sizing:border-box;height:190px;margin-top:6px;padding:8px;border:1px solid #d8cfe2;border-radius:6px;font:12px/1.5 "Malgun Gothic",sans-serif;resize:vertical}' +
@@ -493,13 +494,34 @@
   act.mk = async function (b) {
     b.disabled = true; b.textContent = '합치는 중…';
     try {
-      if (!window.sewonBagPic) { var r = await fetch(RAW + 'camp-pic.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw '사진 도구를 받지 못했어요. 5분쯤 뒤에 다시 눌러 주세요.'; (0, eval)(await r.text()); }
-      var u = (await window.sewonBagPic(SEL)).toDataURL('image/jpeg', 0.9);
+      if (!window.sewonBagPic || !window.sewonPicTpl) { var r = await fetch(RAW + 'camp-pic.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw '사진 도구를 받지 못했어요. 5분쯤 뒤에 다시 눌러 주세요.'; (0, eval)(await r.text()); }
+      PB = await window.sewonBagPic(SEL);
     } catch (e) { picView(); throw typeof e === 'string' ? e : '사진을 합치지 못했어요. 사진이 안 보이는 상품은 빼고 다시 해주세요.'; }
-    B.innerHTML = '<div class="row hd"><b>사진 완성</b><span class="lk" data-a="pic">다시 고르기</span></div><img data-res style="display:block;width:min(100%,calc(100vh - 250px));margin:8px auto;border:1px solid #eee" src="' + u + '">' +
-      '<div class="row"><a data-dl download="상품 사진 ' + now() + '.jpg" href="' + u + '" style="flex:1;height:38px;line-height:38px;border-radius:6px;background:' + C + ';color:#fff;font-weight:bold;text-align:center;text-decoration:none">사진 저장</a></div>' +
-      '<div class="sub">저장한 뒤 카카오톡 나와의 채팅 등으로 매장 폰에 보내서 문자에 붙여 주세요. 배경을 맞추느라 색이 조금 밝게 보일 수 있어요.</div>'; P.scrollTop = 0;
+    await tplView(); P.scrollTop = 0;
   };
+  // 사진 템플릿 고르기. 로고 그림·고른 템플릿·제목은 이 PC에만 저장
+  var PB = null, TK = 'sewon_camp_tpl', TP = [['plain', '기본'], ['logo', '가운데 로고'], ['line', '선 나눔'], ['frame', '테두리'], ['title', '제목']];
+  function tset(v) { var o = {}; try { o = JSON.parse(localStorage.getItem(TK) || '{}') || {}; } catch (e) {} if (v) { Object.keys(v).forEach(function (k) { o[k] = v[k]; }); localStorage.setItem(TK, JSON.stringify(o)); } return { k: TP.some(function (t) { return t[0] === o.k; }) ? o.k : 'logo', title: typeof o.title === 'string' ? o.title : 'WINTER SELECTION', logo: /^data:image\/png;base64,/.test(o.logo || '') ? o.logo : '' }; }
+  async function tplView() {
+    var o = tset(), lg = null; if (o.logo) try { lg = new Image(); lg.src = o.logo; await lg.decode(); } catch (e) { lg = null; }
+    var u = function (k, w) { var c = window.sewonPicTpl(PB, k, lg, o.title.trim() || ' '); if (!w) return c.toDataURL('image/jpeg', 0.9); var t = D.createElement('canvas'); t.width = w; t.height = Math.round(w * c.height / c.width); var g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.85); }, big = u(o.k);
+    B.innerHTML = '<div class="row hd"><b>사진 완성</b><span class="lk" data-a="pic">다시 고르기</span></div>' +
+      '<div class="tps">' + TP.map(function (t) { return '<button data-a="tp" data-v="' + t[0] + '"' + (t[0] === o.k ? ' class="on"' : '') + '><img src="' + u(t[0], 200) + '"><span>' + t[1] + '</span></button>'; }).join('') + '</div>' +
+      (o.k === 'title' ? '<div class="row"><span class="l">제목</span><input data-tt maxlength="30" value="' + esc(o.title) + '" style="flex:1"><button data-a="tt">바꾸기</button></div>' : '') +
+      (o.k === 'plain' ? '' : '<div class="row"><span class="l">로고</span><button data-a="lgf">' + (lg ? '로고 바꾸기' : '로고 파일 넣기') + '</button>' + (lg ? '<button data-a="lgx">로고 빼기</button>' : '') + '<span class="sub">' + (lg ? '다음에도 이 로고가 들어가요' : '로고를 캡처해서 Ctrl+V 해도 돼요') + '</span></div>') +
+      '<img data-res style="display:block;max-width:100%;max-height:max(260px,calc(100vh - 330px));margin:8px auto;border:1px solid #eee" src="' + big + '">' +
+      '<div class="row"><a data-dl download="상품 사진 ' + now() + '.jpg" href="' + big + '" style="flex:1;height:38px;line-height:38px;border-radius:6px;background:' + C + ';color:#fff;font-weight:bold;text-align:center;text-decoration:none">사진 저장</a></div>' +
+      '<div class="sub">저장한 뒤 카카오톡 나와의 채팅 등으로 매장 폰에 보내서 문자에 붙여 주세요. 배경을 맞추느라 색이 조금 밝게 보일 수 있어요.</div>';
+  }
+  act.tp = function (b) { tset({ k: b.dataset.v }); return tplView(); };
+  act.tt = function () { tset({ title: $('[data-tt]').value }); return tplView(); };
+  act.lgx = function () { tset({ logo: '' }); return tplView(); };
+  var useLogo = guard(async function (f) { if (!f || !PB || !$('[data-res]')) return; var v = await window.sewonLogoCut(f), o = tset(); tset({ logo: v, k: o.k === 'plain' ? 'logo' : o.k }); await tplView(); });
+  act.lgf = function () { var i = D.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = function () { useLogo(i.files[0]); }; i.click(); };
+  D.addEventListener('paste', function pst(e) {
+    if (!P.isConnected) return D.removeEventListener('paste', pst); if (!$('[data-res]')) return;
+    var f = [].filter.call(e.clipboardData && e.clipboardData.files || [], function (x) { return /^image\//.test(x.type); })[0]; if (f) { e.preventDefault(); useLogo(f); }
+  });
 
   // ── 엑셀 저장·백업
   function down(name, txt, type) { var a = D.createElement('a'), u = URL.createObjectURL(new Blob([txt], { type: type })); a.href = u; a.download = name; D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 10000); }
