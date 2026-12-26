@@ -247,6 +247,22 @@
   async function photoOn(p) {
     try { if (!window.sewonPhoto) { var c = await (await fetch(REPO + 'photo-keep.js?t=' + Date.now(), { cache: 'no-store' })).text(); if (!window.sewonPhoto) (0, eval)(c); } if (p.isConnected) window.sewonPhoto.watch(p); } catch (e) {}
   }
+  // 리포트 창의 표: 숫자(금액·건수·%) 칸을 누르면 그 숫자만 복사. 주간 리포트는 weekly.js가 직접 함, 타겟 짜기 표는 입력 칸이라 뺌
+  var NUMCOPY = ['yoy.js', 'sales-list.js', 'new-existing.js', 'target.js'];
+  function numCell(p, e) {
+    var td = e.target.closest && e.target.closest('td'); if (!td || p.__plan || td.querySelector('table,input,button,a')) return null;
+    var v = td.textContent.trim().replace(/,/g, ''); return /^[+-]?\d+(\.\d+)?[%원]?$/.test(v) ? { td: td, v: v.replace(/^\+|원$/g, '') } : null;
+  }
+  function numCopy(p) {
+    p.addEventListener('mouseover', function (e) { var c = numCell(p, e); if (c) { c.td.style.cursor = 'pointer'; c.td.title = '누르면 복사'; } });
+    p.addEventListener('click', function (e) {
+      var c = numCell(p, e); if (!c) return; e.stopPropagation(); // 줄을 눌러 펼치는 표에서도 숫자는 복사만
+      var d = p.ownerDocument, x = d.createElement('textarea'), ok = false, h = c.td.innerHTML, w = c.td.offsetWidth;
+      x.value = c.v; x.style.cssText = 'position:fixed;top:0;left:-9999px'; d.body.appendChild(x); x.select(); try { ok = d.execCommand('copy'); } catch (er) {} x.remove();
+      c.td.textContent = ok ? (w < 74 ? '✓' : '복사됨 ✓') : '실패'; // 좁은 칸(수량)은 ✓만: 표 폭이 흔들리지 않게
+      setTimeout(function () { c.td.innerHTML = h; }, 1500);
+    }, true);
+  }
   function launch(pg, idx) {
     var t = pg[2][idx];
     recentPages(t[1]);
@@ -291,7 +307,7 @@
       if (best && best !== state.panel) state.panel = best;
       var p = state.panel;
       if (p && p.isConnected) {
-        if (!p.__phm) { p.__phm = 1; photoOn(p); }
+        if (!p.__phm) { p.__phm = 1; photoOn(p); if (NUMCOPY.indexOf(t[1]) >= 0) numCopy(p); }
         var first = p.firstElementChild;
         if (!(first && first.className === TAB)) {
           var old = p.querySelector(':scope > .' + TAB); if (old) old.remove();

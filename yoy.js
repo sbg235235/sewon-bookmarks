@@ -185,7 +185,7 @@ const col=(a,b)=>a-b>0?'#1a7f37':(a-b<0?'#c62828':'#333');
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const det=[];const REG=[];
 const list=(title,rows)=>'<div style="font-weight:bold;color:#5b2c83;margin:4px 0 2px">'+title+' ('+rows.length+'건)</div>'+(rows.length?'<table style="border-collapse:collapse;width:100%;font-size:11px" border="1" cellpadding="3"><tr style="background:#eee"><th>일자</th><th>사원</th><th>유형</th><th>품번</th><th>상품명</th><th>구분</th><th>고객</th><th>신규/기존</th><th>수량</th><th>실판매금액</th></tr>'+rows.map(r=>'<tr><td>'+esc(r.d.slice(5))+'('+WD[parseD(r.d).getDay()]+')</td><td>'+esc(r.emp)+'</td><td>'+esc(r.tp)+'</td><td>'+esc(r.sty)+'</td><td style="text-align:left">'+esc(r.nm)+'</td><td>'+esc(r.gb)+'</td><td>'+(r.cust?'<a href="#" data-r="'+(REG.push(r)-1)+'" title="고객 구매내역 보기" style="color:#5b2c83;text-decoration:underline">'+esc(r.cust)+'</a>':'')+'</td><td style="'+(r.nw==='신규'?'color:#1a7f37;font-weight:bold':'color:#666')+'">'+(r.nw||'')+'</td><td style="text-align:right">'+won(r.q)+'</td><td style="text-align:right">'+won(r.a)+'</td></tr>').join('')+'</table>':'<div style="color:#999">내역 없음</div>');
-const row=(name,x,y,style)=>{const i=det.length;det.push(list('올해',x.rows||[])+list('전년 동요일',y.rows||[]));return '<tr data-i="'+i+'" title="클릭하면 내역 보기" style="cursor:pointer;'+(style||'')+'"><td style="text-align:left">▸ '+name+'</td><td>'+won(x.q)+'</td><td>'+won(x.a)+'</td><td>'+won(y.q)+'</td><td>'+won(y.a)+'</td><td style="color:'+col(x.a,y.a)+'">'+won(x.a-y.a)+'</td><td style="color:'+col(x.a,y.a)+'">'+gr(x.a,y.a)+'</td></tr>';};
+const row=(name,x,y,style)=>{const i=det.length;det.push(list('올해',x.rows||[])+list('전년 동요일',y.rows||[]));return '<tr data-i="'+i+'" title="▸ 이름을 누르면 내역 보기" style="cursor:pointer;'+(style||'')+'"><td style="text-align:left">▸ '+name+'</td><td>'+won(x.q)+'</td><td>'+won(x.a)+'</td><td>'+won(y.q)+'</td><td>'+won(y.a)+'</td><td style="color:'+col(x.a,y.a)+'">'+won(x.a-y.a)+'</td><td style="color:'+col(x.a,y.a)+'">'+gr(x.a,y.a)+'</td></tr>';};
 let h='';
 const subA={q:0,a:0,rows:[]},subB={q:0,a:0,rows:[]};
 for(const k of keys){const x=g(A,k),y=g(B,k);subA.q+=x.q;subA.a+=x.a;subB.q+=y.q;subB.a+=y.a;subA.rows=subA.rows.concat(x.rows);subB.rows=subB.rows.concat(y.rows);if(x.q||x.a||y.q||y.a)h+=row(k,x,y);}
@@ -197,7 +197,7 @@ h+=row('바이백',A.bb,B.bb,'background:#fff6e0');
 h+=row('합계',A.tot,B.tot,'background:#e6dcef;font-weight:bold');
 box.innerHTML='<div style="margin:6px 0;color:#555">올해 <b>'+lab(ts)+' ~ '+lab(te)+'</b> &nbsp;vs&nbsp; 전년 <b>'+ls.slice(0,4)+'-'+lab(ls)+' ~ '+lab(le)+'</b> (같은 요일 기준)</div>'+
 '<table style="border-collapse:collapse;width:100%;font-size:12px" border="1" cellpadding="4"><thead style="background:#5b2c83;color:#fff"><tr><th rowspan="2">판매구분</th><th colspan="2">올해</th><th colspan="2">전년 동요일</th><th rowspan="2">증감액</th><th rowspan="2">성장률</th></tr><tr><th>수량</th><th>금액</th><th>수량</th><th>금액</th></tr></thead><tbody style="text-align:right">'+h+'</tbody></table>'+
-'<div style="margin-top:6px;color:#888;font-size:11px">줄을 클릭하면 내역이 펼쳐져요 · 금액=실판매금액</div>';
+'<div style="margin-top:6px;color:#888;font-size:11px">▸ 이름을 누르면 내역이 펼쳐지고, 숫자를 누르면 복사돼요 · 금액=실판매금액</div>';
 box.onclick=async ev=>{
 const a=ev.target.closest&&ev.target.closest('a[data-r]');if(!a)return;
 ev.preventDefault();ev.stopPropagation();
