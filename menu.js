@@ -474,7 +474,7 @@
   (async function () {
     var box = P.querySelector('[data-tg]');
     try {
-      if (!window.sewonTarget || !window.sewonTarget.staff) (0, eval)(await (await fetch(REPO + 'target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
+      if (!window.sewonTarget || !window.sewonTarget.other) (0, eval)(await (await fetch(REPO + 'target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
       var T = window.sewonTarget, r = await T.calc();
       if (T.staff) xlBox(T);
       if (T.lastYear) dailyBox(T);
@@ -486,12 +486,29 @@
           '<b style="text-align:right;color:' + c + '">' + (o.t ? T.pct(o.pct) : '-') + '</b><b style="text-align:right">' + T.won(o.s) + '</b><span style="text-align:right;color:' + (ok ? c : '#666') + '">' + (!o.t ? '타겟 없음' : ok ? '+' + T.won(-o.rest) : T.won(o.rest)) + '</span></div>';
       };
       var d = r.day, rng = function (a, b) { var f = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10); }; return f(a) + '~' + (a.slice(0, 7) === b.slice(0, 7) ? +b.slice(8, 10) : f(b)); }, dd = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10) + '(' + '일월화수목금토'.charAt(new Date(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10)).getDay()) + ')'; };
+      var lyBox = function (L) { // 타겟·전년 매출·전년대비 (전년은 364일 전 같은 요일, 주·달은 같은 요일까지)
+        var A = [d, r.week, r.month], td = function (v, st) { return '<span style="' + (st || '') + '">' + v + '</span>'; }, hd = function (t, tip) { return '<span style="text-align:left;color:#222" title="' + (tip || '') + '">' + t + '</span>'; };
+        return td('') + ['오늘', '이번 주', '이번 달'].map(function (x) { return td(x, 'font-size:11px;color:#888'); }).join('') + hd('타겟') + A.map(function (o) { return td(T.won(o.t)); }).join('') +
+          hd('전년', '작년 같은 요일(364일 전)까지') + A.map(function (o, i) { return td(!L ? '…' : L.er ? '-' : T.won(L[i])); }).join('') +
+          hd('전년대비', '작년 같은 요일까지와 비교') + A.map(function (o, i) { if (!L || L.er || !(L[i] > 0) || (!i && !o.s)) return td(L ? '-' : '…'); var g = o.s / L[i] - 1; return td((g > 0 ? '+' : '') + T.pct(g), 'font-weight:bold;color:' + (g >= 0 ? '#1a7f37' : '#c62828')); }).join('');
+      };
       box.innerHTML = '<div style="color:#222;margin-bottom:2px"><b style="color:#6b3d8f">' + dd(r.today) + (r.week.no ? ' · ' + r.week.no + '주' : '') + '</b> <span style="color:#888">' + rng(r.week.from, r.week.to) + '</span></div>' +
         '<div style="display:grid;grid-template-columns:48px 1fr 48px 78px 90px;gap:6px;font-size:11px;color:#888;text-align:right"><span></span><span></span><span>달성률</span><span>매출</span><span>남은 금액</span></div>' + bar('오늘', d) + bar('이번 주', r.week) + bar('이번 달', r.month) +
         (r.week.miss || !r.inMonth ? '<div style="color:#c62828">타겟이 비어 있는 날이 있어요 · 눌러서 엑셀 넣기</div>' : '') +
-        '<div style="color:#666">타겟 · 오늘 ' + T.won(d.t) + ' · 주 ' + T.won(r.week.t) + ' · 달 ' + T.won(r.month.t) + '</div>' +
+        '<div data-ly style="display:grid;grid-template-columns:56px 1fr 1fr 1fr;gap:0 6px;margin-top:6px;padding-top:4px;border-top:1px solid #eee;font-size:12px;line-height:19px;text-align:right;color:#666;white-space:nowrap">' + lyBox() + '</div>' +
         (r.week.miss || !T.diary ? '' : '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid #eee"><span title="어제까지 누계" style="flex:1;color:#222;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + T.diary(r) + '</span>' +
           '<button data-dc="1" style="flex:none;width:56px;height:26px;padding:0;border:1px solid #6b3d8f;border-radius:6px;background:#6b3d8f;color:#fff;font:bold 12px \'Malgun Gothic\',sans-serif;cursor:pointer">복사</button></div>');
+      if (T.other) (async function () { // 전년은 나중에 채움(메뉴가 늦게 뜨지 않게). 지난해 숫자는 안 바뀌니 이 창에서 한 번만 조회
+        var L = { er: 1 };
+        try {
+          var a = T.add(r.week.from < r.month.from ? r.week.from : r.month.from, -364), b = T.add(r.today, -364), K = 'sewon_ly_' + a + b, V = null;
+          try { V = JSON.parse(sessionStorage.getItem(K) || 'null'); } catch (e) {}
+          if (!V) { V = await T.other(a, b); if (Object.keys(V).length) try { sessionStorage.setItem(K, JSON.stringify(V)); } catch (e) {} }
+          var sum = function (f) { var n = 0; for (var k = T.add(f, -364); k <= b; k = T.add(k, 1)) n += V[k] || 0; return n; };
+          L = [V[b] || 0, sum(r.week.from), r.inMonth ? sum(r.month.from) : 0];
+        } catch (e) {}
+        var g = box.querySelector('[data-ly]'); if (g) g.innerHTML = lyBox(L);
+      })();
       var cp = box.querySelector('[data-dc]');
       if (cp) cp.onclick = function (e) { e.stopPropagation(); cp.textContent = T.copy(D, T.diary(r)) ? '복사됨' : '실패'; };
     } catch (e) { box.textContent = '타겟 달성 · 매출을 불러오지 못했어요 (로그인 확인)'; }
