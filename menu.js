@@ -85,7 +85,7 @@
   });
   if (open) return;
   // 예전에 불러온 공용 파일은 버리고 새로 받음 (F5를 안 눌러도 메뉴를 다시 열면 새 버전이 되게)
-  ['sewonTarget', 'sewonRtMail', 'sewonRtOrder', 'sewonOfficial', 'sewonSiblings', 'sewonMat', 'sewonPhoto', 'sewonBarcode'].forEach(function (k) { try { window[k] = undefined; } catch (e) {} });
+  ['sewonTarget', 'sewonRtMail', 'sewonRtOrder', 'sewonOfficial', 'sewonSiblings', 'sewonMat', 'sewonPhoto', 'sewonBarcode', 'sewonPlan'].forEach(function (k) { try { window[k] = undefined; } catch (e) {} });
 
   var host = null, best = -1;
   all.forEach(function (w) {

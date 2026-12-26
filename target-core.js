@@ -7,8 +7,12 @@
   var add = function (s, n) { var d = par(s); d.setDate(d.getDate() + n); return fmt(d); };
   var sunday = function (s) { return add(s, -par(s).getDay()); };
   var num = function (s) { return +String(s == null ? '' : s).replace(/[^\d.-]/g, '') || 0; };
-  function get() { try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.next && fmt(new Date()) >= d.next.from) { d.from = d.next.from; d.to = d.next.to; delete d.next; } return d && d.days && Object.keys(d.days).length ? d : null; } catch (e) { return null; } }
+  function get() { try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.next && fmt(new Date()) >= d.next.from) { d.from = d.next.from; d.to = d.next.to; delete d.next; } if (d && d.days && !d.next && d.to < fmt(new Date()) && d.days[fmt(new Date())] !== undefined) { var bk = block(d, fmt(new Date())); if (bk) { d.from = bk.from; d.to = bk.to; } } return d && d.days && Object.keys(d.days).length ? d : null; } catch (e) { return null; } }
   function put(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
+  function block(d, s) { // 주차로 정한 회계 월(4·5·4주)
+    var w = weekNo(d, s), a = 0, o = null; if (!w) return null; w = ((w - 1) % 52 + 52) % 52 + 1;
+    [4, 9, 13, 17, 22, 26, 30, 35, 39, 43, 48, 52].some(function (e, i) { if (w <= e) { var f = add(sunday(s), (a + 1 - w) * 7); o = { from: f, to: add(f, (e - a) * 7 - 1), m: (i + 3) % 12 + 1, no: a + 1 }; return true; } a = e; }); return o;
+  }
   function weekNo(d, s) { // 저장된 주차 번호 하나를 기준으로 계산
     var k = Object.keys(d.wk || {})[0]; if (!k) return 0;
     return d.wk[k] + Math.round((par(sunday(s)) - par(sunday(k))) / DAY / 7);
@@ -23,8 +27,9 @@
       var at = t < from ? from : t > to ? to : t, w = weekNo(d, at), a = 0;
       if (w) { [4, 9, 13, 17, 22, 26, 30, 35, 39, 43, 48, 53].some(function (e) { if (w <= e) { from = add(sunday(at), (a + 1 - w) * 7); to = add(from, (e - a) * 7 - 1); return true; } a = e; }); }
     }
+    if (d.next && from > d.next.to || d.to >= t && d.from > to) { put(d); return d; } // 두 달 뒤 타겟이나 지난달 고치기: 기간은 그대로 두고 날짜별 값만 저장(그달이 되면 주차로 기간을 정함)
     if (from > t && d.from <= t && t <= d.to) d.next = { from: from, to: to }; // 다음 달 타겟을 미리 넣음: 그날이 되면 '이번 달'이 바뀜 (get에서)
-    else { d.from = from; d.to = to; delete d.next; }
+    else { d.from = from; d.to = to; if (!(d.next && to < d.next.from)) delete d.next; }
     put(d); return d;
   }
   // 날짜 s가 든 회계 월(4·5·4주): 넣어 둔 기간이 있으면 그 기간, 없으면 주차로 계산. m: 몇 월, no: 첫 주차
@@ -37,7 +42,7 @@
   // 다른 달 매출(조회만): 이번 달 매출 저장분은 그대로 둠
   async function other(a, b) { var c = cache, v = await sales(a, b); cache = c; return v; }
   // 날짜 없이 타겟만 붙여넣을 때 시작일: 저장된 기간 다음 날부터 첫 일요일
-  function start() { var d = get(), t = fmt(new Date()); if (!d || d.to < add(sunday(t), -1)) return sunday(t); var s = add(d.next ? d.next.to : d.to, 1); return s === sunday(s) ? s : add(sunday(s), 7); }
+  function start() { var d = get(), t = fmt(new Date()); if (!d || d.to < add(sunday(t), -1)) return sunday(t); var s = add(d.next ? d.next.to : d.to, 1); if (s !== sunday(s)) s = add(sunday(s), 7); while (d.days[s] !== undefined) s = add(s, 7); return s; }
   async function sales(from, to) { // 날짜별 매출 합계 (주간 리포트와 같은 계산: 판매구분 0~8, 반품·바이백 포함)
     if (cache && cache.k === from + to && Date.now() - cache.t < 60 * 1000) return cache.v;
     var out = {}, who = {};
@@ -101,6 +106,6 @@
     var t = D.createElement('textarea'), ok = false; t.value = v; t.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(t); t.select();
     try { ok = D.execCommand('copy'); } catch (e) {} t.remove(); return ok;
   }
-  window.sewonTarget = { staff: staff, lastYear: lastYear, add: add, diary: diary, copy: copy, get: get, start: start, period: period, other: other, put: put, save: save, calc: calc, num: num, fresh: function () { cache = null; },
+  window.sewonTarget = { staff: staff, lastYear: lastYear, add: add, diary: diary, copy: copy, get: get, start: start, period: period, block: block, other: other, put: put, save: save, calc: calc, num: num, fresh: function () { cache = null; },
     won: function (n) { return Math.round(n).toLocaleString('ko-KR'); }, pct: function (v) { return (v * 100).toFixed(1).replace(/\.0$/, '') + '%'; } };
 })();

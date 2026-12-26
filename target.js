@@ -36,9 +36,9 @@
   var $ = function (s) { return P.querySelector(s); }, B = $('[data-b]'), T;
   $('[data-x]').onclick = function () { P.remove(); };
   try {
-    if (!window.sewonTarget || !window.sewonTarget.period) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
+    if (!window.sewonTarget || !window.sewonTarget.block) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
     T = window.sewonTarget;
-    if (!T.period) throw 0;
+    if (!T.block) throw 0;
   } catch (e) { B.innerHTML = '<div class="er">새 버전을 받는 중이에요. 5분쯤 뒤에 F5를 누르고 다시 열어 주세요.</div>'; return; }
   var rng = function (a, b) { var f = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10); }; return f(a) + '~' + (a.slice(0, 7) === b.slice(0, 7) ? +b.slice(8, 10) : f(b)); },
     dd = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10) + '(' + '일월화수목금토'.charAt(new Date(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10)).getDay()) + ')'; };
@@ -126,7 +126,7 @@
     T.save(days, wk); T.fresh(); show();
   }
   function say(txt, err) {
-    turn++;
+    turn++; P.__plan = null;
     B.innerHTML = '<div class="drop">' + (txt || '<b style="font-size:14px;color:' + C + '">업무일지 엑셀을 여기에 끌어다 놓으세요</b><br>매출 시트의 날짜와 타겟만 읽어서 이 PC에 저장해요.<br>다른 브라우저에서 설정 복사를 눌렀다면 여기서 Ctrl+V 하세요.') + '</div>' +
       (err ? '<div class="er">' + err + '</div>' : '') + '<textarea placeholder="또는 타겟 칸만 복사해서 여기에 붙여넣기 (Date~Target 칸도 돼요)"></textarea>' +
       '<div class="bt"><button class="m" data-a="file">엑셀 고르기</button>' + (T.get() ? '<button data-a="back">돌아가기</button>' : '') + '</div>';
@@ -169,7 +169,7 @@
     }
     nextTxt = out.join('\r\n');
     if (future) h = '<div class="top" style="padding:4px 0"><b>타겟 합계</b><span class="big">' + T.won(sum) + '원</span></div>' + h +
-      '<div class="bt"><button class="m" data-a="nextcopy">📋 타겟 복사</button><button data-a="new">타겟 바꾸기</button><button data-a="back">이번 달로</button></div>' +
+      '<div class="bt"><button class="m" data-a="nextcopy">📋 타겟 복사</button><button data-a="plan" data-m="' + p.from + '">타겟 짜기</button><button data-a="new">타겟 바꾸기</button><button data-a="back">이번 달로</button></div>' +
       '<div class="sub" style="margin-top:8px">업무일지에서 월 마감으로 새 표를 만든 뒤 F3 칸에 Ctrl+V</div>';
     else h = '<div class="top" style="padding:4px 0"><b>매출 ' + T.won(sale) + '원</b><span class="big' + (!miss && sale >= sum ? ' ok' : '') + '">' + (miss || !sum ? '' : T.pct(sale / sum)) + '</span></div>' +
       '<div class="sub">' + (miss ? '이 달은 저장된 타겟이 없어서 매출만 보여요' : '타겟 ' + T.won(sum) + '원') + '</div>' +
@@ -177,7 +177,7 @@
     B.innerHTML = nav(p) + h; P.scrollTop = 0;
   }
   async function show() {
-    var id = ++turn;
+    var id = ++turn; P.__plan = null;
     if (!T.get()) return say();
     B.innerHTML = '<div style="padding:24px;color:#888;text-align:center">세원 매출 불러오는 중…</div>';
     var r; try { r = await T.calc(); } catch (e) { B.innerHTML = '<div class="er">세원 매출을 불러오지 못했어요. 로그인 상태를 확인해 주세요.</div><div class="bt"><button data-a="fresh">다시 불러오기</button></div>'; return; }
@@ -190,19 +190,27 @@
       '<table><tr><th>주차</th><th>타겟</th><th>매출</th><th>달성률</th><th>남은 금액</th></tr>' + r.weeks.map(function (x) {
         return '<tr class="' + (x.now ? 'now' : '') + '"><td>' + (x.no ? x.no + '주 ' : '') + '<span class="sub" style="font-weight:normal">' + rng(x.from, x.to) + '</span></td><td>' + T.won(x.t) + '</td><td>' + T.won(x.s) + '</td><td>' + (x.t ? T.pct(x.pct) : '-') + '</td><td class="' + (x.rest <= 0 ? 'ok' : '') + '">' + (x.rest > 0 ? T.won(x.rest) : '+' + T.won(-x.rest)) + '</td></tr>'; }).join('') + '</table>' +
       '<div class="sub" style="margin-top:10px" title="누계는 어제까지">' + T.diary(r) + '</div>' +
-      '<div class="bt"><button class="m" data-a="diary">📋 업무일지 줄 복사</button><button data-a="copy">📋 달성률 복사</button><button data-a="fresh">새로고침</button><button data-a="new">타겟 바꾸기</button></div>' +
+      '<div class="bt"><button class="m" data-a="diary">📋 업무일지 줄 복사</button><button data-a="copy">📋 달성률 복사</button><button data-a="fresh">새로고침</button><button data-a="plan">타겟 짜기</button><button data-a="new">타겟 바꾸기</button></div>' +
       (r.data.next ? '<div class="sub" style="margin-top:10px">다음 타겟 ' + rng(r.data.next.from, r.data.next.to) + ' 저장됨 · 그날부터 자동으로 바뀌어요</div>' : '') +
       '<details class="sub" style="margin-top:10px"><summary style="cursor:pointer">이번 달 기간 바꾸기</summary><input type="date" data-d="from" value="' + m.from + '">~<input type="date" data-d="to" value="' + m.to + '"></details>' +
       '<div class="sub" style="margin-top:8px">다른 브라우저로 옮기기 · <span data-a="pack" title="타겟과 담당자 이름을 복사" style="text-decoration:underline;cursor:pointer">설정 복사</span> · <span data-a="new" style="text-decoration:underline;cursor:pointer">설정 붙여넣기</span></div>';
     B.dataset.line = line; B.dataset.diary = T.diary(r);
   }
+  async function plan(m) {
+    turn++; B.innerHTML = '<div style="padding:24px;color:#888;text-align:center">불러오는 중…</div>';
+    try { if (!window.sewonPlan) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/target-plan.js?t=' + Date.now(), { cache: 'no-store' })).text()); }
+    catch (e) { return say('', '타겟 짜기를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); }
+    window.sewonPlan(B, T, { root: P, month: m || T.start(), back: show, copy: function (v) { return T.copy(D, v); } });
+  }
   B.onclick = function (e) {
+    if (P.__plan) { P.__plan.click(e); return; }
     var b = e.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a;
-    if (a === 'file') $('[data-file]').click(); else if (a === 'new') say(); else if (a === 'back') show(); else if (a === 'go') month(b.dataset.to); else if (a === 'nextcopy') b.textContent = T.copy(D, nextTxt) ? '복사됨 ✓' : '복사 실패'; else if (a === 'fresh') { T.fresh(); show(); }
+    if (a === 'plan') plan(b.dataset.m); else if (a === 'file') $('[data-file]').click(); else if (a === 'new') say(); else if (a === 'back') show(); else if (a === 'go') month(b.dataset.to); else if (a === 'nextcopy') b.textContent = T.copy(D, nextTxt) ? '복사됨 ✓' : '복사 실패'; else if (a === 'fresh') { T.fresh(); show(); }
     else if (a === 'pack') { b.textContent = T.copy(D, pack()) ? '복사됨 ✓' : '복사 실패'; setTimeout(function () { b.textContent = '설정 복사'; }, 1500); }
     else if (a === 'copy' || a === 'diary') b.textContent = T.copy(D, a === 'copy' ? B.dataset.line : B.dataset.diary) ? '복사됨 ✓' : '복사 실패';
   };
   B.onchange = function (e) {
+    if (P.__plan) { P.__plan.change(e.target); return; }
     var k = e.target.dataset && e.target.dataset.d, d = T.get(); if (!k || !d || !e.target.value) return;
     d[k] = e.target.value; if (d.from > d.to) return; T.put(d); show();
   };

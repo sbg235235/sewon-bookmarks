@@ -96,7 +96,7 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 
 ### 타겟 달성
 
-`target.js`(화면) + `target-core.js`(계산, 세원 메뉴 맨 위 막대와 같이 씀). 업무일지 엑셀을 끌어다 놓으면 '매출' 시트의 WK·Date·Target만 읽어 그 PC(localStorage `sewon_target`)에 저장하고, 세원 매출과 비교한다. '이번 달'은 넣은 날짜 전체(35일이 넘으면 4·5·4주 기준). 타겟 금액을 저장소에 올리지 말 것.
+`target.js`(화면) + `target-core.js`(계산, 세원 메뉴 맨 위 막대와 같이 씀). 업무일지 엑셀을 끌어다 놓으면 '매출' 시트의 WK·Date·Target만 읽어 그 PC(localStorage `sewon_target`)에 저장하고, 세원 매출과 비교한다. '이번 달'은 넣은 날짜 전체(35일이 넘으면 4·5·4주 기준). 타겟 금액을 저장소에 올리지 말 것. `target-plan.js`는 '타겟 짜기'(총액을 날짜별로 나누기, 전년·공휴일 반영, 공유파일용 복사). 공휴일 표(HOL)는 2029년까지 들어 있어 그 뒤에는 더해야 한다.
 
 ### 프로모션 미리보기
 
