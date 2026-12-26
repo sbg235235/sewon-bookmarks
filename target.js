@@ -138,6 +138,27 @@
       '<div class="bar"><i class="' + (ok ? 'ok' : '') + '" style="width:' + Math.max(0, Math.min(100, o.pct * 100)) + '%"></i></div>' +
       '<div class="sub">타겟 ' + T.won(o.t) + ' · 매출 ' + T.won(o.s) + (sub ? ' · ' + sub : '') + '</div></div></div>';
   }
+  var no0 = null, nextTxt = '';
+  function nextMonth() { // 미리 저장한 다음 달 타겟: 주별 합계와 날짜별 금액, 업무일지 Target 칸(F열)용 복사
+    var d = T.get(), n = d && d.next; if (!n) return show();
+    var h = '', sum = 0, out = [], day0 = function (x) { return Date.UTC(+x.slice(0, 4), x.slice(5, 7) - 1, +x.slice(8, 10)) / 864e5; };
+    for (var k = n.from; k <= n.to; k = T.add(k, 7)) {
+      var w = 0, c = '', no = no0 ? (no0.n + Math.round((day0(k) - day0(no0.d)) / 7) - 1) % 52 + 1 : 0, end = k;
+      for (var i = 0; i < 7; i++) {
+        var x = T.add(k, i), v = d.days[x]; if (x > n.to) { c += '<div></div>'; continue; }
+        end = x; w += v || 0; out.push(v ? v : '');
+        c += '<div' + (v ? '' : ' style="color:#c62828"') + '><span class="sub">' + dd(x) + '</span><br>' + (v ? '<b>' + (v / 1e4).toLocaleString('ko-KR') + '만</b>' : v === 0 ? '휴무' : '없음') + '</div>';
+      }
+      sum += w;
+      h += '<div style="border-bottom:1px solid #eee;padding:8px 0"><div class="top"><b style="color:' + C + '">' + (no ? no + '주 ' : '') + '<span class="sub" style="font-weight:normal">' + rng(k, end) + '</span></b><b>' + T.won(w) + '원</b></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px;white-space:nowrap;margin-top:4px">' + c + '</div></div>';
+    }
+    nextTxt = out.join('\r\n');
+    B.innerHTML = '<div class="top" style="padding:10px 0 4px"><b style="font-size:14px;color:' + C + '">다음 달 <span class="sub" style="font-weight:normal">' + rng(n.from, n.to) + ' · ' + out.length / 7 + '주</span></b><span class="big">' + T.won(sum) + '원</span></div>' + h +
+      '<div class="bt"><button class="m" data-a="nextcopy" title="업무일지 새 표의 F3 칸에 붙여넣기">📋 타겟 복사</button><button data-a="new">타겟 바꾸기</button><button data-a="back">돌아가기</button></div>' +
+      '<div class="sub" style="margin-top:8px">타겟 복사 → 업무일지에서 월 마감으로 새 표를 만든 뒤 F3 칸에 Ctrl+V</div>';
+    P.scrollTop = 0;
+  }
   async function show() {
     if (!T.get()) return say();
     B.innerHTML = '<div style="padding:24px;color:#888;text-align:center">세원 매출 불러오는 중…</div>';
@@ -152,14 +173,15 @@
         return '<tr class="' + (x.now ? 'now' : '') + '"><td>' + (x.no ? x.no + '주 ' : '') + '<span class="sub" style="font-weight:normal">' + rng(x.from, x.to) + '</span></td><td>' + T.won(x.t) + '</td><td>' + T.won(x.s) + '</td><td>' + (x.t ? T.pct(x.pct) : '-') + '</td><td class="' + (x.rest <= 0 ? 'ok' : '') + '">' + (x.rest > 0 ? T.won(x.rest) : '+' + T.won(-x.rest)) + '</td></tr>'; }).join('') + '</table>' +
       '<div class="sub" style="margin-top:10px" title="누계는 어제까지">' + T.diary(r) + '</div>' +
       '<div class="bt"><button class="m" data-a="diary">📋 업무일지 줄 복사</button><button data-a="copy">📋 달성률 복사</button><button data-a="fresh">새로고침</button><button data-a="new">타겟 바꾸기</button></div>' +
-      (r.data.next ? '<div class="sub" style="margin-top:10px">다음 타겟 ' + rng(r.data.next.from, r.data.next.to) + ' 저장됨 · 그날부터 자동으로 바뀌어요</div>' : '') +
+      (r.data.next ? '<div class="sub" style="margin-top:10px">다음 타겟 ' + rng(r.data.next.from, r.data.next.to) + ' 저장됨 · <span data-a="next" style="color:' + C + ';font-weight:bold;text-decoration:underline;cursor:pointer">다음 달 보기</span></div>' : '') +
       '<details class="sub" style="margin-top:10px"><summary style="cursor:pointer">이번 달 기간 바꾸기</summary><input type="date" data-d="from" value="' + m.from + '">~<input type="date" data-d="to" value="' + m.to + '"></details>' +
       '<div class="sub" style="margin-top:8px">다른 브라우저로 옮기기 · <span data-a="pack" title="타겟과 담당자 이름을 복사" style="text-decoration:underline;cursor:pointer">설정 복사</span> · <span data-a="new" style="text-decoration:underline;cursor:pointer">설정 붙여넣기</span></div>';
+    no0 = r.weeks.length && r.weeks[0].no ? { d: r.weeks[0].from, n: r.weeks[0].no } : null;
     B.dataset.line = line; B.dataset.diary = T.diary(r);
   }
   B.onclick = function (e) {
     var b = e.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a;
-    if (a === 'file') $('[data-file]').click(); else if (a === 'new') say(); else if (a === 'back') show(); else if (a === 'fresh') { T.fresh(); show(); }
+    if (a === 'file') $('[data-file]').click(); else if (a === 'new') say(); else if (a === 'back') show(); else if (a === 'next') nextMonth(); else if (a === 'nextcopy') b.textContent = T.copy(D, nextTxt) ? '복사됨 ✓' : '복사 실패'; else if (a === 'fresh') { T.fresh(); show(); }
     else if (a === 'pack') { b.textContent = T.copy(D, pack()) ? '복사됨 ✓' : '복사 실패'; setTimeout(function () { b.textContent = '설정 복사'; }, 1500); }
     else if (a === 'copy' || a === 'diary') b.textContent = T.copy(D, a === 'copy' ? B.dataset.line : B.dataset.diary) ? '복사됨 ✓' : '복사 실패';
   };
