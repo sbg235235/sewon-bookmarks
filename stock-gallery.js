@@ -235,7 +235,7 @@
       hq: function (x) { return !!(nin[x.code] || {}).hq; } // 신상도 포함
     }[fl];
     shown = items.filter(function (x) {
-      return (!ks.length || sel[x.code.slice(0, 2)]) && (koMatch(x, terms) || (window.sewonKoHit && window.sewonKoHit(x.ko, rawq))) && ok(x);
+      return (!ks.length || sel[x.code.slice(0, 2)]) && (koMatch(x, terms) || (window.sewonKoHit && window.sewonKoHit(x.ko, rawq, x.code))) && ok(x);
     });
     var cmp = {
       code: function (a, b) { return a.code < b.code ? -1 : a.code > b.code ? 1 : 0; },

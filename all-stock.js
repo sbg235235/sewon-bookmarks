@@ -241,7 +241,7 @@
     var okF = { '': function () { return true; }, sale: function (x) { return x.dc > 0; }, promo: function (x) { return !!x.promo; }, norm: function (x) { return !x.dc && !x.promo; } }[fl];
     var okV = { '': function () { return true; }, none: function (x) { return !x.mine; }, mine: function (x) { return x.mine > 0; } }[v];
     shown = items.filter(function (x) {
-      return (!ks.length || chip[x.code.slice(0, 2)]) && (koMatch(x, terms) || (window.sewonKoHit && window.sewonKoHit(x.ko, rawq))) && okF(x) && okV(x);
+      return (!ks.length || chip[x.code.slice(0, 2)]) && (koMatch(x, terms) || (window.sewonKoHit && window.sewonKoHit(x.ko, rawq, x.code))) && okF(x) && okV(x);
     });
     var top = function (x) { return Math.max(x.dc, x.promo ? x.promo.dc : 0); };
     shown.sort({

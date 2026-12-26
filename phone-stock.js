@@ -353,15 +353,15 @@ if(/[가-힣]/.test(q)){
 const bases={},offName={};
 try{if(!window.sewonOfficial)(0,eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t='+Date.now(),{cache:'no-store'})).text());
 const off=await window.sewonOfficial();
-Object.keys(off.byModel).forEach(m=>{if(window.sewonKoHit(m,q))off.byModel[m].forEach(c=>{const b=c.split('/')[0];bases[b]=bases[b]||m;offName[c]=m;});});}catch(e){}
-const terms=koTerms(q);
+Object.keys(off.byModel).forEach(m=>{off.byModel[m].forEach(c=>{if(!window.sewonKoHit(m,q,c))return;const b=c.split('/')[0];bases[b]=bases[b]||m;offName[c]=m;});});}catch(e){}
+const mt=window.sewonMat?window.sewonMat(q):{rest:q,ok:()=>true},terms=koTerms(mt.rest);
 let nm={},nb={};try{const c0=JSON.parse(localStorage.getItem('sewon_names')||'{}');nm=c0.nm||{};nb=c0.nb||{};}catch(e){}
 if(!terms.some(t=>t.charAt(0)==='?')){
-Object.keys(nm).forEach(c=>{if(koMatch({name:nm[c],code:c},terms)){const b=c.split('/')[0];bases[b]=bases[b]||nm[c];}});
-Object.keys(nb).forEach(b=>{if(!bases[b]&&koMatch({name:nb[b],code:b},terms))bases[b]=nb[b];});}
-const bl=Object.keys(bases).slice(0,20);
+Object.keys(nm).forEach(c=>{if(koMatch({name:nm[c],code:c},terms)&&mt.ok(c,'',nm[c])){const b=c.split('/')[0];bases[b]=bases[b]||nm[c];}});
+Object.keys(nb).forEach(b=>{if(!mt.has&&!bases[b]&&koMatch({name:nb[b],code:b},terms))bases[b]=nb[b];});}
+const bl=Object.keys(bases).slice(0,40);
 if(!bl.length)return show('<div class="msg">"'+esc(q)+'" 제품을 못 찾았어요. 공식몰 이름(예: 미니 록산, 베이스워터)이나 품번으로 찾아 주세요.</div>');
-list=[].concat(...await Promise.all(bl.map(b=>searchStyle(b).then(l=>l.filter(t=>t.code.split('/')[0].toUpperCase()===b.toUpperCase()).map(t=>{const c=t.code.toUpperCase();return Object.assign(t,{name:offName[c]||nm[c]||bases[b]});})).catch(()=>[]))));
+list=[].concat(...await Promise.all(bl.map(b=>searchStyle(b).then(l=>l.filter(t=>{const c=t.code.toUpperCase();return c.split('/')[0]===b.toUpperCase()&&mt.ok(c,offName[c]||'',nm[c]);}).map(t=>{const c=t.code.toUpperCase();return Object.assign(t,{name:offName[c]||nm[c]||bases[b]});})).catch(()=>[]))));
 if(!list.length)return show('<div class="msg">해당 제품이 없어요.</div>');
 if(list.length===1)return detail(list[0]);
 }else{list=await searchStyle(q);

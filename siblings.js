@@ -54,11 +54,33 @@
       });
     return offP;
   };
-  // 한글 검색어가 공식몰 한글 이름에 들어 있으면 true (띄어쓰기 무시, 단어마다)
-  G.sewonKoHit = function (ko, raw) {
+  // 같은 이름을 다르게 쓰는 경우: 앞을 뒤로 맞춰서 비교 (공식몰은 '델라일라', 세원은 '딜라일라')
+  var SAME = [['델라일라', '딜라일라'], ['록산느', '록산'], ['엠벌리', '앰벌리'], ['칠튼', '칠턴'], ['앤서니', '안토니'], ['새첼', '사첼'], ['달링', '달리']];
+  function norm(s) { s = String(s || '').replace(/\s+/g, '').toUpperCase(); SAME.forEach(function (p) { s = s.split(p[0]).join(p[1]); }); return s; }
+  // 소재: 품번 '/' 뒤 세 자리가 소재 번호 (공식몰 상품 이름으로 확인한 것만). [검색어들, 영어 이름에 들어가는 말, 소재 번호들]
+  var SCG = '205 552 013 554', MATS = [
+    ['스몰클래식그레인 스몰클래식 SCG', 'SMALL CLASSIC GRAIN|SCG', SCG], ['마이크로클래식그레인', 'MICRO CLASSIC', '587'], ['클래식그레인', 'CLASSIC GRAIN|SCG', SCG + ' 648 587'],
+    ['헤비그레인 헤비', 'HEAVY GRAIN', '736'], ['스카치그레인', 'SCOTCHGRAIN', '127'], ['내추럴그레인 내츄럴그레인', 'NATURAL GRAIN', '674 346'],
+    ['그레인', 'GRAIN|SCG', SCG + ' 648 587 736 127 674 346'], ['스웨이드 세무', 'SUEDE', '047 785 731'], ['나파 나빠 내파 NAPPA', 'NAPPA', '676 702'],
+    ['하이샤인 고광택', 'HIGH SHINE', '213 748'], ['글로시고트 유광염소 염소 고트 글로시', 'GOAT', '874'], ['베지터블 식물성 NVT', 'NVT|VEGETABLE', '275 730'],
+    ['나일론', 'NYLON', '179'], ['크록 크로커 악어', 'CROC', '807 637 641'], ['리자드', 'LIZARD', '774'], ['스네이크 뱀피', 'SNAKE', '787'], ['메탈릭', 'METALLIC', '801 802']];
+  var ALIAS = [];
+  MATS.forEach(function (m) { m[2] = m[2].split(' '); m[0].split(' ').forEach(function (a) { ALIAS.push([a, m, new RegExp(a.split('').join('\\s*'), 'i')]); }); });
+  ALIAS.sort(function (a, b) { return b[0].length - a[0].length; });
+  // 검색어에서 소재를 떼어 냄 → { rest: 남은 말, has: 소재가 있었는지, ok(품번, 한글 이름, 영어 이름): 그 소재가 맞는지 }
+  G.sewonMat = function (raw) {
+    var rest = String(raw || ''), hit = [];
+    ALIAS.forEach(function (a) { if (a[2].test(rest)) { rest = rest.replace(a[2], ' '); hit.push(a); } });
+    return { rest: rest.trim(), has: hit.length > 0, ok: function (code, ko, en) {
+      var c = (String(code || '').split('/')[1] || '').slice(0, 3), E = String(en || '').toUpperCase();
+      return hit.every(function (a) { return a[1][2].indexOf(c) >= 0 || norm(ko).indexOf(a[0]) >= 0 || a[1][1].split('|').some(function (w) { return E.indexOf(w) >= 0; }); });
+    } };
+  };
+  // 한글 검색어가 공식몰 한글 이름에 들어 있으면 true (띄어쓰기 무시, 단어마다). 품번을 같이 주면 소재로도 찾음
+  G.sewonKoHit = function (ko, raw, code) {
     if (!ko || !/[가-힣]/.test(raw || '')) return false;
-    var k = ko.replace(/\s+/g, '');
-    return String(raw).trim().split(/\s+/).every(function (w) { return k.indexOf(w) >= 0; });
+    var k = norm(ko), m = G.sewonMat(raw);
+    return m.rest.split(/\s+/).every(function (w) { return k.indexOf(norm(w)) >= 0; }) && m.ok(code, ko);
   };
   G.sewonSiblings = async function (code) {
     code = String(code).toUpperCase();
