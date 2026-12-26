@@ -93,18 +93,18 @@
 
       let h = '<div style="font-weight:bold;color:#6b4a9b;margin:4px 0">① 월간 매출 현황 (이번 주 줄)</div>' +
         '<table style="border-collapse:collapse;width:100%;margin-bottom:4px"><tr><th style="' + TH + '">전년 같은 주 ' + lab(lsd) + '~' + lab(led) + '</th><th style="' + TH + '">이번 주 매출</th><th style="' + TH + '">전년대비</th></tr>' +
-        '<tr><td style="' + E + '">' + won(L.tot) + ' <button data-c="ly" style="' + B + ';font-size:11px;padding:1px 6px">복사</button></td><td style="' + E + '">' + won(A.tot) + ' <button data-c="ty" style="' + B + ';font-size:11px;padding:1px 6px">복사</button></td><td style="' + E + '">' + gr(A.tot, L.tot) + '</td></tr></table>';
+        '<tr><td style="' + E + '">' + won(L.tot) + ' <button data-c="ly" style="' + B + ';font-size:11px;padding:1px 6px">복사</button></td><td style="' + E + '">' + won(A.tot) + ' <button data-c="ty" style="' + B + ';font-size:11px;padding:1px 6px">복사</button></td><td data-one style="' + E + '">' + gr(A.tot, L.tot) + '</td></tr></table>';
 
       h += '<div style="font-weight:bold;color:#6b4a9b;margin:10px 0 4px">② 인원 별 요일 매출금액</div><table style="border-collapse:collapse;width:100%"><tr><th style="' + TH + ';text-align:left">성명</th>';
       for (let i = 0; i < 7; i++) h += '<th style="' + TH + '">' + WD[i] + '<br><span style="font-weight:normal;font-size:11px">' + fmt(addD(sun, i)).slice(5) + '</span></th>';
       h += '<th style="' + TH + '">합계</th></tr>';
-      const rowH = (n, o, grey) => { let r = '<tr style="border-top:1px solid #eee' + (grey ? ';color:#868e96' : '') + '"><td style="padding:3px 5px;font-weight:bold">' + n + '</td>'; o.day.forEach(v => r += '<td style="' + E + '">' + (v ? won(v) : '') + '</td>'); return r + '<td style="' + E + ';font-weight:bold">' + won(o.a) + '</td></tr>'; };
+      const rowH = (n, o, grey) => { let r = '<tr style="border-top:1px solid #eee' + (grey ? ';color:#868e96' : '') + '"><td style="padding:3px 5px;font-weight:bold">' + n + '</td>'; o.day.forEach(v => r += '<td data-one style="' + E + '">' + (v ? won(v) : '') + '</td>'); return r + '<td data-one style="' + E + ';font-weight:bold">' + won(o.a) + '</td></tr>'; };
       names.forEach(n => h += rowH(n, A.g[n] || Z));
       extra.filter(n => A.g[n]).forEach(n => h += rowH(n + ' *', A.g[n], 1));
       h += '</table>';
 
       h += '<div style="font-weight:bold;color:#6b4a9b;margin:12px 0 4px">③ 인원 별 전년 매출 · 응대 · 티켓 수</div><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input data-csin placeholder="업무일지 매출 시트의 이번 주 M~R칸(응대수·영수증수)을 복사해서 여기에 Ctrl+V" style="flex:1 1 100%;width:100%;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px"></div><div data-csm style="font-size:11px;color:#868e96;margin:-2px 0 6px"></div><table style="border-collapse:collapse;width:100%"><tr><th style="' + TH + ';text-align:left">성명</th><th style="' + TH + '">전년 매출(FY2526)</th><th style="' + TH + '">응대한 고객 수</th><th style="' + TH + '">판매한 티켓 수</th><th style="' + TH + '">CVR</th><th style="' + TH + '">이번 주 매출</th></tr>';
-      const rowC = (n, grey) => { const a = A.g[n] || Z, l = L.g[n] || Z; return '<tr style="border-top:1px solid #eee' + (grey ? ';color:#868e96' : '') + '"><td style="padding:3px 5px;font-weight:bold">' + n + (grey ? ' *' : '') + '</td><td data-one style="' + E + '">' + (l.a ? won(l.a) : '') + '</td><td data-one style="' + E + ';text-align:center" data-cs="' + n + '"></td><td data-one style="' + E + ';text-align:center">' + a.t + '</td><td style="' + E + ';text-align:center" data-cv="' + n + '"></td><td style="' + E + '">' + won(a.a) + '</td></tr>'; };
+      const rowC = (n, grey) => { const a = A.g[n] || Z, l = L.g[n] || Z; return '<tr style="border-top:1px solid #eee' + (grey ? ';color:#868e96' : '') + '"><td style="padding:3px 5px;font-weight:bold">' + n + (grey ? ' *' : '') + '</td><td data-one style="' + E + '">' + (l.a ? won(l.a) : '') + '</td><td data-one style="' + E + ';text-align:center" data-cs="' + n + '"></td><td data-one style="' + E + ';text-align:center">' + a.t + '</td><td data-one style="' + E + ';text-align:center" data-cv="' + n + '"></td><td data-one style="' + E + '">' + won(a.a) + '</td></tr>'; };
       names.forEach(n => h += rowC(n));
       extra.forEach(n => h += rowC(n, 1));
       h += '</table><div style="color:#666;font-size:11px;margin:6px 0 2px">숫자를 누르면 그 숫자만 복사돼요. 엑셀에서 합쳐진 칸 하나를 누르고 붙여넣으세요 (여러 칸을 한꺼번에 붙이면 합치기가 풀려요)</div>' +
@@ -151,7 +151,7 @@
       const data = {
         ly: String(L.tot), ty: String(A.tot)
       };
-      out.querySelectorAll('[data-one]').forEach(td => { td.style.cursor = 'pointer'; td.title = '누르면 복사'; td.onclick = () => { const v = td.textContent.replace(/[^\d]/g, ''); if (v && td.textContent !== '복사됨 ✓') copy(v, td); }; });
+      out.querySelectorAll('[data-one]').forEach(td => { td.style.cursor = 'pointer'; td.title = '누르면 복사'; td.onclick = () => { const s = td.textContent.trim(), v = s.replace(/,/g, ''); if (/^-?\d+(\.\d+)?%?$/.test(v)) copy(v, td); }; });
       out.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => copy(data[b.getAttribute('data-c')], b); });
     } catch (e) {
       out.innerHTML = '<span style="color:#d6336c">오류가 났어요. 세원 로그인을 확인하고 조회를 다시 눌러 주세요.</span>';
