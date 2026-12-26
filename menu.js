@@ -104,7 +104,7 @@
   P.id = ID;
   P.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#fff;' +
     'border:2px solid #6b3d8f;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:10px 12px;' +
-    'font:13px "Malgun Gothic",sans-serif;color:#222;width:640px;max-width:calc(100vw - 48px);max-height:calc(100vh - 54px);overflow-y:auto';
+    'font:13px "Malgun Gothic",sans-serif;color:#222;width:560px;max-width:calc(100vw - 48px);max-height:calc(100vh - 54px);overflow-y:auto';
   var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
     '<b style="font-size:14px;color:#6b3d8f">세원 메뉴</b>' +
     '<span style="display:flex;gap:6px;margin-left:auto;margin-right:8px"><span data-xo="1" style="display:none;padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">엑셀</span>' +
@@ -479,16 +479,22 @@
       if (T.staff) xlBox(T);
       if (T.lastYear) dailyBox(T);
       if (!r) { box.innerHTML = '<b style="color:#6b3d8f">타겟 달성</b> · 눌러서 업무일지 엑셀을 넣으면 달성률이 보여요'; return; }
-      var bar = function (nm, o, i) {
+      var TD = 'padding:5px 8px;text-align:right;white-space:nowrap;border-top:1px solid #eee;', LN = 'border-left:1px solid #d8cfe2;', LB = 'background:#faf7fc;';
+      var bar = function (nm, o, i) { // 한 줄: 매출 | 타겟 묶음 | 전년 묶음
         var ok = o.t > 0 && o.rest <= 0, c = ok ? '#1a7f37' : '#6b3d8f';
-        return '<div style="display:grid;grid-template-columns:48px minmax(40px,1fr) 48px 76px 76px 76px 76px 60px;gap:6px;align-items:center;line-height:20px;color:#222;white-space:nowrap"><b>' + nm + '</b>' +
-          '<span style="height:10px;border-radius:5px;background:#eee6f4;overflow:hidden"><i style="display:block;height:100%;background:' + c + ';width:' + Math.max(0, Math.min(100, o.pct * 100)) + '%"></i></span>' +
-          '<b style="text-align:right;color:' + c + '">' + (o.t ? T.pct(o.pct) : '-') + '</b><b style="text-align:right">' + T.won(o.s) + '</b><span style="text-align:right;color:' + (ok ? c : '#666') + '">' + (!o.t ? '타겟 없음' : ok ? '+' + T.won(-o.rest) : T.won(o.rest)) + '</span>' +
-            '<span style="text-align:right;color:#666">' + T.won(o.t) + '</span><span data-ly="' + i + '" style="text-align:right;color:#666">…</span><b data-lg="' + i + '" style="text-align:right;color:#888">…</b></div>';
+        return '<tr><td style="' + TD + 'text-align:left;padding-left:2px;font-weight:bold;color:#222">' + nm + '</td><td style="' + TD + 'font-size:14px;font-weight:bold;color:#222">' + T.won(o.s) + '</td>' +
+          '<td style="' + TD + LN + 'color:#666">' + T.won(o.t) + '</td>' +
+          '<td style="' + TD + 'font-weight:bold;color:' + c + '">' + (o.t ? T.pct(o.pct) : '-') + '<div style="width:48px;height:4px;margin:2px 0 0 auto;border-radius:2px;background:#e6dcef;overflow:hidden"><i style="display:block;height:100%;background:' + c + ';width:' + Math.max(0, Math.min(100, o.pct * 100)) + '%"></i></div></td>' +
+          '<td style="' + TD + 'color:' + (ok ? c : '#666') + '">' + (!o.t ? '타겟 없음' : ok ? '+' + T.won(-o.rest) : T.won(o.rest)) + '</td>' +
+          '<td data-ly="' + i + '" style="' + TD + LN + LB + 'color:#666">…</td><td data-lg="' + i + '" style="' + TD + LB + 'font-weight:bold;color:#888">…</td></tr>';
       };
+      var th = function (t, st, tip) { return '<th style="padding:2px 8px;text-align:right;font-weight:normal;font-size:11px;color:#888;white-space:nowrap;' + (st || '') + '"' + (tip ? ' title="' + tip + '"' : '') + '>' + t + '</th>'; };
+      var gh = function (t, n, st) { return '<th colspan="' + n + '" style="padding:3px 8px 0;text-align:center;font-size:12px;color:#6b3d8f;' + LN + (st || '') + '">' + t + '</th>'; };
       var d = r.day, rng = function (a, b) { var f = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10); }; return f(a) + '~' + (a.slice(0, 7) === b.slice(0, 7) ? +b.slice(8, 10) : f(b)); }, dd = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10) + '(' + '일월화수목금토'.charAt(new Date(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10)).getDay()) + ')'; };
       box.innerHTML = '<div style="color:#222;margin-bottom:2px"><b style="color:#6b3d8f">' + dd(r.today) + (r.week.no ? ' · ' + r.week.no + '주' : '') + '</b> <span style="color:#888">' + rng(r.week.from, r.week.to) + '</span></div>' +
-        '<div style="display:grid;grid-template-columns:48px minmax(40px,1fr) 48px 76px 76px 76px 76px 60px;gap:6px;font-size:11px;color:#888;text-align:right"><span></span><span></span><span>달성률</span><span>매출</span><span>남은 금액</span><span>타겟</span><span title="작년 같은 요일(364일 전)까지">전년</span><span title="작년 같은 요일까지와 비교">전년대비</span></div>' + bar('오늘', d, 0) + bar('이번 주', r.week, 1) + bar('이번 달', r.month, 2) +
+        '<table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th></th><th></th>' + gh('타겟', 3) + gh('전년', 2, LB) + '</tr>' +
+        '<tr><th></th>' + th('매출') + th('금액', LN) + th('달성률') + th('남은 금액') + th('매출', LN + LB, '작년 같은 요일(364일 전)까지') + th('전년대비', LB, '작년 같은 요일까지와 비교') + '</tr>' +
+        bar('오늘', d, 0) + bar('이번 주', r.week, 1) + bar('이번 달', r.month, 2) + '</table>' +
         (r.week.miss || !r.inMonth ? '<div style="color:#c62828">타겟이 비어 있는 날이 있어요 · 눌러서 엑셀 넣기</div>' : '') +
         (r.week.miss || !T.diary ? '' : '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid #eee"><span title="어제까지 누계" style="flex:1;color:#222;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + T.diary(r) + '</span>' +
           '<button data-dc="1" style="flex:none;width:56px;height:26px;padding:0;border:1px solid #6b3d8f;border-radius:6px;background:#6b3d8f;color:#fff;font:bold 12px \'Malgun Gothic\',sans-serif;cursor:pointer">복사</button></div>');
