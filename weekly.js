@@ -121,6 +121,7 @@
         if (!o) return;
         const df = o.r ? names.filter(n => (o.r[n] || 0) !== (A.g[n] || Z).t).map(n => n + ' 엑셀 ' + (o.r[n] || 0) + ' / 세원 ' + (A.g[n] || Z).t) : [];
         csm('응대 ' + names.reduce((x, n) => x + (o.v[n] || 0), 0) + '명 넣었어요 (' + o.d + '일치). 숫자가 바뀌면 다시 붙여넣으세요.');
+        if (o.at) { const a = new Date(o.at), h = a.getHours(), b = host.createElement('b'); b.style.color = '#1a7f37'; b.textContent = '✓ 마지막 붙여넣기 ' + (a.getMonth() + 1) + '/' + a.getDate() + '(' + WD[a.getDay()] + ') ' + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + p2(a.getMinutes()) + ' · '; out.querySelector('[data-csm]').prepend(b); }
         if (df.length) { const w = host.createElement('div'); w.style.color = '#c62828'; w.textContent = '영수증수가 달라요: ' + df.join(', ') + ' (티켓 수는 세원 숫자로 복사돼요)'; out.querySelector('[data-csm]').appendChild(w); }
       };
       const readCs = text => {
@@ -139,10 +140,13 @@
         if (R.length > 7) return '일주일치(7줄)만 복사해 주세요. 지금은 ' + R.length + '줄이에요.';
         if (R.some(a => ci.some(i => !/^\s*(-|\d{1,3})?\s*$/.test(a[i] || '')))) return '응대수 칸이 아닌 것 같아요. 매출 시트의 M~R칸을 복사해 주세요.';
         const v = {}, rc = {}, two = ci.length < 2 || ci[1] - ci[0] === 2; names.forEach((n, k) => { v[n] = R.reduce((x, a) => x + num(a[ci[k]]), 0); rc[n] = R.reduce((x, a) => x + num(a[ci[k] + 1]), 0); });
-        const all = csAll(); all[wkey] = { v, r: two ? rc : null, d: R.length }; Object.keys(all).sort().slice(0, -20).forEach(k => delete all[k]); try { localStorage.setItem(CK, JSON.stringify(all)); } catch (e) { return '저장하지 못했어요.'; } return '';
+        const all = csAll(); all[wkey] = { v, r: two ? rc : null, d: R.length, at: Date.now() }; Object.keys(all).sort().slice(0, -20).forEach(k => delete all[k]); try { localStorage.setItem(CK, JSON.stringify(all)); } catch (e) { return '저장하지 못했어요.'; } return '';
       };
       const csin = out.querySelector('[data-csin]');
-      csin.onpaste = e => { e.preventDefault(); e.stopPropagation(); const er = readCs((e.clipboardData || host.defaultView.clipboardData).getData('text') || ''); csin.value = ''; if (er) csm(er, 1); else paintCs(); };
+      // 붙여넣은 직후 2.5초: 입력칸과 응대수 칸을 초록으로 보여 줌 (숫자가 그대로여도 붙은 줄 알게)
+      const ph = csin.placeholder; let okT = 0;
+      const csOk = ok => { const g = on => { csin.placeholder = on ? '✓ 붙여넣었어요' : ph; csin.style.background = on ? '#e8f5ec' : ''; csin.style.setProperty('border-color', on ? '#1a7f37' : '#d8cfe2', 'important'); out.querySelectorAll('[data-cs]').forEach(c => { c.style.background = on ? '#e8f5ec' : ''; }); }; clearTimeout(okT); g(ok); if (ok) okT = setTimeout(() => g(0), 2500); };
+      csin.onpaste = e => { e.preventDefault(); e.stopPropagation(); const er = readCs((e.clipboardData || host.defaultView.clipboardData).getData('text') || ''); csin.value = ''; if (er) { csOk(0); csm(er, 1); } else { paintCs(); csOk(1); } };
       paintCs();
       const data = {
         ly: String(L.tot), ty: String(A.tot)
