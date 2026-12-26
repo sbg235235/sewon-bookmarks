@@ -27,6 +27,15 @@
     else { d.from = from; d.to = to; delete d.next; }
     put(d); return d;
   }
+  // 날짜 s가 든 회계 월(4·5·4주): 넣어 둔 기간이 있으면 그 기간, 없으면 주차로 계산. m: 몇 월, no: 첫 주차
+  function period(s) {
+    var d = get(), w = weekNo(d, s), o = null, a = 0; if (!w) w = 0; else w = ((w - 1) % 52 + 52) % 52 + 1;
+    if (w) [4, 9, 13, 17, 22, 26, 30, 35, 39, 43, 48, 52].some(function (e, i) { if (w <= e) { var f = add(sunday(s), (a + 1 - w) * 7); o = { from: f, to: add(f, (e - a) * 7 - 1), m: (i + 3) % 12 + 1, no: a + 1 }; return true; } a = e; });
+    [d, d.next].forEach(function (x) { if (x && x.from <= s && s <= x.to) o = { from: x.from, to: x.to, m: o && o.m, no: w ? ((weekNo(d, x.from) - 1) % 52 + 52) % 52 + 1 : 0 }; });
+    return o || { from: sunday(s), to: add(sunday(s), 27), m: 0, no: 0 };
+  }
+  // 다른 달 매출(조회만): 이번 달 매출 저장분은 그대로 둠
+  async function other(a, b) { var c = cache, v = await sales(a, b); cache = c; return v; }
   // 날짜 없이 타겟만 붙여넣을 때 시작일: 저장된 기간 다음 날부터 첫 일요일
   function start() { var d = get(), t = fmt(new Date()); if (!d || d.to < add(sunday(t), -1)) return sunday(t); var s = add(d.next ? d.next.to : d.to, 1); return s === sunday(s) ? s : add(sunday(s), 7); }
   async function sales(from, to) { // 날짜별 매출 합계 (주간 리포트와 같은 계산: 판매구분 0~8, 반품·바이백 포함)
@@ -92,6 +101,6 @@
     var t = D.createElement('textarea'), ok = false; t.value = v; t.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(t); t.select();
     try { ok = D.execCommand('copy'); } catch (e) {} t.remove(); return ok;
   }
-  window.sewonTarget = { staff: staff, lastYear: lastYear, add: add, diary: diary, copy: copy, get: get, start: start, put: put, save: save, calc: calc, num: num, fresh: function () { cache = null; },
+  window.sewonTarget = { staff: staff, lastYear: lastYear, add: add, diary: diary, copy: copy, get: get, start: start, period: period, other: other, put: put, save: save, calc: calc, num: num, fresh: function () { cache = null; },
     won: function (n) { return Math.round(n).toLocaleString('ko-KR'); }, pct: function (v) { return (v * 100).toFixed(1).replace(/\.0$/, '') + '%'; } };
 })();
