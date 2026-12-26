@@ -67,9 +67,18 @@
       done(days, wk);
     } catch (e) { say('', typeof e === 'string' ? e : '엑셀을 읽지 못했어요. 회사 보안이 걸린 파일이면 아래 칸에 붙여넣어 주세요.'); }
   }
+  var seen = ''; // 못 읽었을 때 무엇이 붙었는지 보여 주려고 기억
   function only(v) { // 타겟 한 칸(열)만 복사한 것: 숫자·빈칸만 있는 줄. 빈칸은 휴무(0)
-    var L = v.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(function (x) { return x.trim(); });
-    return L.some(function (x) { return /\d/.test(x); }) && L.every(function (x) { return /^(-|₩?\s?\d{1,3}(,\d{3})+|₩?\s?\d+)?$/.test(x); }) ? L.map(function (x) { return x === '-' ? 0 : T.num(x); }) : null;
+    var L = v.replace(/\r\n?|[\u2028\u2029\v\f]/g, '\n').replace(/\n$/, '').split('\n').map(function (x) { return x.replace(/[^\d.,\-\t A-Za-z가-힣/:]/g, '').replace(/^"|"$/g, '').trim(); }); // 안 보이는 글자·₩·따옴표는 버림
+    return L.some(function (x) { return /\d/.test(x); }) && L.every(function (x) { return /^(-|\d{1,3}(,\d{3})+(\.0+)?|\d+(\.0+)?)?$/.test(x); }) ? L.map(function (x) { return x === '-' ? 0 : T.num(x); }) : null;
+  }
+  function clip(e) { // 글자로 못 읽으면 표(html)에서 읽음: 웹 엑셀은 표만 넘겨줄 때가 있음
+    var c = e.clipboardData || host.clipboardData, v = c.getData('text') || '', h = '';
+    if (/\d/.test(v) && (only(v) || /[\t]/.test(v) || v.trim().indexOf(MARK) === 0)) return v;
+    try { h = c.getData('text/html') || ''; } catch (x) {}
+    if (!h) return v;
+    var R = new DOMParser().parseFromString(h, 'text/html').querySelectorAll('tr');
+    return R.length ? Array.prototype.map.call(R, function (t) { return Array.prototype.map.call(t.cells, function (x) { return x.textContent.replace(/\s+/g, ' ').trim(); }).join('\t'); }).join('\n') : v;
   }
   function check(L, from) { // 저장 전에 날짜별로 보여 줌
     var sum = 0, off = [], h = '';
@@ -113,14 +122,14 @@
   }
   D.addEventListener('paste', onPaste, true);
   function done(days, wk) {
-    if (!Object.keys(days).length) return say('', '타겟을 찾지 못했어요. 타겟 칸만 한 줄로 복사하거나, 매출 시트의 Date부터 Target까지 복사해 주세요.');
+    if (!Object.keys(days).length) return say('', '타겟을 찾지 못했어요. 타겟 칸만 한 줄로 복사하거나, 매출 시트의 Date부터 Target까지 복사해 주세요.' + (seen ? '<br><span class="sub">붙은 내용: ' + JSON.stringify(seen.slice(0, 60)).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>' : ''));
     T.save(days, wk); T.fresh(); show();
   }
   function say(txt, err) {
     B.innerHTML = '<div class="drop">' + (txt || '<b style="font-size:14px;color:' + C + '">업무일지 엑셀을 여기에 끌어다 놓으세요</b><br>매출 시트의 날짜와 타겟만 읽어서 이 PC에 저장해요.<br>다른 브라우저에서 설정 복사를 눌렀다면 여기서 Ctrl+V 하세요.') + '</div>' +
       (err ? '<div class="er">' + err + '</div>' : '') + '<textarea placeholder="또는 타겟 칸만 복사해서 여기에 붙여넣기 (Date~Target 칸도 돼요)"></textarea>' +
       '<div class="bt"><button class="m" data-a="file">엑셀 고르기</button>' + (T.get() ? '<button data-a="back">돌아가기</button>' : '') + '</div>';
-    B.querySelector('textarea').onpaste = function (e) { var v = (e.clipboardData || host.clipboardData).getData('text'); e.preventDefault(); paste(v); };
+    B.querySelector('textarea').onpaste = function (e) { var v = clip(e); e.preventDefault(); if (!v.trim()) return say('', '복사된 내용이 비어 있어요. 엑셀에서 타겟 칸을 다시 Ctrl+C 한 뒤 바로 붙여넣어 주세요.'); seen = v; paste(v); };
   }
   function row(nm, o, sub, when) {
     var ok = o.rest <= 0 && o.t > 0;
