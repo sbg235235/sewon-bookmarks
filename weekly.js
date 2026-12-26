@@ -103,17 +103,51 @@
       extra.filter(n => A.g[n]).forEach(n => h += rowH(n + ' *', A.g[n], 1));
       h += '</table>';
 
-      h += '<div style="font-weight:bold;color:#6b4a9b;margin:12px 0 4px">③ 인원 별 전년 매출 · 판매한 티켓 수</div><table style="border-collapse:collapse;width:100%"><tr><th style="' + TH + ';text-align:left">성명</th><th style="' + TH + '">전년 매출(FY2526)</th><th style="' + TH + '">판매한 티켓 수</th><th style="' + TH + '">이번 주 매출</th></tr>';
-      const rowC = (n, grey) => { const a = A.g[n] || Z, l = L.g[n] || Z; return '<tr style="border-top:1px solid #eee' + (grey ? ';color:#868e96' : '') + '"><td style="padding:3px 5px;font-weight:bold">' + n + (grey ? ' *' : '') + '</td><td style="' + E + '">' + (l.a ? won(l.a) : '') + '</td><td style="' + E + ';text-align:center">' + a.t + '</td><td style="' + E + '">' + won(a.a) + '</td></tr>'; };
+      h += '<div style="font-weight:bold;color:#6b4a9b;margin:12px 0 4px">③ 인원 별 전년 매출 · 응대 · 티켓 수</div><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input data-csin placeholder="업무일지 매출 시트의 이번 주 M~R칸(응대수·영수증수)을 복사해서 여기에 Ctrl+V" style="flex:1 1 100%;width:100%;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px"></div><div data-csm style="font-size:11px;color:#868e96;margin:-2px 0 6px"></div><table style="border-collapse:collapse;width:100%"><tr><th style="' + TH + ';text-align:left">성명</th><th style="' + TH + '">전년 매출(FY2526)</th><th style="' + TH + '">응대한 고객 수</th><th style="' + TH + '">판매한 티켓 수</th><th style="' + TH + '">CVR</th><th style="' + TH + '">이번 주 매출</th></tr>';
+      const rowC = (n, grey) => { const a = A.g[n] || Z, l = L.g[n] || Z; return '<tr style="border-top:1px solid #eee' + (grey ? ';color:#868e96' : '') + '"><td style="padding:3px 5px;font-weight:bold">' + n + (grey ? ' *' : '') + '</td><td style="' + E + '">' + (l.a ? won(l.a) : '') + '</td><td style="' + E + ';text-align:center" data-cs="' + n + '"></td><td style="' + E + ';text-align:center">' + a.t + '</td><td style="' + E + ';text-align:center" data-cv="' + n + '"></td><td style="' + E + '">' + won(a.a) + '</td></tr>'; };
       names.forEach(n => h += rowC(n));
       extra.forEach(n => h += rowC(n, 1));
-      h += '</table><div style="display:flex;gap:6px;margin:6px 0 2px"><button data-c="lyp" style="' + B + '">전년 매출 복사</button><button data-c="tk" style="' + B + '">티켓 수 복사</button></div>' +
+      h += '</table><div style="display:flex;gap:6px;margin:6px 0 2px"><button data-c="lyp" style="' + B + '">전년 매출 복사</button><button data-c="cs" style="' + B + '">응대 수 복사</button><button data-c="tk" style="' + B + '">티켓 수 복사</button></div>' +
         '<div style="color:#868e96;font-size:11px">티켓 = 직원·날짜·고객별 영수증 1건 (반품만 있는 건 제외, 바이백 포함) · 전년은 같은 요일 기준 364일 전</div>';
       if (extra.length) h += '<div style="color:#868e96;font-size:11px;margin-top:4px">* 엑셀 순서에 없는 이름이라 복사에는 안 들어가요. 넣으려면 위 순서에 추가해 주세요.</div>';
       out.innerHTML = h;
 
       const col = f => names.map(n => f(n)).join('\r\n');
+      // 응대수: 업무일지 '매출' 시트에서 붙여넣은 것을 직원별로 더해 그 주에 저장(이 PC에만). 티켓 수는 세원 기준
+      const wkey = fmt(sun), CK = 'sewon_wk_cs', csAll = () => { try { return JSON.parse(localStorage.getItem(CK) || '{}') || {}; } catch (e) { return {}; } };
+      const csm = (t, bad) => { const e = out.querySelector('[data-csm]'); e.textContent = t; e.style.color = bad ? '#c62828' : '#868e96'; return e; };
+      const csOf = () => csAll()[wkey] || null;
+      const paintCs = () => {
+        const o = csOf(); names.forEach(n => { const c = out.querySelector('[data-cs="' + n + '"]'), v = out.querySelector('[data-cv="' + n + '"]'), t = (A.g[n] || Z).t, k = o ? o.v[n] || 0 : null; if (c) c.textContent = k == null ? '' : k; if (v) v.textContent = k ? Math.round(t / k * 100) + '%' : ''; });
+        const b = out.querySelector('[data-c=cs]'); b.disabled = !o; b.style.opacity = o ? 1 : .4;
+        if (!o) return;
+        const df = o.r ? names.filter(n => (o.r[n] || 0) !== (A.g[n] || Z).t).map(n => n + ' 엑셀 ' + (o.r[n] || 0) + ' / 세원 ' + (A.g[n] || Z).t) : [];
+        csm('응대 ' + names.reduce((x, n) => x + (o.v[n] || 0), 0) + '명 넣었어요 (' + o.d + '일치). 숫자가 바뀌면 다시 붙여넣으세요.');
+        if (df.length) { const w = host.createElement('div'); w.style.color = '#c62828'; w.textContent = '영수증수가 달라요: ' + df.join(', ') + ' (티켓 수는 세원 숫자로 복사돼요)'; out.querySelector('[data-csm]').appendChild(w); }
+      };
+      const readCs = text => {
+        const N = names.length, isDate = x => (x.trim().match(/^(20\d\d)[-./]\s?(\d{1,2})[-./]\s?(\d{1,2})/) || []).slice(1).map((y, i) => i ? p2(+y) : y).join('-');
+        let R = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t')); if (!N) return '위 엑셀 순서에 직원 이름을 먼저 적어 주세요.';
+        const W = Math.max(...R.map(a => a.length)), hd = R.find(a => a.filter(x => /^응대/.test(x.trim())).length >= N); let di = -1, ci = null;
+        R.forEach(a => a.forEach((x, i) => { if (di < 0 && isDate(x)) di = i; }));
+        if (hd) ci = hd.map((x, i) => /^응대/.test(x.trim()) ? i : -1).filter(i => i >= 0).slice(0, N); // 제목 줄까지 복사
+        else if (di >= 0) ci = names.map((_, k) => di + 7 + N + 2 * k); // 날짜(C칸)부터 복사: 매출 칸 뒤가 응대수
+        else if (W === 2 * N || W === 2 * N - 1) ci = names.map((_, k) => 2 * k); // M~R
+        else if (W === 3 * N) ci = names.map((_, k) => N + 2 * k); // J~R
+        else if (W === N) ci = names.map((_, k) => k);
+        if (!ci) return 'M~R칸(직원 ' + N + '명의 응대수·영수증수)만 복사해 주세요.';
+        if (di >= 0) R = R.filter(a => { const d = isDate(a[di] || ''); return d && d >= wkey && d <= fmt(addD(sun, 6)); }); else R = R.filter(a => a !== hd && !/[가-힣]/.test(a.join('')));
+        if (di >= 0 && !R.length) return '고른 주(' + lab(wkey) + '~)의 날짜가 없어요.';
+        if (R.length > 7) return '일주일치(7줄)만 복사해 주세요. 지금은 ' + R.length + '줄이에요.';
+        if (R.some(a => ci.some(i => !/^\s*(-|\d{1,3})?\s*$/.test(a[i] || '')))) return '응대수 칸이 아닌 것 같아요. 매출 시트의 M~R칸을 복사해 주세요.';
+        const v = {}, rc = {}, two = ci.length < 2 || ci[1] - ci[0] === 2; names.forEach((n, k) => { v[n] = R.reduce((x, a) => x + num(a[ci[k]]), 0); rc[n] = R.reduce((x, a) => x + num(a[ci[k] + 1]), 0); });
+        const all = csAll(); all[wkey] = { v, r: two ? rc : null, d: R.length }; Object.keys(all).sort().slice(0, -20).forEach(k => delete all[k]); try { localStorage.setItem(CK, JSON.stringify(all)); } catch (e) { return '저장하지 못했어요.'; } return '';
+      };
+      const csin = out.querySelector('[data-csin]');
+      csin.onpaste = e => { e.preventDefault(); e.stopPropagation(); const er = readCs((e.clipboardData || host.defaultView.clipboardData).getData('text') || ''); csin.value = ''; if (er) csm(er, 1); else paintCs(); };
+      paintCs();
       const data = {
+        get cs() { const o = csOf(); return o ? col(n => String(o.v[n] || 0)) : ''; },
         ly: String(L.tot), ty: String(A.tot),
         lyp: col(n => blank((L.g[n] || Z).a)),
         tk: col(n => String((A.g[n] || Z).t))

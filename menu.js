@@ -209,7 +209,7 @@
       // 품번 이력
       '#__pbx #__pb_q{width:150px!important}#__pbx [data-m]{width:50px;padding:0!important}#__pb_go{width:56px}' +
       // 주간 리포트: 요일 7개, 복사 2개는 같은 폭
-      '#yn_weekly td{white-space:nowrap}#yn_weekly [data-w]{width:34px;padding:0!important}#yn_weekly [data-c^=d],#yn_weekly [data-c=lyp],#yn_weekly [data-c=tk]{flex:1 1 0}' +
+      '#yn_weekly td{white-space:nowrap}#yn_weekly [data-w]{width:34px;padding:0!important}#yn_weekly [data-c=cs],#yn_weekly [data-c=lyp],#yn_weekly [data-c=tk]{flex:1 1 0}' +
       '#yn_weekly [data-c=ly],#yn_weekly [data-c=ty]{height:22px;padding:0 8px!important;font-size:11px!important}#yn_wk_ord{flex:1}' +
       // 전년 비교
       '#yn_yoy_panel [data-p]{width:64px;padding:0!important;margin-right:4px!important}#yn_yoy_panel #yg{width:64px;padding:0!important}' +
