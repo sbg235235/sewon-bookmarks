@@ -201,14 +201,15 @@
     const Et = of('etc', m => !m.nx); if (Et.length) out.push(['C88', '기타 (재고·매장)', Et]);
     // 다음 주 계획
     const Nx = M.filter(m => m.nx && !/^(case|traffic|comp)$/.test(m.x.k)).sort((a, b) => a.nx < b.nx ? -1 : 1), has = re => Nx.filter(m => re.test(m.x.t))[0], cut = t => { t = tone(t); return t.length > 90 ? t.slice(0, 88).replace(/[\s,/·]+\S*$/, '') + '.' : t; };
-    const end = has(/(마크다운|시즌오프|세일|프로모션).{0,20}(종료|마감|마지막|까지)|(종료|마감).{0,12}(마크다운|시즌오프|세일)/), prs = Nx.filter(m => /프로모션|할인/.test(m.x.t) && /부터|시작|기간|진행/.test(m.x.t)), pr = prs.filter(m => /\d\s*%/.test(m.x.t))[0] || prs[0], la = has(/런칭|론칭|신상|LNY|출시|컬렉션/i), gi = has(/사은|상품권/), pct = pr && (pr.x.t.match(/\d{1,2}\s*%/) || [''])[0], pn = pct ? pct + ' 프로모션' : '프로모션';
+    const nw = x => x && x >= add(W, 7) && x <= add(W, 13), starts = m => dates(m.x.t, m.x.d).some(v => nw(v.a)), ends = m => !starts(m) && dates(m.x.t, m.x.d).some(v => nw(v.b)); // 다음 주에 시작하는지, 끝나는지
+    const end = has(/(마크다운|시즌오프|세일|프로모션).{0,20}(종료|마감|마지막|까지)|(종료|마감).{0,12}(마크다운|시즌오프|세일)/) || Nx.filter(m => m.x.k === 'promo' && ends(m) && !/사은|상품권/.test(m.x.t))[0], prs = Nx.filter(m => starts(m) && /프로모션|할인/.test(m.x.t) && /부터|시작|기간|진행/.test(m.x.t)), pr = prs.filter(m => /\d\s*%/.test(m.x.t))[0] || prs[0], la = has(/런칭|론칭|신상|LNY|출시|컬렉션/i), gi = has(/사은|상품권/), pct = pr && (pr.x.t.match(/\d{1,2}\s*%/) || [''])[0], pn = pct ? pct + ' 프로모션' : '프로모션';
     const ln = la && (/LNY/i.test(la.x.t) ? 'LNY' : (la.x.t.match(/([가-힣A-Za-z]+)\s*(런칭|론칭|출시|컬렉션)/) || ['', '신상품'])[1]);
     const nd = (m, last) => { const L = []; dates(m.x.t, m.x.d).forEach(v => [v.a, v.b].forEach(x => { if (x && x >= add(W, 7) && x <= add(W, 13)) L.push(x); })); L.sort(); return md(last ? L[L.length - 1] : L[0]); };
     const ew = end && (end.x.t.match(/마크다운|시즌오프|세일/) || end.x.t.match(/프로모션/) || ['행사'])[0], done = [], SC = []; // SC 다음 주 일정 문장, done 문장으로 쓴 소식
     if (end) { done.push(end); SC.push(nd(end) + ' ' + ew + ' 마지막 날까지 판매에 집중.'); }
     if (pr) { done.push(...prs); SC.push(nd(pr, 1) + '부터 ' + pn + ' 진행. 해당 상품의 재고를 확인하고 진열 변경.'); }
     if (la) { done.push(la); SC.push(nd(la) + ' ' + ln + ' 런칭에 맞춰 디스플레이 변경 및 신상품 안내 시작.'); }
-    if (gi && gi !== pr) { done.push(gi); SC.push(nd(gi) + ' 사은행사 일정에 맞춰 관심 고객 방문 약속 확보.'); }
+    if (gi && gi !== pr) { done.push(gi); SC.push(ends(gi) ? nd(gi) + ' 사은행사 종료 전까지 관심 고객 방문 약속 확보.' : nd(gi) + ' 사은행사 일정에 맞춰 관심 고객 방문 약속 확보.'); }
     Nx.forEach(m => { if (m.x.k === 'promo' && end && /마크다운|시즌오프/.test(m.x.t) && !/부터/.test(m.x.t)) done.push(m); });
     const loose = M.filter(m => m.here && m.x.k === 'promo' && !dates(m.x.t, m.x.d).length); // 날짜 없는 행사 소식
     const EV = []; // 다음 주 일정에서 나온 계획
