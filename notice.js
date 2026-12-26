@@ -37,6 +37,14 @@
   var today = ymd(new Date()), md = function (s) { return (s.slice(0, 4) === today.slice(0, 4) ? '' : s.slice(2, 4) + '/') + +s.slice(5, 7) + '/' + +s.slice(8, 10); };
   var gap = function (s) { return Math.round((Date.UTC(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10)) - Date.UTC(+today.slice(0, 4), today.slice(5, 7) - 1, +today.slice(8, 10))) / 864e5); };
 
+  // 분류 자동 고르기: 제목(없으면 메모 첫 줄)에 있는 말을 더 크게 침. 직접 누르면 그 뒤로는 안 바꿈
+  var RULE = [['교육', /교육|트레이닝|이수|러닝|수강|강의/g, 1.5], ['행사', /프로모션|사은|상품권|할인|세일|시즌\s*오프|마크다운|이벤트|행사|무이자/g, 1.5],
+    ['본사', /본사|엠바고|런칭|론칭|컬렉션|신상품|바잉|LNY|멀버리|mulberry|가격 ?인상|재고 ?실사|RT\b/gi, 1], ['롯데', /롯데|백화점|점내|전광판|DID|키오스크|휴점|영업 ?시간|주차|파트너|층|매장 ?점검|소방/gi, 1]];
+  var guess = function (t, m) {
+    t = t.trim(); m = m.trim(); if (!t) { t = m.split('\n')[0]; m = m.slice(t.length); }
+    var top = '기타', max = 0, uniq = function (x, re) { var o = {}; (x.match(re) || []).forEach(function (w) { o[w.toLowerCase()] = 1; }); return Object.keys(o).length; };
+    RULE.forEach(function (r) { var n = (uniq(t, r[1]) * 3 + Math.min(3, uniq(m, r[1]))) * r[2]; if (n > max) { max = n; top = r[0]; } }); return top;
+  };
   var full = function (s) { return s + '(' + '일월화수목금토'.charAt(new Date(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10)).getDay()) + ')'; };
 
   // 저장소
@@ -48,7 +56,7 @@
   var L = [], cat = '', q = '', open = 0, ed = null, urls = [], err = '', sure = '';
   var url = function (b) { var u = URL.createObjectURL(b); urls.push(u); return u; };
   var load = async function () { L = await tx('readonly', function (s) { return s.getAll(); }); };
-  var blank = function () { return { id: 0, date: ymd(new Date()), title: '', cat: cat || '롯데', due: '', memo: '', imgs: [] }; };
+  var blank = function () { return { id: 0, date: ymd(new Date()), title: '', cat: cat || '기타', auto: !cat, due: '', memo: '', imgs: [] }; };
   var dirty = function () { return ed && (ed.title.trim() || ed.memo.trim() || ed.imgs.length) && !ed.same; };
 
   // 사진: 큰 것만 글자가 읽히는 크기(긴 쪽 2000px)로 줄여 저장
@@ -69,7 +77,7 @@
     for (var i = 0; i < files.length; i++) try { me.imgs.push(await shrink(files[i])); me.same = false; } catch (e) { err = '사진 한 장을 읽지 못했어요. 다시 복사해 주세요.'; }
     if (ed === me) draw();
   }
-  function keep() { ['title', 'due', 'memo'].forEach(function (k) { var o = B.querySelector('[data-k=' + k + ']'); if (o && o.value !== ed[k]) { ed[k] = o.value; ed.same = false; } }); }
+  function keep() { ['title', 'due', 'memo'].forEach(function (k) { var o = B.querySelector('[data-k=' + k + ']'); if (o && o.value !== ed[k]) { ed[k] = o.value; ed.same = false; } }); if (ed.auto) ed.cat = guess(ed.title, ed.memo); }
 
   function list() {
     var w = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -91,9 +99,10 @@
         '<div class="dr" data-a="pick">사진은 여기서 <b>Ctrl+V</b> · 여러 장이면 한 장씩 이어서 붙여넣기<br>파일을 끌어다 놓거나, 눌러서 골라도 돼요</div>' +
         '<div class="im">' + ed.imgs.map(function (b, i) { return '<span><img data-z="' + i + '" src="' + url(b) + '"><i data-d="' + i + '" title="사진 빼기">✕</i></span>'; }).join('') + '</div>' +
         '<input type="text" data-k="title" placeholder="제목 (나중에 찾을 말로 적어 주세요)" value="' + esc(ed.title) + '" style="width:100%;height:32px;margin-top:8px">' +
-        '<div class="ch">' + CATS.map(function (c) { return '<button data-c="' + c + '"' + (ed.cat === c ? ' class="on"' : '') + '>' + c + '</button>'; }).join('') + '<label class="g" style="display:flex;align-items:center;gap:6px;margin-left:auto">마감일(있을 때만) <input type="date" data-k="due" value="' + esc(ed.due) + '"></label></div>' +
+        '<div class="ch">' + CATS.map(function (c) { return '<button data-c="' + c + '"' + (ed.cat === c ? ' class="on"' : '') + '>' + c + '</button>'; }).join('') + (ed.auto ? '<span class="g" style="align-self:center">자동</span>' : '') + '<label class="g" style="display:flex;align-items:center;gap:6px;margin-left:auto">마감일(있을 때만) <input type="date" data-k="due" value="' + esc(ed.due) + '"></label></div>' +
         '<textarea data-k="memo" placeholder="메모 (사진 속 글자는 검색이 안 되니, 중요한 말은 여기에 적어 주세요)">' + esc(ed.memo) + '</textarea>' +
         (err ? '<div class="er">' + err + '</div>' : '') + '<div class="bt"><button class="m" data-a="save">저장</button><button data-a="cancel">' + (sure === 'cancel' ? '저장 안 하고 닫기' : '취소') + '</button></div>';
+      B.oninput = function () { if (!ed || !ed.auto) return; keep(); B.querySelectorAll('[data-c]').forEach(function (b) { b.className = b.dataset.c === ed.cat ? 'on' : ''; }); }; // 적는 대로 분류 표시
       return;
     }
     B.innerHTML = '<div style="display:flex;gap:6px"><input type="text" data-q placeholder="검색 (예: 전광판, AI 라벨)" value="' + esc(q) + '" style="flex:1"><button class="m" data-a="new">+ 새로 적기</button></div>' +
@@ -137,13 +146,13 @@
     var was = sure; sure = ''; if (!a) err = ''; if (ed) keep();
     if (d) { ed.imgs.splice(+d.dataset.d, 1); ed.same = false; draw(); }
     else if (z) { var big = D.createElement('div'); big.className = 'big'; big.innerHTML = '<img src="' + url((ed || cur).imgs[+z.dataset.z]) + '">'; big.onclick = function () { big.remove(); }; P.appendChild(big); }
-    else if (c) { if (ed) { ed.cat = c.dataset.c; ed.same = false; } else cat = c.dataset.c; draw(); }
+    else if (c) { if (ed) { ed.cat = c.dataset.c; ed.auto = false; ed.same = false; } else cat = c.dataset.c; draw(); }
     else if (o) { open = open === +o.dataset.o ? 0 : +o.dataset.o; draw(); }
     else if (a === 'new') { ed = blank(); err = ''; draw(); B.querySelector('[data-k=title]').focus(); }
     else if (a === 'pick') $('[data-f]').click();
     else if (a === 'save') save();
     else if (a === 'cancel') { if (dirty() && was !== 'cancel') sure = 'cancel'; else { ed = null; err = ''; } draw(); }
-    else if (a === 'edit') { ed = Object.assign({}, cur, { imgs: cur.imgs.slice(), same: true }); err = ''; draw(); }
+    else if (a === 'edit') { ed = Object.assign({}, cur, { imgs: cur.imgs.slice(), same: true, auto: false }); err = ''; draw(); }
     else if (a === 'copy') { t.textContent = copy(cur.title + (cur.memo && cur.memo.split('\n')[0].trim() !== cur.title ? '\n' + cur.memo : cur.memo.slice(cur.memo.split('\n')[0].length))) ? '복사됨 ✓' : '복사 실패'; }
     else if (a === 'del') { if (was !== 'del' + cur.id) { sure = 'del' + cur.id; draw(); return; } await tx('readwrite', function (s) { return s.delete(cur.id); }); open = 0; await load(); draw(); }
     else if (a === 'backup') backup(); else if (a === 'restore') $('[data-r]').click();
