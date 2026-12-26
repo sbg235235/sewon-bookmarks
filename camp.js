@@ -71,7 +71,19 @@
     var m = g.label.match(/^(\d{4})\.(\d\d)\.(\d\d)~(?:(\d{4})\.)?(\d\d)\.(\d\d)/); if (m) return m[1] + '-' + m[2] + '-' + m[3] + ' ~ ' + (m[4] || m[1]) + '-' + m[5] + '-' + m[6];
     if (/^직접/.test(g.label)) return '개별 고객'; m = g.label.match(/^(\d{4})년/); return m ? m[1] + '-01-01 ~ ' + m[1] + '-12-31' : g.label;
   }
-  function diary(c, g) { var t = now(), n = g.p.filter(function (p) { return c.sent[p.ph] === t; }).length || cnt(c, g); return span(g) + ' ' + n + '명 ' + memo(c); }
+  function diary(c, g) { var t = now(), n = g.p.filter(function (p) { return c.sent[p.ph] === t; }).length || cnt(c, g); return span(g) + ' ' + n + '명 ' + (g.m || memo(c)); } // g.m: 다 보낸 뒤 일지 문구를 바꿔도 예전 문구 유지
+  // 주간보고: 한 주(일~토)에 보낸 것을 명단별로 합침. 두 명단에 겹친 사람은 나중 명단에서 한 번만 셈
+  function weekly(d, k) {
+    var t = now(), a = add(t, -new Date(t + 'T00:00:00').getDay() - 7 * k), b = add(a, 6), n = 0, L = [], sl = function (v) { return +v.slice(5, 7) + '/' + +v.slice(8); };
+    d.c.forEach(function (c) {
+      var seen = {}, X = []; c.g.slice().reverse().forEach(function (g) {
+        var m = g.p.filter(function (p) { var s = c.sent[p.ph]; if (!s || s < a || s > b || seen[p.ph]) return false; return seen[p.ph] = 1; }).length;
+        if (m) { n += m; X.unshift('· ' + span(g) + ' ' + m + '명 ' + (g.m || memo(c))); }
+      }); L = L.concat(X);
+    });
+    return { n: n, w: sl(a) + '~' + sl(b), tx: '행사 문자 발송 총 ' + n + '명 (' + sl(a) + '~' + sl(b) + ')\n' + L.join('\n') };
+  }
+  var WK = 0; // 0 이번 주, 1 지난주
   function when(c, g) { // 보낸 날: 하루면 2026-12-21, 며칠이면 2026-12-21 ~ 2026-12-23
     var L = g.p.map(function (p) { return c.sent[p.ph]; }).filter(Boolean).sort(); return !L.length ? '' : L[0] + (L[0] === L[L.length - 1] ? '' : ' ~ ' + L[L.length - 1]);
   }
@@ -94,10 +106,16 @@
           }).join('') : '<div class="sub" style="margin-top:6px">아직 추린 고객이 없어요.</div>') +
           '<div style="margin-top:6px;text-align:right"><span class="lk" data-a="next" data-c="' + c.id + '" style="float:left;color:' + C + '">다음 기간 추천</span><span class="lk" data-a="edit" data-c="' + c.id + '">문구 보기·수정</span> &nbsp; <span class="lk" data-a="delc" data-c="' + c.id + '">지우기</span></div></div>';
       }).join('') : '<div class="bx sub" style="text-align:center;line-height:1.8">아직 만든 문자가 없어요.<br>예) 12월 바이백, 1월 신상품<br><br>전에 보낸 기록이 있었는데 비어 보이면, 새로 보내지 말고 평소 쓰던 브라우저로 열거나 아래 백업 불러오기를 눌러 주세요.</div>') +
+      (d.c.some(function (c) { return Object.keys(c.sent).length; }) ? (function (w) {
+        return '<div class="bx"><div class="hd"><b>주간보고</b><button data-a="wk" data-k="1"' + (WK ? ' class="m"' : '') + '>지난주</button><button data-a="wk" data-k="0"' + (WK ? '' : ' class="m"') + '>이번 주</button><button data-a="wkc"' + (w.n ? '' : ' disabled') + '>합계 복사</button></div>' +
+          '<div data-wk class="sub" style="margin-top:6px;white-space:pre-wrap;line-height:1.6">' + (w.n ? esc(w.tx) : w.w + '에 보낸 문자가 없어요.') + '</div></div>';
+      })(weekly(d, WK)) : '') +
       (nos.length ? '<details class="sub" style="margin-top:10px"><summary style="cursor:pointer">수신 거부 ' + nos.length + '명</summary>' + nos.map(function (p) { return '<div class="pp"><span>' + esc(d.no[p].nm) + ' ' + tel(p) + '</span><span class="lk" data-a="unno" data-p="' + p + '">해제</span></div>'; }).join('') + '</details>' : '') +
       '<div class="sub" style="margin-top:12px">기록은 이 PC의 이 브라우저에만 저장돼요 · <span class="lk" data-a="csv">엑셀로 저장</span> · <span class="lk" data-a="bak">백업 파일</span> · <span class="lk" data-a="res">백업 불러오기</span></div>';
   }
   act.home = home;
+  act.wk = function (b) { WK = +b.dataset.k; var y = P.scrollTop; home(); P.scrollTop = y; };
+  act.wkc = function (b) { copy(b, weekly(load(), WK).tx); };
   act.dia = function (b) { var c = find(load(), b.dataset.c); copy(b, diary(c, grp(c, b.dataset.g))); };
 
   // ── 문자 이름·문구
@@ -118,7 +136,7 @@
     if (new TextEncoder().encode(t).length > 2300) return fail('문구가 너무 길어서 QR로 만들 수 없어요. 줄여 주세요.');
     if (load().c.some(function (c) { return c.name === n && c.id !== id; })) return fail('같은 이름의 문자가 이미 있어요. 이어서 보내려면 그 문자에서 고객 추리기를 눌러 주세요.');
     var nid = id || uid();
-    mut(function (d) { var c = find(d, id); if (c) { c.name = n; c.text = t; c.memo = me; } else d.c.push({ id: nid, name: n, text: t, memo: me, at: now(), g: [], sent: {} }); });
+    mut(function (d) { var c = find(d, id); if (c) { if (memo(c) !== me) c.g.forEach(function (g) { if (!g.m && cnt(c, g) && !left(d, c, g).length) g.m = memo(c); }); c.name = n; c.text = t; c.memo = me; } else d.c.push({ id: nid, name: n, text: t, memo: me, at: now(), g: [], sent: {} }); });
     if (id) home(); else pick(nid);
   };
   function twice(b, f) { // 지우기는 두 번 눌러야 됨
