@@ -11,8 +11,8 @@
   const add = (s, n) => { const d = par(s); d.setDate(d.getDate() + n); return fmt(d); }, today = () => fmt(new Date()), sunOf = s => add(s, -par(s).getDay());
   const WD = '일월화수목금토', md = s => +s.slice(5, 7) + '/' + +s.slice(8), won = n => n.toLocaleString('ko-KR') + '원', sleep = ms => new Promise(r => setTimeout(r, ms));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const load = () => { let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {} return { n: Array.isArray(o.n) ? o.n : [], ov: o.ov || {}, tf: o.tf || {}, rot: o.rot || {}, st: o.st || '' }; };
-  const mut = f => { const o = load(); f(o); const lim = add(today(), -120); o.n = o.n.filter(x => x.d > lim); ['ov', 'tf', 'rot'].forEach(k => Object.keys(o[k]).forEach(w => { if (w < lim) delete o[k][w]; })); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { msg('저장 공간이 부족해서 저장하지 못했어요.'); } };
+  const load = () => { let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {} return { n: Array.isArray(o.n) ? o.n : [], ov: o.ov || {}, tf: o.tf || {}, nb: o.nb || {}, rot: o.rot || {}, st: o.st || '' }; };
+  const mut = f => { const o = load(); f(o); const lim = add(today(), -120); o.n = o.n.filter(x => x.d > lim); ['ov', 'tf', 'nb', 'rot'].forEach(k => Object.keys(o[k]).forEach(w => { if (w < lim) delete o[k][w]; })); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { msg('저장 공간이 부족해서 저장하지 못했어요.'); } };
 
   // ── 소식·메모 읽기
   const KIND = [['case', '고객 사례'], ['promo', '행사'], ['etc', '매장·재고'], ['traffic', '트래픽'], ['react', '반응'], ['comp', '경쟁사'], ['edu', '교육'], ['plan', '계획']];
@@ -52,6 +52,7 @@
   const END = [[/(진행)?하고자 합니다$/, (m, a) => (a || '') + ' 예정'], [/예정입니다$/, '예정'], [/(하였|했)습니다$|했어요$/, '함'], [/(되었|됐)습니다$|됐어요$/, '됨'], [/있습니다$|있어요$/, '있음'], [/없습니다$|없어요$/, '없음'], [/바랍니다$/, '바람'], [/합니다$|해요$/, '함'], [/됩니다$|돼요$/, '됨'], [/입니다$|이에요$|예요$/, '임'], [/갔(습니다|어요)$/, '감'], [/왔(습니다|어요)$/, '옴'], [/샀(습니다|어요)$/, '구매함'], [/습니다$/, '음']];
   const tone = t => t.split(/(?<=[.!?])\s+/).map(s => { s = s.replace(/[.!~\s]+$/, ''); for (const e of END) if (e[0].test(s)) { s = s.replace(e[0], e[1]); break; } return s.replace(/\s+/g, ' ').trim(); }).filter(Boolean).join('. ') + (/[.)]$/.test(t.trim()) || /[가-힣]$/.test(t.trim()) ? '.' : '');
 
+  const NB = ['사은·카드 대기', '재고·컬러 없음', '가격', '타 브랜드 비교', '고민 중'];
   // ── 화면
   const P = host.createElement('div'); P.id = PID;
   P.style.cssText = 'position:fixed;top:16px;right:10px;width:640px;max-width:calc(100vw - 20px);max-height:calc(100vh - 28px);box-sizing:border-box;overflow:auto;z-index:99999;background:#fff;border:2px solid ' + C + ';border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.35);font:13px "Malgun Gothic",sans-serif;color:#222';
@@ -63,7 +64,7 @@
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="flex:1;font-size:14px">주간보고 글</b><span data-x style="cursor:pointer;font-size:18px;padding:0 4px">✕</span></div>' +
     '<div class="b"><div class="r"><button data-w="-7">◀</button><span data-lab style="font-weight:bold;white-space:nowrap"></span><button data-w="7">▶</button><button data-go style="margin-left:auto">세원 다시 조회</button></div>' +
     '<div class="bx"><div class="r"><b>새 소식·메모</b><span class="s">메일을 통째로 붙여넣어도 돼요</span></div><textarea data-in style="height:64px" placeholder="예) 12/28(월) LNY 런칭 및 디스플레이 변경&#10;예) 신규 40대 여성 고객, 데일리백 찾아 베이스워터 구매"></textarea><div class="r" style="margin-top:6px"><input data-d type="date"><button class="m" data-add style="flex:1">반영하기</button></div><div data-notes style="margin-top:8px;max-height:200px;overflow:auto"></div></div>' +
-    '<div class="bx"><div class="r"><span style="width:60px;font-weight:bold;color:' + C + '">입점 수</span><input data-tf placeholder="일~토 순서로 (엑셀 칸 복사해서 붙여넣기) 예: 13 4 5 10 11 12" style="flex:1;min-width:180px"></div><div class="r" style="margin-top:6px"><span style="width:60px;font-weight:bold;color:' + C + '">직원</span><input data-st placeholder="계획을 쓸 직원 이름 (쉼표로)" style="flex:1;min-width:180px"></div></div>' +
+    '<div class="bx"><div class="r"><span style="width:60px;font-weight:bold;color:' + C + '">입점 수</span><input data-tf placeholder="일~토 순서로 (엑셀 칸 복사해서 붙여넣기) 예: 13 4 5 10 11 12" style="flex:1;min-width:180px"></div><div class="r" style="margin-top:6px"><span style="width:60px;font-weight:bold;color:' + C + '">직원</span><input data-st placeholder="계획을 쓸 직원 이름 (쉼표로)" style="flex:1;min-width:180px"></div><div class="r" style="margin-top:8px"><span style="width:60px;font-weight:bold;color:' + C + '">비구매<br>사유</span><div style="flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px">' + NB.map((n, i) => '<label class="r" style="gap:4px;flex-wrap:nowrap;font-size:12px;white-space:nowrap"><input data-nb="' + i + '" inputmode="numeric" maxlength="2" style="width:36px;text-align:center">' + n + '</label>').join('') + '</div></div></div>' +
     '<div data-msg class="s" style="margin-top:10px"></div><div data-out></div></div>';
   host.body.appendChild(P);
   const $ = s => P.querySelector(s), msg = t => { $('[data-msg]').innerHTML = t; };
@@ -112,13 +113,20 @@
     });
     return { tot: sum(R), day, ty, tm, cat, it: it.sort((a, b) => b.a - a.a), st, ret, bb, bbBuy, tk: Object.keys(tk).length, nw, od, un, cross: cross.sort((a, b) => b.s - a.s), n: it.reduce((s, x) => s + x.q, 0) };
   }
+  function basket(R) { // 영수증(날짜·고객) 수와 금액. 그 주에 산 것을 그 주에 반품했으면 뺌
+    const g = {}; let i = 0; R.forEach(c => { const ph = digits(c[10]), k = c[9] || ph ? c[9] + '|' + ph : 'x' + i++, o = g[k] || (g[k] = { L: {}, d: {} }); if (/^ZAX/i.test(c[3])) { o.z = (o.z || 0) + num(c[18]); o.d[c[0]] = (o.d[c[0]] || 0) + num(c[18]); return; } const x = o.L[c[3]] || (o.L[c[3]] = { q: 0, d: c[0], a: 0 }); if (num(c[15]) > 0) x.d = c[0]; x.q += num(c[15]); x.a += num(c[18]); });
+    const T = []; Object.values(g).forEach(o => { const t = {}; Object.values(o.L).forEach(x => { if (x.q > 0) t[x.d] = (t[x.d] || 0) + x.a; }); Object.keys(t).forEach(d => T.push(t[d] + (o.d[d] || 0))); });
+    const s0 = sum(R), n0 = sum(R.filter(c => !/MFS|인하|할인|행사|프로모션/i.test(c[12]))); return { s: s0, n: T.length, at: T.length ? Math.round(s0 / T.length) : 0, low: T.filter(v => v < 5e5).length, fp: s0 > 0 ? Math.round(n0 / s0 * 100) : 0 };
+  }
   async function run() {
-    const my = ++seq; $('[data-lab]').textContent = md(W) + '(일) ~ ' + md(add(W, 6)) + '(토)'; $('[data-d]').value = today() >= W && today() <= add(W, 6) ? today() : add(W, 6); const o = load(); $('[data-tf]').value = o.tf[W] || ''; D = null; notes(); $('[data-out]').innerHTML = ''; msg('세원에서 판매 내역을 조회하고 있어요… (10초쯤)');
+    const my = ++seq; $('[data-lab]').textContent = md(W) + '(일) ~ ' + md(add(W, 6)) + '(토)'; $('[data-d]').value = today() >= W && today() <= add(W, 6) ? today() : add(W, 6); const o = load(); $('[data-tf]').value = o.tf[W] || ''; P.querySelectorAll('[data-nb]').forEach((x, i) => { x.value = (o.nb[W] || [])[i] || ''; }); D = null; notes(); $('[data-out]').innerHTML = ''; msg('세원에서 판매 내역을 조회하고 있어요… (10초쯤)');
     try {
-      const E = add(W, 6), G = await Promise.all([rows(W, E), rows(add(W, -364), add(E, -364)), rows(add(W, -357), add(E, -357))]); if (my !== seq || !P.isConnected) return;
+      const E = add(W, 6), G = await Promise.all([rows(W, E), rows(add(W, -364), add(E, -364)), rows(add(W, -357), add(E, -357)), rows(add(W, -7), add(W, -1))]); if (my !== seq || !P.isConnected) return;
       let off = null; try { if (!window.sewonOfficial) (0, eval)(await (await fetch(RAW + 'siblings.js?t=' + Date.now(), { cache: 'no-store' })).text()); off = (await window.sewonOfficial()).byCode; } catch (e) {}
       const jd = G[0].length ? await joinDates(W, E) : {}; if (my !== seq || !P.isConnected) return;
       D = digest(G[0], jd, off); D.jd = !!jd; D.ly = sum(G[1]); D.next = sum(G[2]); D.w = W;
+      const n0 = new Date(), t0 = today(), cut = t0 > E ? E : n0.getHours() >= 20 ? t0 : add(t0, -1); // 진행 중인 주는 마감한 날까지만 전주 같은 요일과 비교
+      D.cut = cut >= W ? cut : ''; if (D.cut) { D.a = basket(G[0].filter(c => c[0] <= cut)); D.b = basket(G[3].filter(c => c[0] <= add(cut, -7))); D.days = Math.round((par(cut) - par(W)) / 864e5) + 1; try { const T = JSON.parse(localStorage.getItem('sewon_target') || '{}').days || {}; let g = 0, ok = 1; for (let k = W; k <= cut; k = add(k, 1)) { if (T[k] === undefined) ok = 0; g += num(T[k]); } D.goal = ok ? g : 0; } catch (e) { D.goal = 0; } }
       const names = Object.keys(D.st).filter(n => n !== '-'); let ord = []; try { ord = (localStorage.getItem('nvx_emp_order') || '').split(',').map(s => s.trim()).filter(Boolean); } catch (e) {}
       if (!$('[data-st]').value) $('[data-st]').value = o.st || (ord.filter(n => names.indexOf(n) >= 0).concat(names.filter(n => ord.indexOf(n) < 0))).join(', ');
       draw();
@@ -143,6 +151,13 @@
     const tf = (o.tf[W] || '').split(/[^\d]+/).filter(Boolean).map(Number).slice(0, 7), tt = tf.reduce((s, v) => s + v, 0), uniq = L => L.filter((v, i) => v && L.indexOf(v) === i), S = D, bags = S.it.filter(x => x.c === '가방'), names = L => uniq(L.map(x => x.nm)).slice(0, 3).join(', '), hot = names(bags.length ? bags : S.it), sale = S.it.filter(x => x.t !== '정상'), sq = sale.reduce((s, x) => s + x.q, 0), sa = sale.reduce((s, x) => s + x.a, 0);
     const best = S.day.indexOf(Math.max(...S.day)), buy = M.filter(m => m.here && m.x.k === 'case' && /구매|결제/.test(m.x.t) && !/고민|예정|보류|미구매/.test(m.x.t)).map(m => tone(m.x.t)), think = of('case', m => buy.indexOf(tone(m.x.t)) < 0), c = crm();
     // X7 매출
+    const F = [], sg = v => (v >= 0 ? '+' : '') + v + '%', chg = (a, b) => Math.round((a / b - 1) * 100), man = v => Math.round(v / 1e4).toLocaleString('ko-KR') + '만원', A = S.a, B = S.b, pt = (o.tf[add(W, -7)] || '').split(/[^\d]+/).filter(Boolean).map(Number).slice(0, S.days || 0).reduce((x, v) => x + v, 0), ct = tf.slice(0, S.days || 0).reduce((x, v) => x + v, 0);
+    if (A && A.n) {
+      const dl = md(S.cut) + '까지 '; if (S.goal) F.push(dl + '목표 ' + won(S.goal) + ' 대비 ' + pc(A.s, S.goal) + '% 달성.');
+      if (B.n && B.s > 0) F.push((S.goal ? '' : dl) + '전주 같은 요일까지 대비 매출 ' + sg(chg(A.s, B.s)) + (pt && ct ? ', 입점 ' + sg(chg(ct, pt)) : '') + ', 구매 ' + A.n + '건(전주 ' + B.n + '건), 객단가 ' + man(A.at) + '(전주 ' + man(B.at) + ', ' + sg(chg(A.at, B.at)) + ').');
+      if (A.low && (A.low / A.n >= .4 || (B.n && A.at < B.at * .9))) F.push('구매 ' + A.n + '건 중 ' + A.low + '건이 50만원 미만 구매로 객단가에 영향을 줌.');
+      if (A.fp > 0) F.push('정상가 매출 비중 ' + A.fp + '%' + (B.n && B.fp > 0 ? '(전주 ' + B.fp + '%).' : '.'));
+    }
     let H = [];
     if (S.n && S.day[best] / S.tot >= .35) H.push(md(add(W, best)) + '(' + WD[best] + ') 하루 ' + won(S.day[best]) + '으로 주간 매출의 ' + pc(S.day[best], S.tot) + '%를 차지함.');
     if (S.it[0]) H.push(S.it[0].nm + ' 제품이 ' + won(Math.round(S.it[0].a / S.it[0].q)) + '으로 단일 제품 최고 판매금액.');
@@ -150,8 +165,8 @@
     if (S.cross[0]) H.push(uniq(S.cross[0].L.map(x => x.nm)).join(' + ') + ' 동시 구매로 ' + won(S.cross[0].s) + ' 매출 기록.');
     if (S.cat.지갑 + S.cat.스카프) H.push('가방 외 ' + [S.cat.지갑 ? '지갑·소품 ' + S.cat.지갑 + '개' : '', S.cat.스카프 ? '스카프 ' + S.cat.스카프 + '개' : ''].filter(Boolean).join(', ') + '가 함께 판매됨.');
     if (S.n && S.ty.정상 / S.n >= .5) H.push('정상 상품이 판매의 ' + pc(S.ty.정상, S.n) + '%로 정상가 중심의 판매가 이루어짐.'); else if (sq) H.push('할인 상품이 판매의 ' + pc(sq, S.n) + '%로 행사 상품 중심의 판매가 이루어짐.');
-    H = H.map((v, i) => pick(H, i + (rot.X7 || 0) * 3)).slice(0, 3);
-    if (S.n) out.push(['X7', '매출 코멘트', [S.jd && S.nw[0] + S.od[0] ? '신규 ' + S.nw[0] + '명 ' + won(S.nw[1]) + ' / 기존 ' + S.od[0] + '명 ' + won(S.od[1]) + ', 합계 ' + won(S.tot) : '합계 ' + won(S.tot), Object.keys(S.ty).filter(k => S.ty[k]).map(k => k + ' ' + S.ty[k] + '개').join(' / ') + ' - 총 ' + S.n + '개' + (S.cross.length ? ', 크로스셀링 ' + S.cross.length + '건' : '') + (S.bb ? ', 바이백 ' + S.bb + '건' : '')].concat(H, buy, c ? [c.t] : []), 1]);
+    H = H.map((v, i) => pick(H, i + (rot.X7 || 0) * 3)).slice(0, F.length > 2 ? 2 : 3);
+    if (S.n) out.push(['X7', '매출 코멘트', [S.jd && S.nw[0] + S.od[0] ? '신규 ' + S.nw[0] + '명 ' + won(S.nw[1]) + ' / 기존 ' + S.od[0] + '명 ' + won(S.od[1]) + ', 합계 ' + won(S.tot) : '합계 ' + won(S.tot), Object.keys(S.ty).filter(k => S.ty[k]).map(k => k + ' ' + S.ty[k] + '개').join(' / ') + ' - 총 ' + S.n + '개' + (S.cross.length ? ', 크로스셀링 ' + S.cross.length + '건' : '') + (S.bb ? ', 바이백 ' + S.bb + '건' : '')].concat(F, H, buy, c ? [c.t] : []), 1]);
     // C51 트래픽
     const Tr = [];
     if (tt) { const mx = tf.indexOf(Math.max(...tf)), we = (tf[0] || 0) + (tf[6] || 0); Tr.push('총 ' + tt + '명 입점, 구매 ' + S.tk + '건으로 CVR ' + pc(S.tk, tt) + '%.', md(add(W, mx)) + '(' + WD[mx] + ') ' + tf[mx] + '명으로 가장 많았으며, 주말 ' + we + '명 / 주중 ' + (tt - we) + '명.'); }
@@ -159,6 +174,7 @@
     // C77 고객
     const Cu = []; if (S.jd && S.nw[0] + S.od[0]) { const a = S.nw[0] + S.od[0], n = S.nw[0] >= S.od[0]; Cu.push(pick([(n ? '신규' : '기존') + ' 고객 비중이 ' + pc(Math.max(S.nw[0], S.od[0]), a) + '%로 ' + (n ? '신규 고객 중심의 구매가 이루어짐.' : '기존 고객의 재구매가 중심이 됨.'), '신규 ' + S.nw[0] + '명, 기존 ' + S.od[0] + '명 구매. 1인당 구매 금액은 신규 ' + won(S.nw[0] ? Math.round(S.nw[1] / S.nw[0]) : 0) + ', 기존 ' + won(S.od[0] ? Math.round(S.od[1] / S.od[0]) : 0) + '.'], R('C77'))); }
     if (hot) Cu.push(pick([hot + ' 등이 판매됨.', '판매 상품은 ' + hot + ' 순으로 금액이 높았음.'], R('C77'))); if (S.bb) Cu.push('바이백 ' + S.bb + '건 진행' + (S.bbBuy === S.bb ? ', 새 제품 구매로 연결함.' : '함.'));
+    const nb = (o.nb[W] || []).map((v, i) => [NB[i], num(v)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), nt = nb.reduce((x, v) => x + v[1], 0); if (nt) Cu.push('비구매 캡춰 ' + nt + '명 사유: ' + nb.map((x, i) => x[0] + ' ' + x[1] + '명' + (i ? '' : '(' + pc(x[1], nt) + '%)')).join(', ') + '.');
     if (Cu.length + think.length) out.push(['C77', '고객', Cu.concat(think), 1]);
     // N81·N82 행사, AB81 경쟁사
     const Pr = M.filter(m => m.x.k === 'promo' && m.now && m.x.d <= add(W, 6)).map(m => m.x.t), dept = Pr.filter(t => /롯데|백화점|카드|사은|상품권|히든/.test(t)), mul = Pr.filter(t => dept.indexOf(t) < 0);
@@ -173,16 +189,16 @@
     const nd = (m, last) => { const L = []; dates(m.x.t, m.x.d).forEach(v => [v.a, v.b].forEach(x => { if (x && x >= add(W, 7) && x <= add(W, 13)) L.push(x); })); L.sort(); return md(last ? L[L.length - 1] : L[0]); };
     const ew = end && (end.x.t.match(/마크다운|시즌오프|세일/) || end.x.t.match(/프로모션/) || ['행사'])[0], done = [], SC = []; // SC 다음 주 일정 문장, done 문장으로 쓴 소식
     if (end) { done.push(end); SC.push(nd(end) + ' ' + ew + ' 마지막 날까지 판매에 집중.'); }
-    if (pr) { done.push(...prs); SC.push(nd(pr, 1) + '부터 ' + pn + ' 진행. 해당 상품과 가격을 미리 숙지하고 진열 변경.'); }
-    if (la) { done.push(la); SC.push(nd(la) + ' ' + ln + ' 런칭에 맞춰 디스플레이 변경 및 신상품 숙지.'); }
+    if (pr) { done.push(...prs); SC.push(nd(pr, 1) + '부터 ' + pn + ' 진행. 해당 상품의 재고를 확인하고 진열 변경.'); }
+    if (la) { done.push(la); SC.push(nd(la) + ' ' + ln + ' 런칭에 맞춰 디스플레이 변경 및 신상품 안내 시작.'); }
     if (gi && gi !== pr) { done.push(gi); SC.push(nd(gi) + ' 사은행사 일정에 맞춰 관심 고객 방문 약속 확보.'); }
     Nx.forEach(m => { if (m.x.k === 'promo' && end && /마크다운|시즌오프/.test(m.x.t) && !/부터/.test(m.x.t)) done.push(m); });
     const loose = M.filter(m => m.here && m.x.k === 'promo' && !dates(m.x.t, m.x.d).length); // 날짜 없는 행사 소식
     const EV = []; // 다음 주 일정에서 나온 계획
-    if (end) EV.push(ew + ' 종료 전까지 구매를 고민 중인 고객에게 우선 연락하여 마지막 구매 기회를 안내.'); if (pr) EV.push(pn + ' 해당 상품을 숙지하고 비구매 캡춰 고객의 관심 상품과 맞춰 개별 안내.', '신규 입점 고객에게 ' + pn + ' 상품을 먼저 제안하고, 정상 상품과 비교 안내하여 구매 전환 유도.'); if (la) EV.push(ln + ' 런칭에 맞춰 신상품에 관심 있을 기존 고객을 선별하여 CRM 진행.', ln + ' 진열을 활용해 매장 앞 고객의 입점을 유도하고 신상품을 한 번씩 소개하기.'); if (gi) EV.push('사은 혜택을 기다리는 고객에게 일정과 금액대를 미리 안내하여 행사 기간 방문 약속 잡기.');
-    const GA = ['비구매 캡춰 고객의 관심 상품을 다시 확인하여 맞춤 상품 제안. 구매 전환 1건 목표.', '이번 주 신규 구매 고객에게 사후 연락하여 재방문으로 이어질 수 있도록 관계 형성.', '바이백 문의 고객 콜링으로 방문 예약 연결 및 새 제품 구매 유도.', '최근 6개월 내 방문이 없는 기존 고객을 선별하여 개별 CRM 진행. 방문 약속 2건 목표.', '매장 앞에서 망설이는 고객에게 먼저 다가가 입점 유도. 비구매 캡춰 3건 목표.', '고민 후 돌아간 고객에게 당일 안에 상품 사진과 가격을 문자로 안내하여 재방문 유도.', '입점이 많은 시간대에 매장 앞 응대를 집중하고 목적 구매 고객을 놓치지 않기.', '고객별 구매 이력을 확인하여 보유하지 않은 디자인과 컬러 위주로 제안.'];
-    const GB = [S.cat.스카프 ? '가방 구매 고객에게 어울리는 스카프를 함께 착용 제안. 크로스셀링 1건 목표.' : '이번 주 판매가 없었던 스카프를 가방과 함께 제안. 크로스셀링 1건 목표.', S.cat.지갑 ? '가방과 같은 컬러의 지갑을 연결 제안하여 객단가 향상. 크로스셀링 1건 목표.' : '이번 주 판매가 없었던 지갑·카드홀더를 선물용으로 제안. 1건 목표.', hot ? hot.split(', ')[0] + '처럼 반응이 좋았던 상품을 우선 제안하고 재고와 컬러를 미리 확인.' : '주력 가방의 재고와 컬러를 미리 확인하고 우선 제안.', S.n && S.ty.정상 / S.n < .5 ? '할인 상품 고객에게 정상 상품도 함께 비교 안내하여 정상 판매 비중 높이기.' : '정상 상품의 소재와 수납력을 강조하여 할인 없이도 구매로 이어지도록 설명 강화.', S.nw[0] < S.od[0] ? '신규 고객 비중을 높이기 위해 첫 방문 고객 응대와 고객 카드 등록에 집중.' : '기존 고객 재구매를 높이기 위해 관심 상품 입고 시 먼저 안내.', '선물 목적 고객에게 예산대별 상품을 2~3개씩 바로 제안할 수 있도록 준비.'];
-    const GS = ['직원별 매출 목표와 진행 상황을 매일 점검하고, 고객 정보와 판매 기회를 공유하여 서로 서포트.', '입점이 많은 시간대에 근무를 집중하고, 매장 앞에 한 명은 항상 대기하도록 운영.', '비구매 캡춰 고객을 직원별로 나눠 재방문을 관리하고 주중 진행 상황을 점검.', '진열과 컬러 구성을 점검하여 매장 앞 고객의 시선을 끌 수 있도록 디스플레이 관리.', '객단가 향상을 위해 가방과 소품을 함께 제안하는 응대를 직원 간 공유.'];
+    if (end) EV.push(ew + ' 종료 전까지 구매를 고민 중인 고객에게 우선 연락하여 마지막 구매 기회를 안내.'); if (pr) EV.push(pn + ' 해당 상품과 비구매 캡춰 고객의 관심 상품을 맞춰 개별 안내.', '신규 입점 고객에게 ' + pn + ' 상품을 먼저 제안하고, 정상 상품과 비교 안내하여 구매 전환 유도.'); if (la) EV.push(ln + ' 런칭에 맞춰 신상품에 관심 있을 기존 고객을 선별하여 CRM 진행.', ln + ' 진열을 활용해 매장 앞 고객의 입점을 유도하고 신상품을 한 번씩 소개하기.'); if (gi) EV.push('사은 혜택을 기다리는 고객에게 일정과 금액대를 미리 안내하여 행사 기간 방문 약속 잡기.');
+    const GA = ['비구매 캡춰 고객의 관심 상품을 다시 확인하여 맞춤 상품 제안. 구매 전환 1건 목표.', '이번 주 신규 구매 고객에게 사후 연락하여 재방문으로 이어질 수 있도록 관계 형성.', '바이백 문의 고객 콜링으로 방문 예약 연결 및 새 제품 구매 유도.', '최근 6개월 내 방문이 없는 기존 고객을 선별하여 개별 CRM 진행. 방문 약속 2건 목표.', '매장 앞에서 망설이는 고객에게 먼저 다가가 입점 유도. 비구매 캡춰 3건 목표.', '고민 후 돌아간 고객에게 당일 안에 상품 사진과 가격을 문자로 안내하여 재방문 유도.', '재고가 없어 구매하지 못한 고객의 희망 상품을 확인하고 입고 시 우선 연락.', '고객별 구매 이력을 확인하여 보유하지 않은 디자인과 컬러 위주로 제안.'];
+    const GB = [S.cat.스카프 ? '가방 구매 고객에게 어울리는 스카프를 함께 착용 제안. 크로스셀링 1건 목표.' : '이번 주 판매가 없었던 스카프를 가방과 함께 제안. 크로스셀링 1건 목표.', S.cat.지갑 ? '가방과 같은 컬러의 지갑을 연결 제안하여 객단가 향상. 크로스셀링 1건 목표.' : '이번 주 판매가 없었던 지갑·카드홀더를 선물용으로 제안. 1건 목표.', hot ? hot.split(', ')[0] + '처럼 반응이 좋았던 상품을 우선 제안하고 재고와 컬러를 미리 확인.' : '주력 가방의 재고와 컬러를 미리 확인하고 우선 제안.', S.n && S.ty.정상 / S.n < .5 ? '할인 상품 고객에게 정상 상품도 함께 비교 안내하여 정상 판매 비중 높이기.' : '정상가 신상품 위주로 제안하여 정상 판매 비중 유지.', S.nw[0] < S.od[0] ? '신규 고객 비중을 높이기 위해 첫 방문 고객의 고객 카드 등록 확대.' : '기존 고객 재구매를 높이기 위해 관심 상품 입고 시 먼저 안내.', '선물 목적 고객에게 예산대별 상품을 2~3개씩 바로 제안할 수 있도록 준비.'];
+    const GS = ['비구매 캡춰 고객 중 사은 대기, 재고 문의 고객을 나눠 다음 행사와 입고 일정에 맞춰 재연락.', '요일별 입점과 매출 흐름을 참고하여 입점이 많은 시간대에 맞춰 운영.', '문의가 많았던 상품의 재고를 확인하고 부족한 컬러는 RT로 미리 확보.', '진열과 컬러 구성을 점검하여 매장 앞 고객의 시선을 끌 수 있도록 디스플레이 관리.', '객단가 향상을 위해 가방과 지갑·스카프를 함께 진열하여 연결 구매 유도.'];
     out.push(['J92', '다음 주 매장 계획', uniq(SC.concat(Nx.filter(m => done.indexOf(m) < 0).concat(loose).map(m => cut(m.x.t)))).concat(of('plan', m => !m.nx), pick(GS, R('J92')), S.next > 0 ? '전년 같은 주 매출 ' + won(S.next) + ' 감안하여 목표 관리.' : ''), 1]);
     const used = {}, take = (L, i) => { for (let j = 0; j < L.length; j++) { const v = pick(L, i + j); if (!used[v]) { used[v] = 1; return v; } } return pick(L, i); };
     ($('[data-st]').value || '').split(/[,，\s]+/).filter(Boolean).slice(0, 6).forEach((n, i) => { const k = 'J' + (93 + i), r = rot[k] || 0; out.push([k, n + ' 계획', [EV.length && i < EV.length ? take(EV, i + r) : take(GA, wk + i * 3 + r), i % 2 || EV.length > i ? take(i % 2 ? GA : GB, wk + i * 2 + r) : take(GB, wk + i + r)], 1]); });
@@ -215,6 +231,7 @@
   P.addEventListener('change', e => {
     const t = e.target; if (t.dataset.k) { mut(o => { const x = o.n.find(x => x.id === t.dataset.k); if (x) x.k = t.value; }); return draw(); }
     if (t.dataset.c) { mut(o => { (o.ov[W] = o.ov[W] || {})[t.dataset.c] = t.value; }); return draw(); }
+    if (t.dataset.nb) { mut(o => { o.nb[W] = [...P.querySelectorAll('[data-nb]')].map(x => num(x.value) || ''); }); return draw(); }
     if (t.hasAttribute('data-tf')) { mut(o => { o.tf[W] = t.value.trim(); }); return draw(); }
     if (t.hasAttribute('data-st')) { mut(o => { o.st = t.value.trim(); }); return draw(); }
   });
