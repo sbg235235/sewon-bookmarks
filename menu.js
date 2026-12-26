@@ -85,7 +85,7 @@
   });
   if (open) return;
   // 예전에 불러온 공용 파일은 버리고 새로 받음 (F5를 안 눌러도 메뉴를 다시 열면 새 버전이 되게)
-  ['sewonTarget', 'sewonRtMail', 'sewonRtOrder', 'sewonOfficial', 'sewonSiblings', 'sewonMat'].forEach(function (k) { try { window[k] = undefined; } catch (e) {} });
+  ['sewonTarget', 'sewonRtMail', 'sewonRtOrder', 'sewonOfficial', 'sewonSiblings', 'sewonMat', 'sewonPhoto'].forEach(function (k) { try { window[k] = undefined; } catch (e) {} });
 
   var host = null, best = -1;
   all.forEach(function (w) {
@@ -243,6 +243,10 @@
     fetch(REPO + 'menu.js?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.text(); }).then(function (c) { (0, eval)(c); });
   }
+  // 사진이 나오는 창은 모두 저장해 둔 사진을 같이 씀 (photo-keep.js)
+  async function photoOn(p) {
+    try { if (!window.sewonPhoto) { var c = await (await fetch(REPO + 'photo-keep.js?t=' + Date.now(), { cache: 'no-store' })).text(); if (!window.sewonPhoto) (0, eval)(c); } if (p.isConnected) window.sewonPhoto.watch(p); } catch (e) {}
+  }
   function launch(pg, idx) {
     var t = pg[2][idx];
     recentPages(t[1]);
@@ -287,6 +291,7 @@
       if (best && best !== state.panel) state.panel = best;
       var p = state.panel;
       if (p && p.isConnected) {
+        if (!p.__phm) { p.__phm = 1; photoOn(p); }
         var first = p.firstElementChild;
         if (!(first && first.className === TAB)) {
           var old = p.querySelector(':scope > .' + TAB); if (old) old.remove();

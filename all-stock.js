@@ -303,7 +303,7 @@
     };
     try {
       var r = await fetch(SET + imgId(x.code) + '_IS.json');
-      if (!r.ok) return;
+      if (!r.ok) { M.querySelector('[data-th]').innerHTML = '<div data-mini data-sewon-photo="' + esc(x.code) + '" style="margin-top:6px"></div>'; return; }
       var L = (await r.json()).items.filter(function (t) { return t.type === 'img'; }).map(function (t) { return t.src; });
       if (L.length > 1) M.querySelector('[data-th]').innerHTML = L.map(function (s, k) {
         return '<img data-big="' + s + '.webp?w=800" src="' + s + '.webp?w=100"' + (k ? '' : ' class="on"') + '>';

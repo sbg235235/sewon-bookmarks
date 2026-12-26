@@ -120,10 +120,12 @@
   let ko = {}; const nameOf = c => [nms[c] || nb[c.split('/')[0]] || '', ko[c] || ''].filter((v, i, a) => v && a.indexOf(v) === i).join(' · ');
   const RAW = 'https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/', gid = c => 'G_' + c.replace('/', '_'), IMG = 'https://images.mulberry.com/i/mulberrygroup/', SET = 'https://images.mulberry.com/s/mulberrygroup/';
   (async () => { try { if (!window.sewonOfficial) (0, eval)(await (await fetch(RAW + 'siblings.js?t=' + Date.now(), { cache: 'no-store' })).text()); ko = (await window.sewonOfficial()).byCode || {}; if (P.isConnected && P.lastV) refresh(); } catch (e) {} })();
+  let kept = ''; (async () => { try { if (!window.sewonPhoto) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/photo-keep.js?t=' + Date.now(), { cache: 'no-store' })).text()); if (P.isConnected) window.sewonPhoto.watch(P); keepNow(); } catch (e) {} })();
+  const keepNow = () => { const k = R.map(x => x.c).join(); if (window.sewonPhoto && k && k !== kept) { kept = k; window.sewonPhoto.keep(R.map(x => x.c)); } }; // 이번에 나온 제품의 공식 사진을 저장해 둠
   // 사진을 누르면 바로 아래에 크게 (한 번 더 누르면 접힘)
-  let big = '', bigL = {}, alt = {}; // alt: 이 컬러 사진이 없을 때 영국 공식몰에서 찾은 같은 품번 다른 컬러
+  let big = '', bigL = {}, alt = {}; // alt: 공식 사진이 없는 품번
   const btns = c => '<div class="r" style="justify-content:center;margin-top:8px"><button data-uk="' + esc(c) + '">영국 공식몰</button><button data-goo="' + esc(c) + '">구글 이미지</button></div>';
-  const noHtml = c => '<tr class="bg"><td colspan="7"><div style="padding:6px">공식몰에 이 컬러 사진이 없어요.</div>' + (alt[c] === 1 ? '<div class="s">영국 공식몰에서 찾는 중…</div>' : alt[c].length ? '<div class="s">같은 품번 <b>다른 컬러</b> 사진이에요</div><div class="r" style="justify-content:center;margin-top:6px">' + alt[c].map(g => '<div><img src="' + IMG + g + '.webp?w=300" alt="" style="width:130px;height:162px;object-fit:contain;display:block"><span class="s">' + esc(g.slice(2).replace('_', '/')) + '</span></div>').join('') + '</div>' : '<div class="s">영국 공식몰에도 없어요. 구글 이미지에서 찾아보세요.</div>') + btns(c) + '</td></tr>';
+  const noHtml = c => '<tr class="bg"><td colspan="7"><div style="padding:6px">공식몰에 이 컬러 사진이 없어요.</div><div data-sewon-photo="' + esc(c) + '" style="max-width:460px;margin:0 auto"></div></td></tr>';
   const bigHtml = c => { if (alt[c]) return noHtml(c); const L = bigL[c] || [], one = L.length ? L[0] : IMG + gid(c); return '<tr class="bg"><td colspan="7"><img class="bi" src="' + esc(one) + '.webp?w=600" alt="" data-err><div class="r" style="justify-content:center;margin-top:6px">' + (L.length > 1 ? L.map((u, i) => '<img class="th' + (i ? '' : ' on') + '" data-big="' + esc(u) + '" src="' + esc(u) + '.webp?w=100" alt="">').join('') : '') + '</div>' + btns(c) + '</td></tr>'; };
   P.addEventListener('error', e => { const t = e.target; if (t.tagName !== 'IMG') return; if ('err' in t.dataset) t.outerHTML = '<div class="s" style="padding:14px">공식몰 사진이 없는 제품이에요. 구글 이미지에서 찾아보세요.</div>'; else t.style.visibility = 'hidden'; }, true);
   async function openBig(c) {
@@ -133,9 +135,7 @@
     if (!bigL[c].length) try {
       const sz = async k => { const r = await fetch(IMG + gid(k) + '.webp?w=300'); return r.ok ? (await r.blob()).size : 0; }, a = await sz(c);
       if (!a || a === await sz('ZZ9999/999Z999')) {
-        alt[c] = 1; if (P.isConnected && big === c) await refresh();
-        let G = []; try { const h = await (await fetch('https://www.mulberry.com/gb/search?q=' + encodeURIComponent(c))).text(); G = [...new Set(h.match(/G_[A-Z]{2}\d{4}_[0-9A-Z]{7}(?![0-9A-Z])/g) || [])].filter(g => g.slice(0, 8) === gid(c).slice(0, 8)); } catch (e) {}
-        const same = G.filter(g => g.slice(0, 12) === gid(c).slice(0, 12)); alt[c] = (same.length ? same : G).slice(0, 4);
+        alt[c] = 1;
       }
     } catch (e) {}
     if (P.isConnected && big === c && (alt[c] || bigL[c].length > 1)) refresh();
@@ -157,7 +157,7 @@
     const X = {};
     src.forEach(o => { o.r.forEach(r => { if (!inSel(r[0])) return; const k = key(r[1], r[2]), x = M[k] = M[k] || { k, c: r[1], z: r[2], col: '', s: 0, mi: 0, n: 0 }; x.n += r[3]; }); o.x.forEach(r => { if (inSel(r[0])) X[r[1]] = (X[r[1]] || 0) + 1; }); });
     R = Object.values(M).map(x => { const f = S.fix[base + k0(x)]; x.b = x.n; if (f && f[1] === x.n) { x.n = f[0]; x.f = 1; } x.d = x.n - x.s; return x; }).filter(x => x.s || x.n || x.f).sort((a, b) => a.c < b.c ? -1 : a.c > b.c ? 1 : a.z < b.z ? -1 : 1);
-    draw(base, X);
+    draw(base, X); keepNow();
   }
   const k0 = x => ' ' + x.k;
   function draw(base, X) {
@@ -173,7 +173,7 @@
       '<div class="r" style="margin-top:8px">' + vb('diff', '차이만 ' + (mi.length + pl.length) + '종') + vb('mi', '부족 ' + mi.length) + vb('pl', '남음 ' + pl.length) + vb('ok', '완료 ' + ok.length) + vb('all', '전체 ' + L.length) + '<button class="m" data-cp style="margin-left:auto">엑셀로 복사</button></div>' +
       (V.length ? '<table><tr><th>품번</th><th>제품명</th><th>사이즈</th><th>세원</th><th>실사</th><th>차이</th><th></th></tr>' + V.map(x => '<tr><td class="pc" data-ph="' + esc(x.c) + '" title="누르면 사진 크게"><img loading="lazy" src="' + IMG + gid(x.c) + '.webp?w=100" alt=""><span>' + esc(x.c) + '</span></td><td>' + esc(nameOf(x.c)) + (x.col ? ' <span class="s">' + esc(x.col.replace(/^\w+\s*:\s*/, '')) + '</span>' : '') + '</td><td class="c">' + esc(x.z) + '</td><td class="c">' + x.s + (x.mi ? '<br><span class="s" title="보냈는데 아직 입고 확인이 안 된 것">미착 ' + x.mi + '</span>' : '') + '</td><td class="c"><input data-k="' + esc(x.k) + '" class="' + (x.f ? 'fx' : '') + '" value="' + x.n + '" inputmode="numeric" title="' + (x.f ? '찍은 것은 ' + x.b + '개, 직접 고침' : '다시 세어 보고 고칠 수 있어요') + '"></td><td class="c ' + (x.d < 0 ? 'mi' : x.d > 0 ? 'pl' : '') + '">' + (x.d > 0 ? '+' : '') + x.d + '</td><td class="c">' + (x.d ? '<button data-ok="' + esc(x.k) + '" title="찾았거나 이유를 확인했으면 누르세요. 실사를 세원 수량에 맞추고 목록에서 빼요">완료</button>' : x.f ? '<button data-back="' + esc(x.k) + '" title="처음 찍은 수량으로">되돌리기</button>' : '') + '</td></tr>' + (big === x.c && V.find(y => y.c === big) === x ? bigHtml(big) : '')).join('') + '</table>' : '<div style="padding:18px;text-align:center;color:#1a7f37;font-weight:bold">' + (view === 'ok' ? '아직 완료한 제품이 없어요.' : ok.length && !mi.length && !pl.length ? '✓ 모두 맞췄어요. 완료 ' + ok.length + '종' : '차이 나는 제품이 없어요.') + '</div>') +
       (xs.length ? '<details style="margin-top:8px"><summary style="font-weight:normal;font-size:12px">제품 택이 아닌 바코드 ' + xs.length + '개는 뺐어요</summary><div class="s" style="margin-top:4px">' + xs.map(esc).join(', ') + '</div></details>' : '') +
-      '<div style="text-align:right;margin-top:8px"><span data-clr class="s" style="cursor:pointer">찍은 기록 모두 지우기</span></div>';
+      '<div class="r" style="margin-top:8px"><span data-sewon-photo-bk class="s"></span><span data-clr class="s" style="cursor:pointer;margin-left:auto">찍은 기록 모두 지우기</span></div>';
     P.lastV = V; P.lastB = base;
   }
   const copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const a = host.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; host.body.appendChild(a); a.select(); const ok = host.execCommand('copy'); a.remove(); return ok; } };

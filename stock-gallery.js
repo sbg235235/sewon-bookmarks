@@ -131,6 +131,9 @@
   }
   if (!items.length) { $('[data-body]').innerHTML = '<div style="padding:30px;color:#888">재고가 조회되지 않았어요.<br><span style="font-size:12px;color:#aaa">세원 응답: ' + esc(diag || '없음') + '</span></div>'; return; }
 
+  // 공식 사진을 이 PC에 저장해 두고, 없어진 것은 저장본으로 보여 줌
+  (async function () { try { if (!window.sewonPhoto) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/photo-keep.js?t=' + Date.now(), { cache: 'no-store' })).text()); if (P.isConnected) window.sewonPhoto.watch(P); window.sewonPhoto.keep(items.map(function (x) { return x.code; })); } catch (e) {} })();
+
   // 2) 품번 앞 두 글자별 칩
   var pre = {};
   items.forEach(function (x) { var k = x.code.slice(0, 2); pre[k] = (pre[k] || 0) + x.real; });
@@ -138,7 +141,7 @@
   var sel = {};
   $('[data-chips]').innerHTML = '<button class="chip on" data-k="">전체</button>' + keys.map(function (k) {
     return '<button class="chip" data-k="' + k + '">' + k + ' <span style="opacity:.7">' + pre[k] + '</span></button>';
-  }).join('');
+  }).join('') + '<span data-sewon-photo-bk style="margin-left:auto;align-self:center;color:#777;font-size:12px;white-space:nowrap"></span>';
   $('[data-chips]').onclick = function (e) {
     var b = e.target.closest('[data-k]'); if (!b) return;
     var k = b.getAttribute('data-k');
@@ -376,7 +379,7 @@
     };
     try {
       var r = await fetch(SET + imgId(x.code) + '_IS.json');
-      if (!r.ok) { M.querySelector('[data-th]').innerHTML = '<div style="color:#888;margin-top:6px">공식몰 사진이 없는 제품이에요. 구글 이미지 버튼으로 찾아보세요.</div>'; return; }
+      if (!r.ok) { M.querySelector('[data-th]').innerHTML = '<div style="color:#888;margin-top:6px">공식몰 사진이 없는 제품이에요.</div><div data-mini data-sewon-photo="' + esc(x.code) + '" style="margin-top:6px"></div>'; return; }
       var L = (await r.json()).items.filter(function (t) { return t.type === 'img'; }).map(function (t) { return t.src; });
       if (L.length > 1) M.querySelector('[data-th]').innerHTML = L.map(function (s, k) {
         return '<img data-big="' + s + '.webp?w=800" src="' + s + '.webp?w=100"' + (k ? '' : ' class="on"') + '>';
