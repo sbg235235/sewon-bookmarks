@@ -496,7 +496,7 @@
         '<tr><th></th>' + th('매출') + th('금액', LN) + th('달성률') + th('남은 금액') + th('매출', LN + LB, '작년 같은 요일(364일 전)까지') + th('전년대비', LB, '작년 같은 요일까지와 비교') + '</tr>' +
         bar('오늘', d, 0) + bar('이번 주', r.week, 1) + bar('이번 달', r.month, 2) + '</table>' +
         (r.week.miss || !r.inMonth ? '<div style="color:#c62828">타겟이 비어 있는 날이 있어요 · 눌러서 엑셀 넣기</div>' : '') +
-        (r.week.miss || !T.diary ? '' : '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid #eee"><span title="어제까지 누계" style="flex:1;color:#222;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + T.diary(r) + '</span>' +
+        (r.week.miss || !T.diary ? '' : '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid #eee"><span title="어제까지 누계 · 업무일지에 붙여넣는 줄" style="flex:1;display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12px">' + T.diary(r).split('  |  ').map(function (x) { return '<span style="white-space:nowrap;color:#888">' + x.replace(/ (-?[\d,]+)/, ' <b style="color:#222">$1</b>') + '</span>'; }).join('') + '</span>' +
           '<button data-dc="1" style="flex:none;width:56px;height:26px;padding:0;border:1px solid #6b3d8f;border-radius:6px;background:#6b3d8f;color:#fff;font:bold 12px \'Malgun Gothic\',sans-serif;cursor:pointer">복사</button></div>');
       if (T.other) (async function () { // 전년은 나중에 채움(메뉴가 늦게 뜨지 않게). 지난해 숫자는 안 바뀌니 이 창에서 한 번만 조회
         var L = { er: 1 };

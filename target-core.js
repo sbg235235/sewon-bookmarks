@@ -95,7 +95,7 @@
   // 업무일지 '목표' 칸에 붙여넣을 줄: 아침에 적는 줄이라 누계는 어제까지 (오늘 매출은 뺌)
   function diary(r) {
     var w = r.week, left = w.t - w.prev, n = function (v) { return Math.round(v).toLocaleString('ko-KR'); };
-    return '이번주 목표: ' + n(w.t) + '/ 현재누계: ' + n(w.prev) + (left >= 0 ? '(잔여:' + n(left) + ')' : '(초과:' + n(-left) + ')');
+    return '이번주 목표 ' + n(w.t) + '  |  현재누계 ' + n(w.prev) + (w.t ? ' (' + (w.prev / w.t * 100).toFixed(1).replace(/\.0$/, '') + '%)' : '') + '  |  ' + (left >= 0 ? '잔여 ' + n(left) : '초과 ' + n(-left)); // 한 칸에 붙도록 한 줄로
   }
   function copy(D, v) {
     var t = D.createElement('textarea'), ok = false; t.value = v; t.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(t); t.select();
