@@ -464,7 +464,7 @@
         (seq.length > 1 ? '<div data-b style="display:flex;gap:6px;justify-content:center;margin-bottom:8px">' + [1, 10, 20].map(function (k) { return '<button data-q="n" data-n="' + k + '" style="width:72px"' + (k === n ? ' class="on"' : '') + '>' + k + '명씩</button>'; }).join('') + '</div>' : '') +
         '<b style="font-size:16px">' + (test ? '시험 · 확인용 번호 ' + on.length + '개에만' : many ? '고객 ' + go.length + '명' + (on.length ? ' + 확인용 ' + on.length + '개' : '') : esc(p.nm) + ' ' + tel(p.ph)) + '</b><div style="color:' + C + '">' + esc(c.name) + ' · <b>' + (i + 1) + (many && part.length > 1 ? '~' + (i + part.length) : '') + ' / ' + seq.length + '</b></div>' +
         (many ? '<div class="ck"><b>확인용</b>' + K.map(function (x, k) { return '<label><input type="checkbox" data-q="ck" data-k="' + k + '"' + (x.on ? ' checked' : '') + '>' + esc(x.nm) + ' ' + x.ph.slice(-4) + '</label><span class="lk" data-q="ckx" data-k="' + k + '" title="번호 지우기">✕</span>'; }).join('') +
-          (adding ? '<span data-b style="display:flex;gap:4px"><input data-cn placeholder="이름" style="width:64px"><input data-cp placeholder="010-0000-0000" inputmode="tel" style="width:112px"><button data-q="ckadd">저장</button></span>' : '<span class="lk" data-q="add">＋ 직원 번호</span>') +
+          (adding ? '<span data-b style="display:flex;gap:4px"><input data-cn placeholder="이름 (명단 붙여넣기)" style="width:132px"><input data-cp placeholder="010-0000-0000" inputmode="tel" style="width:112px"><button data-q="ckadd">저장</button></span>' : '<span class="lk" data-q="add">＋ 직원 번호</span>') +
           '<span class="lk" data-q="test">' + (test ? '시험 끝내기' : '확인용으로만 시험') + '</span></div>' : '') +
         (many ? '<div class="er" style="margin:4px 0 0">' + (test ? on.length < 2 ? '번호가 2개는 있어야 단체방이 되는지 알 수 있어요. 직원 번호를 추가해 주세요.' : '직원 폰에 매장 번호만 보이는지 확인해 주세요. 다른 번호가 보이면 1명씩 보내세요.' : 'iMessage·RCS·그룹 메시지를 끄고 보내세요. 켜져 있으면 고객끼리 번호가 보일 수 있어요.') + '</div>' : '<div class="sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p.it) + '</div>') +
         '<div class="' + (many ? 'mq' : '') + '">' + (q ? q.createImgTag(Math.max(3, Math.floor(380 / q.getModuleCount())), 8) : '<div class="sub" style="padding:40px">' + (test ? '확인용 번호를 체크해 주세요.' : '보낼 고객이 없어요.') + '</div>') +
@@ -473,6 +473,12 @@
         (test ? '<div data-b style="display:flex;margin-top:8px"><button class="w m" data-q="test">시험 끝내기</button></div>' : '<div data-b style="display:flex;gap:6px;margin-top:8px"><button class="w" data-q="prev"' + (i ? '' : ' disabled') + '>◀ 이전</button><button class="w" data-q="skip">건너뛰기</button><button class="w m" data-q="ok">' + (done || !go.length ? '다음 ▶' : (many ? go.length + '명 ' : '') + (last ? '보냄 · 완료 ✓' : '보냄 · 다음 ▶')) + '</button></div>') +
         '<div style="margin-top:8px">' + (many ? '' : '<span class="lk" data-q="no">수신 거부 고객</span> &nbsp; ') + '<span class="lk" data-q="end">닫기 (나중에 이어서)</span></div></div>';
     }
+    O.addEventListener('paste', guard(async function (e) { // '이름 번호' 여러 줄을 붙여넣으면 한꺼번에 저장. 처음엔 체크를 꺼 두고 보낼 때 고름
+      if (!e.target.matches('[data-cn],[data-cp]')) return;
+      var L = e.clipboardData.getData('text').split(/\r?\n/).map(function (x) { var m = x.match(/01\d[\s.-]*\d{3,4}[\s.-]*\d{4}/); return m && { nm: x.replace(m[0], ' ').replace(/[\s,:·]+/g, ' ').trim().slice(0, 12) || '직원', ph: m[0].replace(/\D/g, ''), on: 0 }; }).filter(Boolean);
+      if (!L.length || (L.length < 2 && L[0].nm === '직원')) return; e.preventDefault();
+      mut(function (d) { d.ck = cks(d); L.forEach(function (x) { if (!d.ck.some(function (y) { return y.ph === x.ph; })) d.ck.push(x); }); }); adding = false; draw();
+    }));
     O.onclick = guard(async function (e) {
       e.stopPropagation(); var b = e.target.closest('[data-q]'); if (!b || b.disabled) return; var a = b.dataset.q, part = seq.slice(i, i + per), go = part.filter(function (x) { return !ex[x.ph]; });
       if (a === 'end') return end(); if (a === 'dia') return copy(b, O.dataset.ln); if (a === 'next') { O.remove(); pick(cid); return act.rec(); }
