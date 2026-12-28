@@ -400,14 +400,23 @@
           v('Unit', tot.u || '-') + v('Ticket', tot.n || '-') + '<span style="display:flex;flex:none;width:64px">' + btn('data-c="x" title="공유 엑셀 그날 줄의 우리 매장 Sales 칸에 붙여넣기"', '복사', 1) + '</span></div>' +
           '<div style="color:#888;font-size:11px;margin-top:4px">공유 엑셀 그날 줄, 551의 Sales 칸에 붙여넣기 · 트래픽을 먼저 적어요</div>';
       };
+      // 표: 숫자 = 그 칸, 날짜 = 그날 줄(J~R), '매출' = 한 주 J~L, 이름 = 한 주 그 칸 한 줄
+      var grid = function () {
+        var B = 'border:1px solid #e5dced;height:24px;padding:0 4px;white-space:nowrap;overflow:hidden;', h = function (k, t, x) { return '<th' + (k ? ' data-c="' + k + '"' : '') + (x || '') + ' style="' + B + 'background:#f5effa;color:#6b3d8f;font-weight:bold">' + t + '</th>'; };
+        var c = function (k, v, t, st) { return '<td' + (v ? ' data-c="' + k + '"' : '') + ' style="' + B + 'text-align:center;' + (v ? st : 'color:#bbb') + '">' + (v ? t : '-') + '</td>'; };
+        return '<style>[data-xs] table [data-c]{cursor:pointer}[data-xs] table [data-c]:hover{background:#e6dcef!important}</style><table style="width:100%;table-layout:fixed;border-collapse:collapse;margin:6px 0 4px;font-size:12px"><colgroup><col style="width:76px"><col span="' + names.length + '"><col span="' + names.length + '" style="width:58px"></colgroup>' +
+          '<tr>' + h('', '', ' rowspan="2"') + h('w', '매출', ' colspan="' + names.length + '" title="한 주 매출 복사 · 일요일 줄 J칸에"') + h('', '영수증', ' colspan="' + names.length + '"') + '</tr><tr>' + ['s', 'n'].map(function (f) { return names.map(function (n, i) { return h('w' + f + i, esc(n), ' title="' + esc(n) + ' 한 주 ' + (f === 's' ? '매출' : '영수증') + ' 복사 · 일요일 줄에"'); }).join(''); }).join('') + '</tr>' +
+          X.map(function (x, d) {
+            var o = function (n) { return x.who[n] || { s: 0, n: 0 }; };
+            return '<tr' + (x === cur ? ' style="background:#faf5ff"' : '') + '><td data-c="d' + d + '" title="그날 줄 J칸에 붙여넣기 (응대수는 빈칸)" style="' + B + 'text-align:center;color:#6b3d8f' + (x === cur ? ';font-weight:bold' : '') + '">' + md(x.d) + '(' + '일월화수목금토'.charAt(W.days.indexOf(x)) + ')</td>' +
+              names.map(function (n, i) { return c('s' + d + '_' + i, o(n).s, T.won(o(n).s), 'font-weight:bold'); }).join('') + names.map(function (n, i) { return c('n' + d + '_' + i, o(n).n, o(n).n, 'color:#444'); }).join('') + '</tr>';
+          }).join('') + '</table>';
+      };
       box.innerHTML = '<div style="display:flex;align-items:center;gap:6px;white-space:nowrap"><b style="color:#6b3d8f">엑셀 입력</b>' + ar('data-pv', '◀') + '<b style="width:66px;text-align:center">' + md(day) + '(' + '일월화수목금토'.charAt(W.days.indexOf(cur)) + ')</b>' + ar('data-nx', '▶', day >= today) +
           '<span style="flex:1;text-align:right;color:#888;font-size:11px">' + tm.getHours() + ':' + ('0' + tm.getMinutes()).slice(-2) + ' 조회</span><span data-ed style="color:#888;font-size:11px;text-decoration:underline;cursor:pointer">이름</span><span data-cl style="height:26px;line-height:24px;box-sizing:border-box;width:64px;text-align:center;border:1px solid #6b3d8f;border-radius:6px;background:#f5effa;color:#6b3d8f;font-weight:bold;cursor:pointer">접기 ▲</span></div>' +
-        '<div style="display:grid;grid-template-columns:repeat(' + names.length + ',1fr);gap:0 6px;margin:6px 0;text-align:center;line-height:18px">' +
-          names.map(function (n) { var o = cur.who[n] || { s: 0, n: 0 }; return '<div style="min-width:0;white-space:nowrap;overflow:hidden"><span style="color:#666">' + esc(n) + '</span><br><b>' + (o.s ? T.won(o.s) : '-') + '</b><br><span style="color:#888;font-size:11px">영수증 ' + (o.n || '-') + '</span></div>'; }).join('') + '</div>' +
+        grid() +
         (etc ? '<div style="color:#c62828;margin-bottom:6px">엑셀에 없는 담당자 매출: ' + etc + '</div>' : '') +
-        '<div style="display:flex;gap:6px">' + btn('data-c="d" title="그날 줄의 J칸에 붙여넣기 (J~R칸, 응대수는 빈칸)"', md(day) + ' 매출·영수증 복사', 1) + btn('data-c="w" title="일요일 줄의 J칸에 붙여넣기"', md(X[0].d) + '~' + md(X[X.length - 1].d) + ' 매출만 복사', 1) + '</div>' +
-        '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span style="flex:none;color:#666;font-size:11px">주 영수증 복사</span>' + names.map(function (n, i) { return btn('data-c="' + i + '" title="일요일 줄의 ' + esc(n) + ' 영수증수 칸에 붙여넣기"', esc(n)); }).join('') + '</div>' +
-        '<div style="color:#888;font-size:11px;margin-top:4px">업무일지 · 하루는 그날 J칸에 (응대수 적기 전에) · 주는 ' + md(X[0].d) + '(일) 줄 J칸에</div>' + daily();
+        '<div style="color:#888;font-size:11px">숫자는 그 칸만 · <b>날짜</b>는 그날 줄 전체 (J칸에, 응대수 적기 전에) · <b>제목</b>은 한 주 (일요일 줄에)</div>' + daily();
       box.querySelector('[data-cl]').onclick = function () { flip(false); };
       box.querySelector('[data-pv]').onclick = function () { day = T.add(day, -1); draw(); };
       box.querySelector('[data-nx]').onclick = function () { if (day < today) { day = T.add(day, 1); draw(); } };
@@ -416,9 +425,10 @@
       Array.prototype.forEach.call(box.querySelectorAll('[data-c]'), function (b) {
         var t0 = b.textContent;
         b.onclick = function () {
-          var k = b.getAttribute('data-c'), v = k === 'x' ? [tot.s, tf[day] || '', tot.u || '', tot.n || ''].join('\t') : k === 'd' ? row(cur) + names.map(function (n) { return '\t\t' + ((cur.who[n] || {}).n || ''); }).join('') : // J~L 매출, 이어서 사람마다 응대수(빈칸)·영수증수
-             k === 'w' ? X.map(row).join('\r\n') : X.map(function (x) { var o = x.who[names[+k]]; return o && o.n ? o.n : ''; }).join('\r\n');
-          b.textContent = T.copy(D, v) ? '복사됨 ✓' : '실패'; setTimeout(function () { b.textContent = t0; }, 1500);
+          var k = b.getAttribute('data-c'), m = k.match(/^([sn])(\d+)_(\d+)$/), wk = k.match(/^w([sn])(\d+)$/), cell = function (x, i, f) { return (x.who[names[i]] || {})[f] || ''; };
+          var v = k === 'x' ? [tot.s, tf[day] || '', tot.u || '', tot.n || ''].join('\t') : m ? String(cell(X[+m[2]], +m[3], m[1])) : wk ? X.map(function (x) { return cell(x, +wk[2], wk[1]); }).join('\r\n') : k === 'w' ? X.map(row).join('\r\n') :
+            row(X[+k.slice(1)]) + names.map(function (n, i) { return '\t\t' + cell(X[+k.slice(1)], i, 'n'); }).join(''); // J~L 매출, 이어서 사람마다 응대수(빈칸)·영수증수
+          b.textContent = T.copy(D, v) ? (k === 'x' ? '복사됨 ✓' : '✓ 복사') : '실패'; setTimeout(function () { b.textContent = t0; }, 1000);
         };
       });
     }
