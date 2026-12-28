@@ -123,7 +123,7 @@
             return '<div class="g"><span>' + esc(g.label) + '<br><span class="sub">' + (l ? (s ? '<b>' + when(c, g) + '</b> · ' : '') + g.p.length + '명 중 <b>' + s + '명</b> 보냄 · ' + l + '명 남음' : '<b class="ok">완료 ✓</b> ' + (s ? '<b>' + when(c, g) + '</b> · ' : '') + s + '명 보냄') + (s ? ' · <span class="lk" data-a="dia" data-c="' + c.id + '" data-g="' + g.id + '" title="' + esc(diary(c, g)) + '">일지 복사</span>' : '') + '</span></span>' +
               '<button data-a="list" data-c="' + c.id + '" data-g="' + g.id + '">명단</button><button class="m" data-a="send" data-c="' + c.id + '" data-g="' + g.id + '"' + (l ? '' : ' disabled') + '>QR 보내기</button></div>';
           }).join('') : '<div class="sub" style="margin-top:6px">아직 추린 고객이 없어요.</div>') +
-          '<div style="margin-top:6px;text-align:right"><span class="lk" data-a="next" data-c="' + c.id + '" style="float:left;color:' + C + '">다음 기간 추천</span><span class="lk" data-a="edit" data-c="' + c.id + '">문구 보기·수정</span> &nbsp; <span class="lk" data-a="delc" data-c="' + c.id + '">지우기</span></div></div>';
+          '<div style="margin-top:6px;text-align:right"><span class="lk" data-a="next" data-c="' + c.id + '" style="float:left;color:' + C + '">다음 기간 추천</span>' + (Object.keys(c.sent).length ? '<span class="lk" data-a="res2" data-c="' + c.id + '" style="float:left;margin-left:12px;color:' + C + '">구매 확인</span>' : '') + '<span class="lk" data-a="edit" data-c="' + c.id + '">문구 보기·수정</span> &nbsp; <span class="lk" data-a="delc" data-c="' + c.id + '">지우기</span></div></div>';
       }).join('') : '<div class="bx sub" style="text-align:center;line-height:1.8">아직 만든 문자가 없어요.<br>예) 12월 바이백, 1월 신상품<br><br>전에 보낸 기록이 있었는데 비어 보이면, 새로 보내지 말고 평소 쓰던 브라우저로 열거나 아래 백업 불러오기를 눌러 주세요.</div>') +
       (d.c.some(function (c) { return Object.keys(c.sent).length; }) ? (function (w) {
         return '<div class="bx"><div class="hd"><b>주간보고</b><button data-a="wk" data-k="1"' + (WK ? ' class="m"' : '') + '>지난주</button><button data-a="wk" data-k="0"' + (WK ? '' : ' class="m"') + '>이번 주</button><button data-a="wkc"' + (w.n ? '' : ' disabled') + '>합계 복사</button></div>' +
@@ -272,7 +272,7 @@
     d.querySelectorAll('tr').forEach(function (tr) {
       if (tr.querySelector('table')) return;
       var c = Array.prototype.map.call(tr.cells, function (x) { return x.textContent.replace(/\s+/g, ' ').trim(); });
-      if (c.length >= 19 && isD(c[0]) && c[0] >= a && c[0] <= b) o.push({ d: c[0], c: c[3].toUpperCase(), n: c[5] && c[5] !== c[3] ? c[5] : '', nm: c[9], ph: c[10].replace(/\D/g, ''), q: num(c[15]), a: num(c[18]) });
+      if (c.length >= 19 && isD(c[0]) && c[0] >= a && c[0] <= b) o.push({ d: c[0], c: c[3].toUpperCase(), n: c[5] && c[5] !== c[3] ? c[5] : '', nm: c[9], ph: c[10].replace(/\D/g, ''), q: num(c[15]), a: num(c[18]), k: c[12] });
     });
     return cache[k] = o;
   }
@@ -346,6 +346,32 @@
     finally { busy = false; P.querySelectorAll('[data-a=go],[data-a=rec]').forEach(function (b) { b.disabled = false; }); }
   };
   act.use = function (b) { F.from = b.dataset.f0; F.to = b.dataset.t0; sync(); return act.go($('[data-a=go]')); };
+  // ── 구매 확인: 문자를 보낸 날부터 오늘까지 산 고객 (번호 기준, 반품·수선은 뺌, 바이백은 따로 표시). 조회만 하고 기록은 바꾸지 않음
+  act.res2 = async function (b) {
+    if (busy) return; var c = find(load(), b.dataset.c), T = c.sent, K = Object.keys(T).filter(function (p) { return isD(T[p]); }), t = now(), who = {};
+    c.g.forEach(function (g) { g.p.forEach(function (p) { who[p.ph] = who[p.ph] || p.nm; }); });
+    B.innerHTML = '<div class="row hd"><b>' + esc(c.name) + ' · 구매 확인</b><span class="lk" data-a="home">돌아가기</span></div><div data-out></div>';
+    var o = $('[data-out]'); P.scrollTop = 0; if (!K.length) { o.innerHTML = '<div class="sub" style="padding:16px">보낸 날짜가 적힌 고객이 없어요.</div>'; return; }
+    var a = K.map(function (p) { return T[p]; }).sort()[0]; busy = true; cache = {};
+    o.innerHTML = '<div class="sub" style="padding:16px;text-align:center">' + a + '부터 세원 판매 내역 조회 중… <b data-pc>0</b>%</div>';
+    try {
+      var R = await rows(a, t, function (n) { var x = $('[data-pc]'); if (x) x.textContent = n; }), by = {}; if (!o.isConnected) return;
+      if (!R.length) throw '판매 내역이 없어요. 세원에 로그인되어 있는지 확인해 주세요.';
+      R.forEach(function (r) {
+        if (!isD(T[r.ph]) || r.d < T[r.ph] || /수선/.test(r.k)) return; var x = by[r.ph] = by[r.ph] || { nm: r.nm, i: {}, bb: '' };
+        if (/^ZAX/.test(r.c)) { x.bb = r.d; return; } var y = x.i[r.c] = x.i[r.c] || { n: r.n || r.c, q: 0, a: 0, d: '' }; y.q += r.q; y.a += r.a; if (r.q > 0 && (!y.d || r.d < y.d)) y.d = r.d;
+      });
+      var L = Object.keys(by).map(function (p) { var x = by[p], I = Object.keys(x.i).map(function (k) { return x.i[k]; }).filter(function (y) { return y.q > 0 && y.d; }).sort(function (m, n) { return m.d < n.d ? -1 : 1; }); return { p: p, nm: who[p] || x.nm, I: I, bb: x.bb, a: I.reduce(function (s, y) { return s + y.a; }, 0) }; }).filter(function (x) { return x.I.length || x.bb; });
+      L.sort(function (m, n) { return n.a - m.a; }); var N = L.filter(function (x) { return x.I.length; }), W = L.filter(function (x) { return x.bb; }).length;
+      o.innerHTML = '<div class="bx"><div><b style="font-size:16px;color:' + C + '">보낸 ' + K.length + '명 중 ' + N.length + '명 구매</b> <span class="nw">' + N.reduce(function (s, x) { return s + x.a; }, 0).toLocaleString('ko-KR') + '원</span>' + (W ? ' <span class="tag nw">바이백 ' + W + '명</span>' : '') + '</div>' +
+        '<div class="sub">각자 문자 받은 날부터 ' + dow(t) + '까지 · 반품과 수선은 뺐어요</div>' +
+        (L.length ? '<div class="list" style="max-height:none">' + L.map(function (x) {
+          return '<div class="pp"><span><b>' + esc(x.nm || '이름 없음') + '</b> <span class="nw">' + tel(x.p) + '</span> <span class="sub nw">' + dow(T[x.p]) + ' 문자</span>' + x.I.map(function (y) { return '<br><span class="nw">' + dow(y.d) + '</span> ' + esc(y.n) + (y.q > 1 ? ' ' + y.q + '개' : '') + (y.d === T[x.p] ? ' <span class="tag nw">문자 받은 날 구매</span>' : ''); }).join('') + (x.bb ? '<br><span class="tag nw">' + dow(x.bb) + ' 바이백 이용</span>' : '') + '</span><b class="nw">' + (x.I.length ? x.a.toLocaleString('ko-KR') + '원' : '') + '</b></div>';
+        }).join('') + '</div>' : '<div style="margin-top:8px">아직 구매한 고객이 없어요.</div>') +
+        '<div class="sub" style="margin-top:8px">우리 매장에서 같은 휴대폰 번호로 등록된 구매만 나와요. 구경만 하고 간 고객이나 다른 번호로 산 고객은 안 나와요. 문자 받은 날 구매는 문자보다 먼저 샀을 수도 있어요.</div></div>';
+    } catch (e) { if (o.isConnected) { o.innerHTML = ''; fail(typeof e === 'string' ? e : '세원 조회가 끊겼어요. 로그인을 확인하고 다시 눌러 주세요.'); } }
+    finally { busy = false; }
+  };
   act.next = function (b) { pick(b.dataset.c); return act.rec(); }; // 첫 화면에서 바로 추천 보기
   function view() {
     var s = PV.s, L = PV.p, x = [[s.dup, '이 문자를 이미 받았거나 명단에 있음'], [s.ret, '반품'], [s.no, '수신 거부'], [s.rec, '최근 다른 문자 받음'], [s.bad, '휴대폰 번호 없음']].filter(function (v) { return v[0]; });
