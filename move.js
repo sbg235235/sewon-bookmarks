@@ -1,8 +1,11 @@
 // 매장 이동: 마크다운이 끝난 상품(가격인하·MFS)을 사진으로 보며 챙기고, 챙긴 수량을 반출등록(세원 도우미)으로 넘김
+// 엑셀을 넣으면 그 파일에 있는 품번만 보여 줌(판매구분 상관없이). 파일 내용은 이 PC에만 저장하고 저장소에 올리지 말 것
 // 세원은 조회만 함(재고 P04091FR · 판매구분 CommInfoPrcs · 본사 입점 P02051FR). 등록·저장은 도우미 화면에서 직접 누름. 챙긴 표시는 이 PC(localStorage sewon_move)에만 저장
 (async function () {
   var ID = 'sewon_move', KEY = 'sewon_move', C = '#6b3d8f', IMG = 'https://images.mulberry.com/i/mulberrygroup/', RAW = 'https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/';
   var OUT = [['597', '롯데(동부산)'], ['590', '롯데(파주)'], ['591', '신세계(여주)'], ['592', '현대(김포)'], ['593', '현대(송도)'], ['595', '현대(대전)'], ['596', '롯데(의왕)']];
+  var LIB = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', SRI = 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';
+  var KN = { '0': '정상', '1': '할인', '2': '가격인하', '3': '균일', '8': '수선', '9': '기획', '10': 'MFO', '11': 'SPECIALS', '12': 'MFS' };
   var SALE = { '2': '가격인하', '12': 'MFS' }, GRP = [['', '전체'], ['bag', '가방'], ['slg', '지갑·소품'], ['scf', '스카프·모자']];
   function frames(w, a) { a = a || []; try { a.push(w); for (var i = 0; i < w.frames.length; i++) frames(w.frames[i], a); } catch (e) {} return a; }
   var all = frames(window.top), was = false, host = null, best = -1;
@@ -36,6 +39,7 @@
     I + ' .bar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid #e5dced;background:#fff}' + I + ' .bar button{height:38px;padding:0 16px;border:1px solid ' + C + ';border-radius:6px;background:#f5effa;color:' + C + ';font-weight:bold}' + I + ' .bar button.m{background:' + C + ';color:#fff}' + I + ' .bar button:disabled{opacity:.4;cursor:default}' +
     I + ' .msg{padding:40px 20px;text-align:center;color:#777;line-height:1.8}' + '</style>' +
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px"><b style="font-size:15px">매장 이동</b><span data-sum style="opacity:.95;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>' +
+    '<button data-xl data-open style="border:0;background:#fff;color:' + C + '">엑셀 불러오기</button><button data-xl data-off style="border:0;background:#fff;color:' + C + ';display:none">엑셀 빼기</button><input data-file type="file" accept=".xls,.xlsx,.xlsm,.csv" style="display:none">' +
     '<label style="white-space:nowrap">받는 매장 <select data-to style="border:0;border-radius:6px;height:26px;padding:0 4px;font:12px \'Malgun Gothic\'">' + OUT.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + ' ' + o[0] + '</option>'; }).join('') + '</select></label>' +
     '<button data-x style="border:0;background:none;color:#fff;font-size:18px">✕</button></div>' +
     '<div data-chips style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:6px 10px;border-bottom:1px solid #e5dced;background:#fff"></div><div data-body style="flex:1;overflow:auto"><div class="msg">세원에서 재고를 불러오는 중…</div></div>' +
@@ -44,7 +48,7 @@
   var $ = function (s) { return P.querySelector(s); };
   $('[data-x]').onclick = function () { P.remove(); };
 
-  // 챙긴 표시 { to, at, n: { '품번|사이즈': { n 챙긴 수, r 그때 재고 } } } · 2주 지나면 버림
+  // 챙긴 표시 { to, at, n: { '품번|사이즈': { n 챙긴 수, r 그때 재고 } }, x: 엑셀 { f 파일 이름, i: { 품번: 수량(없으면 -1) } }, m: 엑셀 목록의 챙긴 표시 } · 2주 지나면 버림
   var S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
   if (!S.n || !(S.at > Date.now() - 14 * 864e5)) S = { to: S.to || '597', n: {} };
   var save = function () { S.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { note('이 PC에 표시를 저장하지 못했어요. 창을 닫으면 지워져요.'); } };
@@ -80,18 +84,18 @@
     }
     return o;
   }
-  var id = function (x) { return x.code + '|' + x.size; }, got = function (x) { return (S.n[id(x)] || {}).n || 0; };
-  var need = function (x) { return Math.max(0, x.real - ((hq[x.code] || {}).n || 0)); }; // 도착 전일 수 있는 입점분은 챙길 수에서 뺌
+  var id = function (x) { return x.code + '|' + x.size; }, marks = function () { return S.x ? (S.m = S.m || {}) : S.n; }, got = function (x) { return (marks()[id(x)] || {}).n || 0; };
+  var need = function (x) { var a = Math.max(0, x.real - ((hq[x.code] || {}).n || 0)); return S.x && x.q >= 0 ? Math.min(a, x.q) : a; }; // 도착 전일 수 있는 입점분은 챙길 수에서 뺌
   var done = function (x) { return got(x) >= need(x); };
   var group = function (x) { return /^V/.test(x.code) ? 'scf' : /^H/.test(x.code) || (/^RL/.test(x.code) && x.fp >= 9e5) ? 'bag' : 'slg'; };
-  function put(x, n) { n = Math.max(0, Math.min(x.real, n)); if (n) S.n[id(x)] = { n: n, r: x.real }; else delete S.n[id(x)]; save(); }
+  function put(x, n) { n = Math.max(0, Math.min(x.real, n)); if (n) marks()[id(x)] = { n: n, r: x.real }; else delete marks()[id(x)]; save(); }
   function sort() { order = L.slice().sort(function (a, b) { return (done(a) ? 1 : 0) - (done(b) ? 1 : 0) || (a.code < b.code ? -1 : 1); }); }
   function card(x) {
     var n = got(x), m = need(x), h = hq[x.code];
-    return '<div class="card' + (done(x) ? (n ? ' done' : '') : n ? ' part' : '') + '" data-i="' + L.indexOf(x) + '"><span class="q">' + (n && done(x) ? '✓ ' : '') + n + '/' + Math.max(m, n) + '</span><span class="k">' + SALE[x.k] + '</span>' +
+    return '<div class="card' + (done(x) ? (n ? ' done' : '') : n ? ' part' : '') + '" data-i="' + L.indexOf(x) + '"><span class="q">' + (n && done(x) ? '✓ ' : '') + n + '/' + Math.max(m, n) + '</span><span class="k">' + (KN[x.k] || '확인 안 됨') + '</span>' +
       '<img loading="lazy" draggable="false" src="' + IMG + 'G_' + esc(x.code.replace('/', '_')) + '.webp?w=300" alt=""><div class="b"><div class="c">' + esc(x.code) + '</div><div class="nm" title="' + esc(x.ko || x.nm) + '">' + esc(x.ko || x.nm || '') + '</div>' +
       (x.ko && x.nm ? '<div class="nm" title="' + esc(x.nm) + '" style="font-size:11px">' + esc(x.nm) + '</div>' : '') + (x.size && x.size !== 'F' ? '<div class="nm">사이즈 ' + esc(x.size) + '</div>' : '') +
-      (h ? '<div class="hq">' + md(h.d) + ' 본사 입점 ' + h.n + '개 · 도착했으면 +</div>' : '') + '<div class="pm"><button data-m' + (n ? '' : ' disabled style="opacity:.3"') + '>−</button><button data-p' + (n < x.real ? '' : ' disabled style="opacity:.3"') + '>+</button></div></div></div>';
+      (S.x && x.q >= 0 && x.q !== x.real ? '<div class="hq">엑셀 ' + x.q + '개 · 지금 ' + x.real + '개</div>' : '') + (h ? '<div class="hq">' + md(h.d) + ' 본사 입점 ' + h.n + '개 · 도착했으면 +</div>' : '') + '<div class="pm"><button data-m' + (n ? '' : ' disabled style="opacity:.3"') + '>−</button><button data-p' + (n < x.real ? '' : ' disabled style="opacity:.3"') + '>+</button></div></div></div>';
   }
   function draw() {
     if (!P.isConnected) return;
@@ -99,7 +103,10 @@
     $('[data-sum]').textContent = L.length ? L.length + '개 품번 중 ' + dn + '개 끝 · ' + tn + '개 중 ' + tg + '개 챙김' : '';
     $('[data-chips]').innerHTML = GRP.map(function (k) { return '<button class="chip' + (grp === k[0] ? ' on' : '') + '" data-g="' + k[0] + '">' + k[1] + ' ' + (g[k[0]] || 0) + '</button>'; }).join('') + '<button class="chip' + (left ? ' on' : '') + '" data-left style="margin-left:auto">안 챙긴 것만 ' + ln + '</button>';
     var V = order.filter(function (x) { return (!grp || group(x) === grp) && (!left || !done(x)); }), b = $('[data-body]'), t = b.scrollTop;
-    b.innerHTML = V.length ? '<div class="grid">' + V.map(card).join('') + '</div>' : '<div class="msg">' + (busy ? '이동할 상품을 찾는 중…' : L.length ? (left ? '다 챙겼어요 ✓' : '이 분류에는 상품이 없어요.') : '가격인하·MFS 재고가 없어요.') + '</div>'; b.scrollTop = t;
+    $('[data-off]').style.display = S.x ? '' : 'none'; $('[data-open]').textContent = S.x ? '다른 엑셀' : '엑셀 불러오기';
+    var none = S.x && !busy ? Object.keys(S.x.i).filter(function (c) { return !A.some(function (x) { return x.code === c; }); }) : [];
+    var top = S.x ? '<div style="padding:8px 12px 0;color:#666;font-size:12px">엑셀 목록: ' + esc(S.x.f) + (none.length ? '<details style="margin-top:4px;color:#b26a00"><summary style="cursor:pointer">지금 우리 매장에 재고가 없는 품번 ' + none.length + '개</summary><div style="line-height:1.7">' + none.map(function (c) { return esc(c) + (S.x.i[c] >= 0 ? ' (엑셀 ' + S.x.i[c] + '개)' : ''); }).join(' · ') + '</div></details>' : '') + '</div>' : '';
+    b.innerHTML = top + (V.length ? '<div class="grid">' + V.map(card).join('') + '</div>' : '<div class="msg">' + (busy ? '이동할 상품을 찾는 중…' : L.length ? (left ? '다 챙겼어요 ✓' : '이 분류에는 상품이 없어요.') : S.x ? '엑셀에 있는 품번이 지금 우리 매장 재고에 없어요.' : '가격인하·MFS 재고가 없어요.') + '</div>'); b.scrollTop = t;
     var go = $('[data-go]'); if (!go.dataset.sure) go.textContent = '반출등록으로' + (tg ? ' (' + tg + '개)' : ''); go.disabled = busy || !tg;
     if (!busy) note(bad ? '판매구분을 확인하지 못한 품번이 ' + bad + '개 있어요. 창을 다시 열어 주세요.' : '사진을 누르면 1개씩 올라가요 · 표시는 이 PC에만 저장돼요');
   }
@@ -111,7 +118,7 @@
   };
   $('[data-chips]').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-left')) left = !left; else grp = b.dataset.g; sort(); draw(); $('[data-body]').scrollTop = 0; };
   function unsure() { ['[data-go]', '[data-reset]'].forEach(function (s) { delete $(s).dataset.sure; }); $('[data-reset]').textContent = '표시 지우기'; }
-  $('[data-reset]').onclick = function () { if (!this.dataset.sure) { unsure(); this.dataset.sure = 1; this.textContent = '한 번 더 누르면 지워요'; return; } S.n = {}; save(); unsure(); sort(); draw(); };
+  $('[data-reset]').onclick = function () { if (!this.dataset.sure) { unsure(); this.dataset.sure = 1; this.textContent = '한 번 더 누르면 지워요'; return; } if (S.x) S.m = {}; else S.n = {}; save(); unsure(); sort(); draw(); };
   $('[data-go]').onclick = function () {
     var V = L.filter(got).sort(function (a, b) { return a.code < b.code ? -1 : 1; }), miss = L.filter(function (x) { return !done(x); }).length, to = $('[data-to]').value, nm = OUT.filter(function (o) { return o[0] === to; })[0][1];
     if (!this.dataset.sure) { unsure(); this.dataset.sure = 1; this.textContent = nm + '으로 넘기기 · 한 번 더'; if (miss) note('덜 챙긴 품번 ' + miss + '개가 있어요. 지금까지 챙긴 수량만 넘겨요.'); return; }
@@ -119,6 +126,45 @@
     var a = D.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(a); a.select(); try { D.execCommand('copy'); } catch (e) {} a.remove(); // 화면이 안 열리면 직접 붙여넣을 수 있게
     P.remove(); send(t);
   };
+  // 보여 줄 목록: 엑셀이 있으면 그 품번만, 없으면 가격인하·MFS 전체. 한 품번에 사이즈가 여럿이면 엑셀 수량을 차례로 나눔
+  function build() {
+    var rest = {}; L = A.filter(function (x) {
+      if (!S.x) return SALE[x.k]; if (!(x.code in S.x.i)) return false;
+      if (!(x.code in rest)) rest[x.code] = S.x.i[x.code]; x.q = rest[x.code] < 0 ? -1 : Math.min(rest[x.code], A.filter(function (y) { return y.code === x.code; }).length > 1 ? x.real : Infinity); if (x.q > 0) rest[x.code] = rest[x.code] - x.q; return true;
+    }); sort();
+  }
+  function lib() {
+    var W = D.defaultView; if (W.XLSX) return Promise.resolve(W.XLSX);
+    return new Promise(function (ok, no) { var e = D.createElement('script'); e.src = LIB; e.integrity = SRI; e.crossOrigin = 'anonymous'; e.onload = function () { W.XLSX ? ok(W.XLSX) : no('x'); }; e.onerror = function () { no('엑셀 읽는 도구를 받지 못했어요. 인터넷 연결을 확인해 주세요.'); }; D.head.appendChild(e); });
+  }
+  // 품번 칸은 품번 모양이 가장 많은 칸, 수량 칸은 제목으로 찾음: '부산본점' → 수량·재고. 우리 매장 칸이 비어 있으면 우리 것이 아니므로 뺌
+  function parse(X, buf) {
+    var wb = X.read(buf, { type: 'array' }), CODE = /^[A-Z]{2}\d{4}\/\w{3,8}$/;
+    for (var s = 0; s < wb.SheetNames.length; s++) {
+      var R = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[s]], { header: 1, raw: true, defval: '' }), cnt = {}, first = -1, o = {}, to = {}, n = 0;
+      R.forEach(function (r, i) { r.forEach(function (v, j) { if (CODE.test(String(v).trim().toUpperCase())) { cnt[j] = (cnt[j] || 0) + 1; if (first < 0) first = i; } }); });
+      var c = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0]; if (c === undefined) continue; c = +c;
+      var q = -1, tc = -1, H = R.slice(0, first).reverse(), look = function (re) { for (var i = 0; i < H.length; i++) for (var j = 0; j < H[i].length; j++) if (j !== c && re.test(String(H[i][j]).replace(/\s+/g, ''))) return j; return -1; };
+      q = look(/부산본점/); if (q < 0) q = look(/^(보낼|이동|반출)?수량$|^(실|현|우리)?재고(수량)?$|^qty$/i); tc = look(/^(받는매장|반입지)/);
+      if (q < 0 && H.some(function (r) { return r.some(function (v) { return /롯데|신세계|현대\(|하남/.test(String(v)); }); })) throw '이 엑셀에서 롯데부산 칸을 찾지 못했어요. 품번과 수량 두 칸만 남겨서 다시 넣어 주세요.';
+      R.slice(first).forEach(function (r) {
+        var k = String(r[c]).trim().toUpperCase(), v = q < 0 ? -1 : num(r[q]); if (!CODE.test(k) || (q >= 0 && !(v > 0))) return;
+        o[k] = v < 0 ? -1 : (o[k] || 0) + v; n++; if (tc >= 0) to[String(r[tc]).trim()] = 1;
+      });
+      if (n) { var t = Object.keys(to); return { i: o, to: t.length === 1 && OUT.some(function (x) { return x[0] === t[0]; }) ? t[0] : '' }; }
+    }
+    throw '엑셀에서 우리 매장이 보낼 품번을 찾지 못했어요. 품번(예: RL4644/205W577)과 수량이 있는 파일인지 확인해 주세요.';
+  }
+  async function read(f) {
+    if (!f) return; if (busy) return note('재고 확인이 끝난 뒤에 넣어 주세요.');
+    try { var p = parse(await lib(), new Uint8Array(await f.arrayBuffer())); S.x = { f: f.name, i: p.i }; S.m = {}; if (p.to) { S.to = p.to; $('[data-to]').value = p.to; } save(); left = false; grp = ''; unsure(); build(); draw(); $('[data-body]').scrollTop = 0; }
+    catch (e) { note(typeof e === 'string' ? e : '엑셀을 읽지 못했어요. 파일이 잠겨 있거나 손상됐는지 확인해 주세요.'); $('[data-note]').style.color = '#c62828'; setTimeout(function () { $('[data-note]').style.color = '#777'; }, 8000); }
+  }
+  $('[data-open]').onclick = function () { $('[data-file]').click(); };
+  $('[data-file]').onchange = function () { read(this.files[0]); this.value = ''; };
+  $('[data-off]').onclick = function () { delete S.x; delete S.m; save(); left = false; grp = ''; unsure(); build(); draw(); };
+  P.addEventListener('dragover', function (e) { e.preventDefault(); }); P.addEventListener('drop', function (e) { e.preventDefault(); read(e.dataTransfer.files[0]); });
+
   // 세원 도우미를 열고 빠른 조회 칸에 넣어 'R/T 반출등록'으로 이어지게 함 (product.js __rqGo와 같은 방식). 여러 줄이어야 반출등록으로 알아봄
   function send(t) {
     var run = window.sewonGo ? window.sewonGo('helper.js') : fetch(RAW + 'helper.js?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (c) { (0, eval)(c); });
@@ -138,15 +184,14 @@
   await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(async function () {
     while (k < A.length && P.isConnected) {
       var x = A[k++], v = await kind(x); if (v === null) v = await kind(x); if (v === null) bad++;
-      if (SALE[v]) {
-        x.k = v; x.ko = off[x.code] || ''; x.nm = (N.nm || {})[x.code] || (N.nb || {})[x.code.split('/')[0]] || '';
-        var s = S.n[id(x)]; if (s && s.r !== x.real) put(x, x.real < s.r ? s.n - (s.r - x.real) : s.n); // 표시한 뒤 재고가 줄었으면(반출등록·판매) 그만큼 표시도 줄임
-        L.push(x);
+      x.k = v; {
+        x.ko = off[x.code] || ''; x.nm = (N.nm || {})[x.code] || (N.nb || {})[x.code.split('/')[0]] || '';
+        [S.n, S.m || {}].forEach(function (m) { var s = m[id(x)], n; if (!s || s.r === x.real) return; n = Math.min(x.real, x.real < s.r ? s.n - (s.r - x.real) : s.n); if (n > 0) m[id(x)] = { n: n, r: x.real }; else delete m[id(x)]; }); // 표시한 뒤 재고가 줄었으면(반출등록·판매) 그만큼 표시도 줄임
       }
-      if (++dn % 25 === 0 && dn < A.length) { sort(); draw(); note('판매구분 확인 중… ' + dn + '/' + A.length); }
+      if (++dn % 25 === 0 && dn < A.length) { build(); draw(); note('판매구분 확인 중… ' + dn + '/' + A.length); }
     }
   }));
   if (!P.isConnected) return;
-  busy = false; if (!bad) { var live = {}; L.forEach(function (x) { live[id(x)] = 1; }); Object.keys(S.n).forEach(function (i) { if (!live[i]) delete S.n[i]; }); save(); } // 재고에서 없어진 품번의 표시는 지움
-  sort(); draw();
+  busy = false; if (!bad) { var live = {}; A.forEach(function (x) { live[id(x)] = 1; if (!SALE[x.k]) delete S.n[id(x)]; }); [S.n, S.m || {}].forEach(function (m) { Object.keys(m).forEach(function (i) { if (!live[i]) delete m[i]; }); }); save(); } // 재고에서 없어진 품번의 표시는 지움
+  build(); draw();
 })();
