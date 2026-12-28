@@ -69,8 +69,23 @@
   var memo = function (c) { return c.memo || (c.id === 'past202612' ? '시즌오프 임박, 바이백 LMS' : c.name.replace(/^\d+월\s*/, '').replace(/\s*·\s*/g, ', ') + ' LMS'); };
   function span(g) { // 예전 명단은 이름(2022.06.11~10.31 구매, 2023년 구매)에서 기간을 읽음
     if (isD(g.f) && isD(g.t)) return g.f + ' ~ ' + g.t;
+    if (g.w || /^\d+일차 /.test(g.label)) return g.w || oldDay(g);
     var m = g.label.match(/^(\d{4})\.(\d\d)\.(\d\d)~(?:(\d{4})\.)?(\d\d)\.(\d\d)/); if (m) return m[1] + '-' + m[2] + '-' + m[3] + ' ~ ' + (m[4] || m[1]) + '-' + m[5] + '-' + m[6];
     if (/^직접/.test(g.label)) return '개별 고객'; m = g.label.match(/^(\d{4})년/); return m ? m[1] + '-01-01 ~ ' + m[1] + '-12-31' : g.label;
+  }
+  // 조건 붙여넣기로 만든 날짜별 명단: '2025-01-01 ~ 2026-12-28 가방(베이스워터 등), 지갑·소품 구매 고객'. L: [{ f 시작일, t 끝일, k 상품 구분, q 검색어 }]
+  var KO = { BAYSWATER: '베이스워터', ALEXA: '알렉사', LILY: '릴리', DARLEY: '달링', AMBERLEY: '앰벌리', ISLINGTON: '이즐링턴', ANTONY: '안토니', IRIS: '아이리스', ROXANNE: '록산느' };
+  function target(L) {
+    var f = L.map(function (x) { return x.f; }).sort()[0], t = L.map(function (x) { return x.t; }).sort().pop(), T = [];
+    [['bag', '가죽가방'], ['allbag', '가방'], ['slg', '지갑·소품'], ['', '전체 상품']].forEach(function (k) {
+      var X = L.filter(function (x) { return x.k === k[0]; }), N = X.filter(function (x) { return x.q; }).map(function (x) { return KO[x.q.toUpperCase()] || x.q; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      if (X.length) T.push(X.every(function (x) { return x.q; }) ? N.join('·') : k[1] + (N.length ? '(' + N.join('·') + ' 등)' : ''));
+    });
+    return f + ' ~ ' + t + ' ' + T.join(', ') + ' 구매 고객';
+  }
+  function oldDay(g) { // 조건을 함께 저장하기 전(2026-12-28)에 만든 명단은 고객별 구매일·상품명으로 되짚음
+    if (!g.p.length || !g.p.every(function (p) { return isD(p.d); })) return g.label; var Y = g.at.slice(0, 4);
+    return target(g.p.map(function (p) { var y = p.d.slice(0, 4), m = y === Y && p.it.match(/bayswater|alexa/i); return { f: y + '-01-01', t: y === Y ? g.at : y + '-12-31', k: kind('slg', { c: (p.it.match(/[A-Z]{2}\d{4}\/\w+/) || [''])[0], n: p.it.split(', ')[0].replace(/^[\d\/]+ /, '') }) ? 'slg' : 'allbag', q: m ? /bayswater/i.test(p.it) ? 'Bayswater' : 'Alexa' : '' }; }));
   }
   function diary(c, g) { var t = now(), n = g.p.filter(function (p) { return c.sent[p.ph] === t; }).length || cnt(c, g); return span(g) + ' ' + n + '명 ' + (g.m || memo(c)); } // g.m: 다 보낸 뒤 일지 문구를 바꿔도 예전 문구 유지
   // 주간보고: 한 주(일~토)에 보낸 것을 명단별로 합침. 두 명단에 겹친 사람은 나중 명단에서 한 번만 셈
@@ -84,7 +99,7 @@
     });
     var O = L.map(function (x) { return x.o; }).filter(function (v, i, z) { return z.indexOf(v) === i; }), k = calls()[a] || '', how = /^\d+$/.test(k) ? (+k ? 'LMS, 콜링 ' + +k + '명' : 'LMS') : k ? 'LMS, 콜링' : 'LMS';
     return { n: n, a: a, k: k, w: sl(a) + '~' + sl(b), tx: (O.length && O.every(function (o) { return /바이백/.test(o); }) ? '바이백 ' : '') + '고객 CRM (' + how + ') 총 ' + n + '명 (' + sl(a) + '~' + sl(b) + ')\n' +
-      L.map(function (x) { return '· ' + x.s + (/^\d{4}-/.test(x.s) ? ' 구매 고객 ' : ' ') + x.m + '명' + (O.length > 1 ? ' - ' + x.o : ''); }).join('\n') + (O.length === 1 ? '\n· 내용: ' + O[0] + ' 안내' : '') };
+      L.map(function (x) { return '· ' + x.s + (/^\d{4}-/.test(x.s) && !/구매 고객$/.test(x.s) ? ' 구매 고객 ' : ' ') + x.m + '명' + (O.length > 1 ? ' - ' + x.o : ''); }).join('\n') + (O.length === 1 ? '\n· 내용: ' + O[0] + ' 안내' : '') };
   }
   function calls() { try { return JSON.parse(localStorage.getItem('sewon_camp_call') || '{}') || {}; } catch (e) { return {}; } } // 주별 콜링 { 일요일 날짜: '5' 또는 인원을 모르면 아무 글자 }. 직접 적은 주에만 보고에 들어감
   var WK = 0; // 0 이번 주, 1 지난주
@@ -399,7 +414,7 @@
     var d = load(), c = find(d, BK.cid), all = []; if (!c) throw '이 문자가 지워졌어요.';
     BK.L.forEach(function (x) {
       if (x.off) { x.p = []; x.s = null; return; } var f = { from: x.f.from, to: x.f.to, k: x.f.k, q: x.f.q, rec: BK.rec };
-      var v = people(x.R, f, d, { id: c.id, sent: c.sent, g: c.g.concat([{ p: all }]) }); x.p = v.p; x.s = v.s; all = all.concat(v.p);
+      var v = people(x.R, f, d, { id: c.id, sent: c.sent, g: c.g.concat([{ p: all }]) }); x.p = v.p; x.p.forEach(function (p) { p.src = { f: f.from, t: f.to, k: f.k, q: f.q }; }); x.s = v.s; all = all.concat(v.p);
     });
     var out = [], at = 0; for (var i = 0; i < BK.days; i++) { var n = Math.floor(all.length / BK.days) + (i < all.length % BK.days ? 1 : 0); if (n) out.push({ lb: (BK.days > 1 ? i + 1 + '일차 ' : '') + dow(add(BK.from, i)), p: all.slice(at, at + n) }); at += n; }
     return { n: all.length, days: out };
@@ -415,7 +430,7 @@
   act.boff = function (b) { if (busy || !BK) return; var x = BK.L[+b.dataset.i]; x.off = !x.off; bview(); };
   act.bkeep = function () {
     if (!BK) return; var v = bcalc(), id = BK.cid;
-    mut(function (d) { var c = find(d, id); v.days.forEach(function (x) { c.g.push({ id: uid(), label: x.lb, at: now(), p: x.p.map(function (p) { return { ph: p.ph, nm: p.nm, d: p.d, it: p.it }; }) }); }); }); BK = null; home();
+    mut(function (d) { var c = find(d, id); v.days.forEach(function (x) { c.g.push({ id: uid(), label: x.lb, at: now(), w: target(x.p.map(function (p) { return p.src; })), p: x.p.map(function (p) { return { ph: p.ph, nm: p.nm, d: p.d, it: p.it }; }) }); }); }); BK = null; home();
   };
   $('[data-b]').addEventListener('input', function (e) { if (e.target.matches('[data-tm]') && !busy) { BK = null; $('[data-out]').innerHTML = ''; } });
 
