@@ -127,7 +127,7 @@
     P.remove(); send(t);
   };
   // 상품이동전표(STYLE NO.는 RL8956/205, COLOR는 A100, SIZE는 F까지 적음): A4 가로 한 장에 출고처·입고처 보관용을 나란히. 글씨는 11pt, 20줄이 넘으면 고르게 여러 장으로 나눔(7.5pt로 한 장에 넣었더니 너무 작다고 함). 소비자가는 현재가(np)
-  function slip(V, nm) {
+  function slip(V, nm, T) {
     var per = Math.ceil(V.length / Math.ceil(V.length / 20)), aq = 0, aw = 0, pages = [], out = '', d = today + ' (' + md(today).split('(')[1];
     for (var i = 0; i < V.length; i += per) pages.push(V.slice(i, i + per)); V.forEach(function (x) { aq += got(x); aw += got(x) * x.np; });
     var won = function (n) { return n ? n.toLocaleString('ko-KR') : ''; }, td = function (n) { return new Array(n + 1).join('<td></td>'); };
@@ -139,8 +139,8 @@
         return '<div class="s"><div class="k">' + t + '</div><h1>상품이동전표</h1><div class="top"><span>☑ BRAND: <b>Mulberry</b></span><span class="to">출고처: <b>Lotte Busan Main 051-810-3158</b><br>입고처: <b>' + esc(nm) + '</b></span></div>' +
           '<div class="box"><table class="i" style="font-size:' + f.toFixed(2) + 'pt"><colgroup><col style="width:21%"><col style="width:12%"><col style="width:6%"><col style="width:6%"><col style="width:19%"><col span="6" style="width:6%"></colgroup><thead><tr><th>STYLE NO.</th><th>COLOR</th><th>SIZE</th><th>수량</th><th>소비자가</th><th>이동</th><th>교환</th><th>반품</th><th>심의</th><th>수선</th><th>기타</th></tr></thead>' +
           '<tbody style="--h:' + h.toFixed(3) + 'mm">' + rows + '<tr class="sum"><td>합 계</td><td></td><td></td><td>' + q + '</td><td class="r">' + won(w) + '</td>' + td(6) + '</tr></tbody></table>' +
-          '<div class="memo">비 고:' + (pages.length > 1 ? ' (' + (pi + 1) + '/' + pages.length + '장 · 전체 ' + aq + '개 ' + won(aw) + '원)' : '') + '</div><div class="info">• 심의 및 수선항목은 매장 상품의 경우 작성하고 판매분 상품의 경우에는 기존 사용하는 수선증과 심의의뢰서를 작성하시오.<br>• 인수인계자는 서로 소속, 성명, 서명, 일시를 기재하고 상품의 이상 유무를 확인하시오.</div>' +
-          '<table class="g"><tr><th>일 자</th><th>인 계 자</th><th>인 수 자</th><th>일 자</th><th>인 계 자</th><th>인 수 자</th></tr><tr><td>' + d + '</td>' + td(5) + '</tr><tr>' + td(6) + '</tr></table></div><div class="mk">Mulberry Korea</div></div>';
+          '<div class="memo">비 고:' + (pages.length > 1 ? ' (' + (pi + 1) + '/' + pages.length + '장 · 전체 ' + aq + '개 ' + won(aw) + '원)' : '') + (T.memo ? '<div class="mt">' + esc(T.memo) + '</div>' : '') + '</div><div class="info">• 심의 및 수선항목은 매장 상품의 경우 작성하고 판매분 상품의 경우에는 기존 사용하는 수선증과 심의의뢰서를 작성하시오.<br>• 인수인계자는 서로 소속, 성명, 서명, 일시를 기재하고 상품의 이상 유무를 확인하시오.</div>' +
+          '<table class="g"><tr><th>일 자</th><th>인 계 자</th><th>인 수 자</th><th>일 자</th><th>인 계 자</th><th>인 수 자</th></tr><tr><td>' + d + '</td><td>' + esc(T.from) + '</td><td>' + esc(T.by) + '</td>' + td(3) + '</tr><tr>' + td(6) + '</tr></table></div><div class="mk">Mulberry Korea</div></div>';
       }).join('') + '</section>';
     });
     return '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>상품이동전표</title><style>@page{size:A4 landscape;margin:0}*{box-sizing:border-box;margin:0;padding:0}body{color:#000;font-family:"Malgun Gothic","Noto Sans CJK KR",sans-serif}' +
@@ -148,16 +148,38 @@
       'h1{font:bold 17pt Batang,"Noto Serif CJK KR",serif;letter-spacing:3mm;text-indent:3mm;text-align:center;line-height:9mm;width:max-content;margin:0 auto;border-bottom:.8mm double #000}.k{position:absolute;right:8mm;top:8mm;border:.3mm solid #000;font-size:8.5pt;font-weight:bold;padding:.4mm 1.2mm}' +
       '.top{display:flex;justify-content:space-between;align-items:flex-end;font-size:9pt;line-height:5mm;margin:2mm 0 1.2mm;white-space:nowrap}.box{flex:1;min-height:0;border:.4mm solid #000;display:flex;flex-direction:column}table{border-collapse:collapse;width:100%;table-layout:fixed}' +
       'td,th{border:.15mm solid #000;text-align:center;font-weight:normal;white-space:nowrap;overflow:hidden}tr>:first-child{border-left:0}tr>:last-child{border-right:0}.i thead th{height:6.5mm;font-size:8pt;border-top:0}.i tbody td{height:var(--h);line-height:1}.i .r{text-align:right;padding-right:1mm}.i .sum td{border-top:.4mm solid #000;border-bottom:.4mm solid #000;font-weight:bold;font-size:10pt}' +
-      '.memo{flex:1;min-height:0;font-size:8.5pt;padding:1mm 2mm}.info{font-size:6.5pt;line-height:1.35;padding:0 2mm 1mm}.g th{height:5.5mm;font-size:8.5pt;border-top:.4mm solid #000}.g td{height:7mm;font-size:8pt}.g tr:last-child td{border-bottom:0}.mk{text-align:right;font-size:10pt;line-height:5mm;padding-top:1mm}</style></head><body>' + out + '</body></html>';
+      '.mt{font-size:11pt;line-height:1.35;padding:.5mm 4mm 0;overflow-wrap:anywhere}.memo{overflow:hidden;flex:1;min-height:0;font-size:8.5pt;padding:1mm 2mm}.info{font-size:6.5pt;line-height:1.35;padding:0 2mm 1mm}.g th{height:5.5mm;font-size:8.5pt;border-top:.4mm solid #000}.g td{height:7mm;font-size:8pt}.g tr:last-child td{border-bottom:0}.mk{text-align:right;font-size:10pt;line-height:5mm;padding-top:1mm}</style></head><body>' + out + '</body></html>';
   }
+  // 인쇄 전에 비고·인계자·인수자를 한 번만 적음. 인계자·인수자는 이 PC(localStorage sewon_slip)에 기억하고, 비고는 창을 닫으면 비움
+  var T = { memo: '', from: '', by: '' }; try { var t0 = JSON.parse(localStorage.getItem('sewon_slip') || '{}') || {}; T.from = t0.from || ''; T.by = t0.by || ''; } catch (e) {}
   $('[data-print]').onclick = function () {
+    unsure(); draw(); var o = P.querySelector('[data-ask]'); if (o) return o.remove();
+    var inp = 'style="width:100%;box-sizing:border-box;height:34px;border:1px solid #d8cfe2;border-radius:6px;padding:0 8px;font:13px \'Malgun Gothic\',sans-serif"';
+    var row = function (k, h) { return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span style="width:44px;white-space:nowrap">' + k + '</span><div style="flex:1;min-width:0;display:flex;gap:6px;align-items:center">' + h + '</div></div>'; };
+    o = D.createElement('form'); o.setAttribute('data-ask', '1'); o.autocomplete = 'off';
+    o.style.cssText = 'position:absolute;right:12px;bottom:64px;width:340px;max-width:calc(100% - 24px);box-sizing:border-box;margin:0;background:#fff;border:2px solid ' + C + ';border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:12px;z-index:5';
+    o.innerHTML = '<b style="display:block;margin-bottom:10px;color:' + C + '">이동전표에 적을 내용</b>' + row('비고', '<input name="memo" maxlength="60" placeholder="예: 재고보충" ' + inp + '>') + row('인계자', '<input name="from" maxlength="10" placeholder="이름" ' + inp + '>') +
+      row('인수자', '<input name="by" maxlength="10" placeholder="직접 입력" ' + inp + '>' + ['행낭', '택배'].map(function (v) { return '<button type="button" class="chip" data-by="' + v + '">' + v + '</button>'; }).join('')) +
+      '<div style="color:#888;font-size:11px;margin-bottom:10px">비워 두면 빈칸으로 나와요.</div><div class="bar" style="padding:0;border:0"><button type="button" data-no style="flex:1 1 0">취소</button><button class="m" style="flex:1 1 0">인쇄</button></div>';
+    P.appendChild(o); ['memo', 'from', 'by'].forEach(function (k) { o.elements[k].value = T[k]; });
+    var mark = function () { o.querySelectorAll('[data-by]').forEach(function (b) { b.classList.toggle('on', b.dataset.by === o.elements.by.value.trim()); }); }; mark();
+    o.elements.by.oninput = mark; o.querySelectorAll('[data-by]').forEach(function (b) { b.onclick = function () { o.elements.by.value = b.dataset.by; mark(); }; });
+    o.querySelector('[data-no]').onclick = function () { o.remove(); };
+    o.onsubmit = function (e) {
+      e.preventDefault(); ['memo', 'from', 'by'].forEach(function (k) { T[k] = o.elements[k].value.trim(); });
+      try { localStorage.setItem('sewon_slip', JSON.stringify({ from: T.from, by: T.by })); } catch (x) {}
+      o.remove(); print();
+    };
+    o.elements.memo.focus();
+  };
+  function print() {
     var to = $('[data-to]').value, nm = OUT.filter(function (o) { return o[0] === to; })[0][1] + ' ' + to, V = L.filter(got).sort(function (a, b) { return a.code < b.code ? -1 : 1; });
-    unsure(); draw(); if (!V.length) return;
+    if (!V.length) return;
     var old = P.querySelector('iframe[data-slip]'); if (old) old.remove();
     var f = D.createElement('iframe'); f.setAttribute('data-slip', '1'); f.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:900px;border:0';
-    f.onload = function () { f.contentWindow.focus(); f.contentWindow.print(); }; f.srcdoc = slip(V, nm); P.appendChild(f);
+    f.onload = function () { f.contentWindow.focus(); f.contentWindow.print(); }; f.srcdoc = slip(V, nm, T); P.appendChild(f);
     note('반출등록을 저장하면 챙긴 표시가 지워지니, 전표를 먼저 인쇄하세요.');
-  };
+  }
   // 보여 줄 목록: 엑셀이 있으면 그 품번만, 없으면 가격인하·MFS 전체. 한 품번에 사이즈가 여럿이면 엑셀 수량을 차례로 나눔
   function build() {
     var rest = {}; L = A.filter(function (x) {
