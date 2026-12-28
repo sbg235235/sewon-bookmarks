@@ -112,17 +112,26 @@
   }
   var act = {}, F = null, PV = null, busy = false; // F 고른 조건, PV 뽑은 명단
 
+  // 다 보냈고 오늘 보낸 것이 아닌 명단은 한 줄로 접어 둠. 펼친 상태는 창을 닫을 때까지 기억
+  var OPEN = {};
+  function fold(c, d, f) {
+    var t = now(), old = function (g) { return !left(d, c, g).length && !g.p.some(function (p) { return c.sent[p.ph] === t; }); }, O = c.g.filter(old), N = c.g.filter(function (g) { return !old(g); }), u = {};
+    O.forEach(function (g) { g.p.forEach(function (p) { if (c.sent[p.ph]) u[p.ph] = 1; }); });
+    return (O.length ? '<details data-fold="' + c.id + '"' + (OPEN[c.id] ? ' open' : '') + ' style="border-top:1px solid #eee;margin-top:6px;padding-top:6px"><summary style="cursor:pointer" class="sub">지난 발송 ' + O.length + '개 · ' + Object.keys(u).length + '명 <b class="ok">완료 ✓</b></summary>' + O.map(f).join('') + '</details>' : '') + N.map(f).join('');
+  }
+  P.addEventListener('toggle', function (e) { var k = e.target.dataset && e.target.dataset.fold; if (k) OPEN[k] = e.target.open; }, true);
+
   // ── 첫 화면: 문자별 기록
   function home() {
     var d = load(), nos = Object.keys(d.no);
     B.innerHTML = '<div class="row"><button class="m w" data-a="new">＋ 새 문자 만들기</button><button class="w" data-a="pic">상품 사진 만들기</button></div>' +
       (d.c.length ? d.c.slice().reverse().map(function (c) {
         return '<div class="bx"><div class="hd"><b>' + esc(c.name) + '</b><span class="sub nw">보냄 ' + Object.keys(c.sent).length + '명</span><button data-a="pick" data-c="' + c.id + '">＋ 고객 추리기</button></div>' +
-          (c.g.length ? c.g.map(function (g) {
+          (c.g.length ? fold(c, d, function (g) {
             var s = cnt(c, g), l = left(d, c, g).length;
             return '<div class="g"><span>' + esc(g.label) + '<br><span class="sub">' + (l ? (s ? '<b>' + when(c, g) + '</b> · ' : '') + g.p.length + '명 중 <b>' + s + '명</b> 보냄 · ' + l + '명 남음' : '<b class="ok">완료 ✓</b> ' + (s ? '<b>' + when(c, g) + '</b> · ' : '') + s + '명 보냄') + (s ? ' · <span class="lk" data-a="dia" data-c="' + c.id + '" data-g="' + g.id + '" title="' + esc(diary(c, g)) + '">일지 복사</span>' : '') + '</span></span>' +
               '<button data-a="list" data-c="' + c.id + '" data-g="' + g.id + '">명단</button><button class="m" data-a="send" data-c="' + c.id + '" data-g="' + g.id + '"' + (l ? '' : ' disabled') + '>QR 보내기</button></div>';
-          }).join('') : '<div class="sub" style="margin-top:6px">아직 추린 고객이 없어요.</div>') +
+          }) : '<div class="sub" style="margin-top:6px">아직 추린 고객이 없어요.</div>') +
           '<div style="margin-top:6px;text-align:right"><span class="lk" data-a="next" data-c="' + c.id + '" style="float:left;color:' + C + '">다음 기간 추천</span>' + (Object.keys(c.sent).length ? '<span class="lk" data-a="res2" data-c="' + c.id + '" style="float:left;margin-left:12px;color:' + C + '">구매 확인</span>' : '') + '<span class="lk" data-a="edit" data-c="' + c.id + '">문구 보기·수정</span> &nbsp; <span class="lk" data-a="delc" data-c="' + c.id + '">지우기</span></div></div>';
       }).join('') : '<div class="bx sub" style="text-align:center;line-height:1.8">아직 만든 문자가 없어요.<br>예) 12월 바이백, 1월 신상품<br><br>전에 보낸 기록이 있었는데 비어 보이면, 새로 보내지 말고 평소 쓰던 브라우저로 열거나 아래 백업 불러오기를 눌러 주세요.</div>') +
       (d.c.some(function (c) { return Object.keys(c.sent).length; }) ? (function (w) {
