@@ -35,10 +35,39 @@
       var s = Math.min(465 / b.w, 465 / b.h), X = (i % 2) * S, Y = (i >> 1) * S; g.save(); g.beginPath(); g.rect(X, Y, S, S); g.clip();
       g.drawImage(b.c, X + S / 2 - (b.x + b.w / 2) * s, Y + S / 2 - (b.y + b.h / 2) * s, b.c.width * s, b.c.height * s); g.restore();
     });
-    return c;
+    c.cells = L; return c; // cells: 새 템플릿은 상품을 하나씩 다시 배치함
   };
+  // 상품 사진을 하나씩 다시 놓는 템플릿 (세로 1200x1500). 밝은 배경을 곱하기로 합쳐서 칸 색이 그대로 비침
+  window.sewonPicNew = { hero: 1, card: 1, color: 1, gold: 1 };
+  function lay(base, k, logo, title) {
+    var c = document.createElement('canvas'), W = 1200, H = 1500, g, L = base.cells, name = '멀버리 롯데부산본점', SF = 'Georgia,"Malgun Gothic",serif'; c.width = W; c.height = H; g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    var box = function (x, y, w, h, r) { g.beginPath(); if (r) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
+    var cell = function (i, x, y, w, h, f, bg, r) { // f 칸에서 상품이 차지하는 비율
+      var b = L[i], s = b.full ? Math.max(w / b.w, h / b.h) : Math.min(w * f / b.w, h * f / b.h); g.save(); box(x, y, w, h, r); g.fillStyle = bg; g.fill(); g.clip(); g.globalCompositeOperation = 'multiply'; g.filter = 'brightness(' + (b.full ? 1 : 256 / T) + ')';
+      g.drawImage(b.c, x + w / 2 - (b.x + b.w / 2) * s, y + h / 2 - (b.y + b.h / 2) * s, b.c.width * s, b.c.height * s); g.restore();
+    };
+    var text = function (t, x, y, px, max, col, sp, font) { do { g.font = (font || '$px ' + SF).replace('$', px); g.letterSpacing = px * (sp || 0) + 'px'; px -= 2; } while (px > 12 && g.measureText(t).width > max); g.fillStyle = col; g.fillText(t, x + parseFloat(g.letterSpacing) / 2, y); g.letterSpacing = '0px'; };
+    var mark = function (x, y, mw, mh, white) {
+      if (!logo) return text(name, x, y, 40, mw, white ? '#f6ead2' : '#333', 0, '600 $px "Malgun Gothic",sans-serif');
+      var s = Math.min(mw / logo.width, mh / logo.height), w = logo.width * s, h = logo.height * s; g.save(); if (white) g.filter = 'brightness(0) invert(1)'; g.drawImage(logo, x - w / 2, y - h / 2, w, h); g.restore();
+    }, shop = function (y, col) { text(name, W / 2, y, 28, 700, col, 0.06, '$px "Malgun Gothic",sans-serif'); }, bg = function (col) { g.fillStyle = col; g.fillRect(0, 0, W, H); };
+    if (k === 'hero') { // 첫 상품 크게 + 아래 3개
+      bg('#fbf8f3'); g.fillStyle = '#eee6da'; g.fillRect(0, 0, W, 120); cell(0, 0, 118, W, 782, 0.84, '#eee6da'); mark(W / 2, 74, 330, 58); text(title, W / 2, 976, 58, 1040, '#3a2f28', 0.08); g.fillStyle = '#a88b5c'; g.fillRect(W / 2 - 30, 1024, 60, 2);
+      [1, 2, 3].forEach(function (i) { cell(i, 48 + (i - 1) * 376, 1062, 352, 352, 0.76, '#f1ebe1'); }); shop(1458, '#8a7a68');
+    } else if (k === 'card') { // 크림 바탕 + 흰 카드
+      bg('#efe6d8'); mark(W / 2, 92, 360, 62); text(title, W / 2, 180, 44, 1000, '#5a4636', 0.14);
+      [0, 1, 2, 3].forEach(function (i) { var x = 60 + (i % 2) * 552, y = 244 + (i >> 1) * 582; g.save(); g.shadowColor = 'rgba(90,65,40,.16)'; g.shadowBlur = 26; g.shadowOffsetY = 8; g.fillStyle = '#fff'; box(x, y, 528, 558, 28); g.fill(); g.restore(); cell(i, x, y, 528, 558, 0.78, '#fffdfa', 28); }); shop(1442, '#8a7259');
+    } else if (k === 'color') { // 칸마다 다른 은은한 색
+      bg('#fff'); ['#f0e6d6', '#e4e9de', '#f2e4df', '#e1e6ed'].forEach(function (col, i) { cell(i, (i % 2) * 600, 180 + (i >> 1) * 600, 600, 600, 0.76, col); }); mark(W / 2, 90, 400, 70); text(title, W / 2, 1440, 42, 1060, '#3a3532', 0.14);
+    } else { // gold: 버건디 바탕 + 금색 선
+      bg('#5a1622'); g.strokeStyle = '#c9a86a'; g.lineWidth = 3; g.strokeRect(28, 28, W - 56, H - 56); g.lineWidth = 1; g.strokeRect(40, 40, W - 80, H - 80); mark(W / 2, 112, 340, 58, true); text(title, W / 2, 200, 46, 960, '#e6cd98', 0.14);
+      [0, 1, 2, 3].forEach(function (i) { cell(i, 84 + (i % 2) * 522, 262 + (i >> 1) * 560, 510, 548, 0.78, '#faf3e8'); }); shop(1418, '#e6cd98');
+    }
+    return c;
+  }
   // 템플릿: 합친 사진 위에 로고(직원이 넣은 파일)나 매장 이름을 얹음. 로고 그림은 저장소에 두지 않음
   window.sewonPicTpl = function (base, k, logo, title) {
+    if (window.sewonPicNew[k] && base.cells) return lay(base, k, logo, title);
     var c = document.createElement('canvas'), W = S * 2, top = k === 'title' ? 150 : 0, g; c.width = W; c.height = W + (top ? top + 110 : 0); g = c.getContext('2d');
     g.fillStyle = 'rgb(' + T + ',' + T + ',' + T + ')'; g.fillRect(0, 0, W, c.height); g.drawImage(base, 0, top); g.textAlign = 'center'; g.textBaseline = 'middle'; g.imageSmoothingQuality = 'high'; if (k === 'plain') return c;
     var fit = function (t, font, px, max) { do { g.font = font.replace('$', px); px -= 2; } while (px > 12 && g.measureText(t).width > max); };
