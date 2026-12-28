@@ -173,8 +173,7 @@
       D = digest(G[0], jd, off); D.jd = !!jd; D.ly = sum(G[1]); D.next = sum(G[2]); D.w = W;
       const n0 = new Date(), t0 = today(), cut = t0 > E ? E : n0.getHours() >= 20 ? t0 : add(t0, -1); // 진행 중인 주는 마감한 날까지만 전주 같은 요일과 비교
       D.cut = cut >= W ? cut : ''; if (D.cut) { D.a = basket(G[0].filter(c => c[0] <= cut)); D.b = basket(G[3].filter(c => c[0] <= add(cut, -7))); D.days = Math.round((par(cut) - par(W)) / 864e5) + 1; try { const T = JSON.parse(localStorage.getItem('sewon_target') || '{}').days || {}; let g = 0, ok = 1; for (let k = W; k <= cut; k = add(k, 1)) { if (T[k] === undefined) ok = 0; g += num(T[k]); } D.goal = ok ? g : 0; } catch (e) { D.goal = 0; } }
-      const names = Object.keys(D.st).filter(n => n !== '-'); let ord = []; try { ord = (localStorage.getItem('nvx_emp_order') || '').split(',').map(s => s.trim()).filter(Boolean); } catch (e) {}
-      if (!$('[data-st]').value) $('[data-st]').value = o.st || (ord.filter(n => names.indexOf(n) >= 0).concat(names.filter(n => ord.indexOf(n) < 0))).join(', ');
+      if (!$('[data-st]').value) $('[data-st]').value = o.st || '김정미, 송예나, 허주현'; // 직원 고정(그 주 판매 여부와 상관없이). 칸에서 고치면 고친 이름이 저장됨
       draw();
     } catch (e) { if (my === seq) msg('<span style="color:#c62828">세원 조회가 안 됐어요. 로그인을 확인하고 [세원 다시 조회]를 눌러 주세요.</span>'); }
   }
