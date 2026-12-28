@@ -281,6 +281,7 @@
     $('[data-out]').innerHTML = L.map(x => '<div class="bx"><div class="r"><b>' + esc(x[1]) + ' <span class="s" style="font-weight:normal">' + x[0] + (ov[x[0]] != null ? ' · 직접 고침' : '') + '</span></b>' + (ov[x[0]] != null ? '<button data-re="' + x[0] + '">처음대로</button>' : x[3] ? '<button data-ro="' + x[0] + '">다른 문구</button>' : '') + '<button class="m" data-cp="' + x[0] + '">복사</button></div><textarea data-c="' + x[0] + '">' + esc(ov[x[0]] != null ? ov[x[0]] : x[2]) + '</textarea></div>').join('');
     fit();
   }
+  let ED = ''; // 고치고 있는 메모
   let skip = 0, older = 0, cuts = [], batch = []; // cuts: 방금 붙여넣은 글에서 뺀 부탁·안내 문장
   const mdw = x => md(x) + '(' + WD[par(x).getDay()] + ')';
   // 줄바꿈 없이 한 줄에: 넘치면 글자를 11px까지 줄이고, 그래도 넘치면 메모는 …로 줄임(누르면 다 보임), 글 칸은 줄바꿈
@@ -295,7 +296,7 @@
     // 한 번에 넣은 묶음: id 앞부분이 넣은 시각이라 2초 안에 들어간 것을 같은 묶음으로 봄
     const at = x => parseInt(String(x.id).slice(0, 8), 36) || 0, all = load().n, lt = Math.max(0, ...M.map(m => at(m.x))), bt = all.filter(x => lt - at(x) < 2000); batch = bt.map(x => x.id);
     const wipe = M.length > 1 ? '<div class="s" style="display:flex;gap:12px;margin-bottom:4px">' + (bt.length > 1 && bt.length < M.length ? '<u data-wipe="last" style="cursor:pointer">마지막에 넣은 ' + bt.length + '개 지우기</u>' : '') + '<u data-wipe="all" style="cursor:pointer">메모 ' + M.length + '개 모두 지우기</u></div>' : '';
-    $('[data-notes]').innerHTML = wipe + (older ? '<div class="s">아래에 이어진 예전 메일은 빼고 맨 위 메일만 넣었어요.</div>' : '') + (cuts.length ? '<details data-cutbox class="s"><summary style="cursor:pointer">본사가 매장에 부탁·안내한 문장 ' + cuts.length + '개는 뺐어요 · 보기</summary>' + cuts.map((t, i) => '<div class="n"><span>' + esc(t) + '</span><u data-cut="' + i + '" style="flex:none;cursor:pointer;color:#6b3d8f">넣기</u></div>').join('') + '</details>' : '') + (skip ? '<div class="s">이미 있는 메모 ' + skip + '건은 다시 넣지 않았어요.</div>' : '') + (nd ? '<div class="s">겹치는 메모 ' + nd + '건은 글에 한 번만 넣었어요.</div>' : '') + (M.length ? M.map(m => '<div class="n"><span' + (m.dup ? ' style="color:#aaa"' : '') + '><span class="ft" title="' + esc(m.x.t) + '">' + esc(m.x.t) + '</span><span class="s">' + mdw(m.x.d) + ' 적음' + (m.nx && m.x.k !== 'case' && !m.dup ? ' · <b class="ok">' + mdw(m.nx) + ' 다음 주 계획에 반영</b>' : '') + (m.dup ? ' · “' + cut(m.dup) + '”와 겹쳐서 뺌 · <u data-keep="' + m.x.id + '" style="cursor:pointer;color:#6b3d8f">그래도 넣기</u>' : m.sim ? ' · <span style="color:#b26a00">“' + cut(m.sim) + '”와 비슷해요. 같은 내용이면 ✕</span>' : '') + '</span></span><select data-k="' + m.x.id + '">' + KIND.map(k => '<option value="' + k[0] + '"' + (k[0] === m.x.k ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select><span class="x" style="flex:none" data-del="' + m.x.id + '" title="지우기">✕</span></div>').join('') : '<div class="s">아직 넣은 소식이 없어요. 넣으면 아래 글과 계획에 바로 들어가요.</div>'); skip = 0; older = 0; fit();
+    $('[data-notes]').innerHTML = wipe + (older ? '<div class="s">아래에 이어진 예전 메일은 빼고 맨 위 메일만 넣었어요.</div>' : '') + (cuts.length ? '<details data-cutbox class="s"><summary style="cursor:pointer">본사가 매장에 부탁·안내한 문장 ' + cuts.length + '개는 뺐어요 · 보기</summary>' + cuts.map((t, i) => '<div class="n"><span>' + esc(t) + '</span><u data-cut="' + i + '" style="flex:none;cursor:pointer;color:#6b3d8f">넣기</u></div>').join('') + '</details>' : '') + (skip ? '<div class="s">이미 있는 메모 ' + skip + '건은 다시 넣지 않았어요.</div>' : '') + (nd ? '<div class="s">겹치는 메모 ' + nd + '건은 글에 한 번만 넣었어요.</div>' : '') + (M.length ? M.map(m => m.x.id === ED ? '<div class="n"><textarea data-ei style="flex:1;min-width:0;height:52px">' + esc(m.x.t) + '</textarea><button data-es class="m" style="flex:none">저장</button><button data-ec style="flex:none">취소</button></div>' : '<div class="n"><span' + (m.dup ? ' style="color:#aaa"' : '') + '><span class="ft" title="' + esc(m.x.t) + '">' + esc(m.x.t) + '</span><span class="s">' + mdw(m.x.d) + ' 적음 · <u data-edit="' + m.x.id + '" style="cursor:pointer;color:#6b3d8f">수정</u>' + (m.nx && m.x.k !== 'case' && !m.dup ? ' · <b class="ok">' + mdw(m.nx) + ' 다음 주 계획에 반영</b>' : '') + (m.dup ? ' · “' + cut(m.dup) + '”와 겹쳐서 뺌 · <u data-keep="' + m.x.id + '" style="cursor:pointer;color:#6b3d8f">그래도 넣기</u>' : m.sim ? ' · <span style="color:#b26a00">“' + cut(m.sim) + '”와 비슷해요. 같은 내용이면 ✕</span>' : '') + '</span></span><select data-k="' + m.x.id + '">' + KIND.map(k => '<option value="' + k[0] + '"' + (k[0] === m.x.k ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select><span class="x" style="flex:none" data-del="' + m.x.id + '" title="지우기">✕</span></div>').join('') : '<div class="s">아직 넣은 소식이 없어요. 넣으면 아래 글과 계획에 바로 들어가요.</div>'); skip = 0; older = 0; fit();
   }
   function copy(b, v) { const x = host.createElement('textarea'); let ok = false; x.value = v; x.style.cssText = 'position:fixed;top:0;left:-999px'; host.body.appendChild(x); x.select(); try { ok = host.execCommand('copy'); } catch (e) {} x.remove(); const t = b.dataset.t || (b.dataset.t = b.textContent); b.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(() => b.textContent = t, 1500); }
   P.addEventListener('click', e => {
@@ -308,12 +309,20 @@
     if (e.target.classList.contains('ft')) { e.target.classList.toggle('op'); return; }
     if ((b = g('data-wipe'))) { if (b.dataset.ok !== '1') { b.dataset.ok = 1; b.textContent = '정말 지울까요? 한 번 더 누르세요'; b.style.color = '#c62828'; return; } const ids = b.dataset.wipe === 'last' ? batch : mine(load()).map(m => m.x.id); cuts = []; mut(o => { o.n = o.n.filter(x => ids.indexOf(x.id) < 0); }); return draw(); }
     if ((b = g('data-keep'))) { mut(o => { const x = o.n.find(x => x.id === b.dataset.keep); if (x) x.keep = 1; }); return draw(); }
+    if ((b = g('data-edit'))) { ED = b.dataset.edit; notes(); const a = $('[data-ei]'); if (a) { a.focus(); a.setSelectionRange(a.value.length, a.value.length); } return; }
+    if (g('data-ec')) { ED = ''; notes(); return fit(); }
+    if (g('data-es')) return saveMemo();
     if ((b = g('data-del'))) { mut(o => { o.n = o.n.filter(x => x.id !== b.dataset.del); }); return draw(); }
     if ((b = g('data-ro'))) { mut(o => { const r = o.rot[W] = o.rot[W] || {}; r[b.dataset.ro] = (r[b.dataset.ro] || 0) + 1; }); return draw(); }
     if ((b = g('data-re'))) { mut(o => { if (o.ov[W]) delete o.ov[W][b.dataset.re]; }); return draw(); }
     if ((b = g('data-cp'))) { // 여러 줄은 따옴표로 감싸야 엑셀이 한 칸(합쳐진 칸 포함)에 줄바꿈째 넣음
       const v = $('[data-c="' + b.dataset.cp + '"]').value.replace(/\s+$/, ''); return copy(b, v.indexOf('\n') >= 0 ? '"' + v.replace(/"/g, '""') + '"' : v); }
   });
+  function saveMemo() { // 메모 글만 바꿈(적은 날·구분은 그대로). 비우면 저장하지 않음
+    const a = $('[data-ei]'), v = a.value.replace(/\s+/g, ' ').trim(); if (!v) return a.focus();
+    mut(o => { const x = o.n.find(x => x.id === ED); if (x) x.t = v; }); ED = ''; return draw();
+  }
+  P.addEventListener('keydown', e => { if (!e.target.hasAttribute('data-ei') || e.isComposing) return; if (e.key === 'Enter') { e.preventDefault(); saveMemo(); } else if (e.key === 'Escape') { ED = ''; notes(); fit(); } });
   P.addEventListener('change', e => {
     const t = e.target; if (t.dataset.k) { mut(o => { const x = o.n.find(x => x.id === t.dataset.k); if (x) x.k = t.value; }); return draw(); }
     if (t.dataset.c) { mut(o => { (o.ov[W] = o.ov[W] || {})[t.dataset.c] = t.value; }); return draw(); }
