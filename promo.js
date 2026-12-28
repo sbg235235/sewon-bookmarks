@@ -44,7 +44,7 @@
     '</style>' +
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:15px">프로모션 미리보기</b><span data-sum style="opacity:.9"></span><span style="flex:1"></span>' +
     '<select data-st style="border:0"><option value="1">우리 매장 상품만</option><option value="">전체 상품</option></select>' +
-    '<button data-xl data-open style="border:0;background:#fff;color:' + C + '">엑셀 불러오기</button><button data-xl data-save style="border:0;background:#fff;color:' + C + '">⬇ 목록 받기</button>' +
+    '<button data-xl data-open style="border:0;background:#fff;color:' + C + '">엑셀 불러오기</button><button data-xl data-save style="border:0;background:#fff;color:' + C + '">⬇ 목록 받기</button><button data-xl data-clear style="border:0;background:#fff;color:' + C + '">목록 비우기</button>' +
     '<button data-x style="border:0;background:none;color:#fff;font-size:18px">✕</button><input data-file type="file" accept=".xls,.xlsx" style="display:none"></div>' +
     '<div data-chips style="padding:6px 10px;border-bottom:1px solid #e5dced;background:#fff"></div><div data-body style="flex:1;overflow:auto"></div>';
   D.body.appendChild(P);
@@ -165,6 +165,16 @@
   $('[data-chips]').onclick = function (e) { var b = e.target.closest('[data-k]'); if (b) { kind = b.dataset.k; draw(); } };
   $('[data-st]').onchange = function () { if (data) draw(); };
   $('[data-open]').onclick = function () { $('[data-file]').click(); };
+  // 목록 비우기: 이 PC에 저장된 엑셀 목록만 지움 (세원에는 영향 없음). 두 번 눌러야 지워짐
+  var clr = 0;
+  $('[data-clear]').onclick = function () {
+    var b = this, reset = function () { clearTimeout(clr); clr = 0; b.textContent = '목록 비우기'; };
+    if (!data) return;
+    if (!clr) { b.textContent = '한 번 더 누르면 비워요'; clr = setTimeout(reset, 4000); return; }
+    reset(); totJob++;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    data = null; kind = ''; shown = []; draw();
+  };
   $('[data-file]').onchange = function () { read(this.files[0]); this.value = ''; };
   P.addEventListener('dragover', function (e) { e.preventDefault(); P.classList.add('over'); });
   P.addEventListener('dragleave', function (e) { if (!P.contains(e.relatedTarget)) P.classList.remove('over'); });
