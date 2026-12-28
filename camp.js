@@ -536,9 +536,16 @@
   function picView() {
     B.innerHTML = '<div class="row hd"><b>상품 사진 만들기</b><span class="lk" data-a="home">돌아가기</span></div><div class="sub">누른 순서대로 왼쪽 위부터 들어가요 · 재고 많은 순</div>' +
       '<div class="row">' + PK.map(function (k) { return '<button data-a="pt" data-v="' + k[0] + '"' + (PT === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>'; }).join('') + '<button data-a="pf"' + (PS ? ' class="on"' : '') + ' style="margin-left:auto">할인·행사만' + (PS ? ' ✓' : '') + '</button></div>' +
-      '<div class="row"><input data-pq placeholder="품번이나 상품명" value="' + esc(PQ) + '" style="flex:1"><span class="sub nw" data-pn></span></div>' +
+      '<div class="row"><input data-pq placeholder="품번이나 상품명 · 품번 여러 개를 붙여넣으면 바로 골라져요" value="' + esc(PQ) + '" style="flex:1"><span class="sub nw" data-pn></span></div><div class="tag" data-pm></div>' +
       '<div class="pg"></div><div class="row pb"><button class="m w" data-a="mk"></button></div>';
-    $('[data-pq]').oninput = function () { PQ = this.value; grid(); }; grid();
+    $('[data-pq]').oninput = function () { PQ = this.value; grid(); };
+    $('[data-pq]').onpaste = function (e) { // 품번이 2개 이상이면 적힌 순서대로 최대 4개를 골라 맨 앞에 보여 줌 (우리 매장 재고에 있는 것만)
+      var a = (e.clipboardData.getData('text').toUpperCase().match(/[A-Z]{2}\d{4}\s?[\/_-]\s?\d{3}[A-Z]\d{3}/g) || []).map(function (x) { return x.slice(0, 6) + '/' + x.slice(-7); }).filter(function (x, i, z) { return z.indexOf(x) === i; });
+      if (a.length < 2 || busy) return; e.preventDefault();
+      var has = a.filter(function (x) { return BG.some(function (y) { return y.c === x; }); }), no = a.filter(function (x) { return has.indexOf(x) < 0; });
+      SEL = has.slice(0, 4); PT = ''; PS = false; PQ = ''; BG = SEL.map(function (x) { return BG.filter(function (y) { return y.c === x; })[0]; }).concat(BG.filter(function (y) { return SEL.indexOf(y.c) < 0; }));
+      picView(); $('[data-pm]').textContent = (no.length ? '우리 매장 재고에 없어서 뺐어요: ' + no.join(', ') : '') + (has.length > 4 ? (no.length ? ' · ' : '') + '사진에는 4개만 들어가서 앞의 4개를 골랐어요' : '');
+    }; grid();
   }
   async function need() { // 할인·행사만 볼 때, 아직 확인 안 한 상품만 세원에 물어봄
     var L = PS ? BG.filter(function (x) { return inType(x) && !x.ok; }) : []; if (!L.length) return;
