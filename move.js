@@ -126,20 +126,20 @@
     var a = D.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;left:-999px'; D.body.appendChild(a); a.select(); try { D.execCommand('copy'); } catch (e) {} a.remove(); // 화면이 안 열리면 직접 붙여넣을 수 있게
     P.remove(); send(t);
   };
-  // 상품이동전표: A4 가로 한 장에 출고처·입고처 보관용을 나란히. 줄이 많으면 줄 높이와 비고를 줄여 한 장에 넣고, 40줄이 넘을 때만 다음 장. 소비자가는 현재가(np)
+  // 상품이동전표: A4 가로 한 장에 출고처·입고처 보관용을 나란히. 글씨는 11pt, 20줄이 넘으면 고르게 여러 장으로 나눔(7.5pt로 한 장에 넣었더니 너무 작다고 함). 소비자가는 현재가(np)
   function slip(V, nm) {
-    var MAX = 40, pages = [], out = '', d = today + ' (' + md(today).split('(')[1];
-    for (var i = 0; i < V.length; i += MAX) pages.push(V.slice(i, i + MAX));
+    var per = Math.ceil(V.length / Math.ceil(V.length / 20)), aq = 0, aw = 0, pages = [], out = '', d = today + ' (' + md(today).split('(')[1];
+    for (var i = 0; i < V.length; i += per) pages.push(V.slice(i, i + per)); V.forEach(function (x) { aq += got(x); aw += got(x) * x.np; });
     var won = function (n) { return n ? n.toLocaleString('ko-KR') : ''; }, td = function (n) { return new Array(n + 1).join('<td></td>'); };
     pages.forEach(function (R, pi) {
-      var n = Math.max(7, R.length), h = Math.min(9, 112 / (n + 1)), f = Math.min(10, h * 2.35), q = 0, w = 0;
+      var n = Math.max(7, R.length), h = Math.min(9, 112 / (n + 1)), f = Math.min(11, h * 2.35), q = 0, w = 0;
       var rows = R.map(function (x) { var c = x.code.split('/'), k = got(x); q += k; w += k * x.np; return '<tr><td>' + esc(c[0]) + '</td><td>' + esc(c[1]) + '</td><td>' + (x.size && x.size !== 'F' ? esc(x.size) : '') + '</td><td>' + k + '</td><td class="r">' + won(x.np) + '</td><td>✓</td>' + td(5) + '</tr>'; }).join('');
       for (var j = R.length; j < n; j++) rows += '<tr>' + td(11) + '</tr>';
       out += '<section>' + ['출고처보관용', '입고처보관용'].map(function (t) {
         return '<div class="s"><div class="k">' + t + '</div><h1>상품이동전표</h1><div class="top"><span>☑ BRAND: <b>Mulberry</b></span><span class="to">출고처: <b>Lotte Busan Main 051-810-3158</b><br>입고처: <b>' + esc(nm) + '</b></span></div>' +
-          '<div class="box"><table class="i" style="font-size:' + f.toFixed(2) + 'pt"><colgroup><col style="width:19%"><col style="width:13%"><col style="width:8%"><col style="width:7%"><col style="width:17%"><col span="6" style="width:6%"></colgroup><thead><tr><th>STYLE NO.</th><th>COLOR</th><th>SIZE</th><th>수량</th><th>소비자가</th><th>이동</th><th>교환</th><th>반품</th><th>심의</th><th>수선</th><th>기타</th></tr></thead>' +
+          '<div class="box"><table class="i" style="font-size:' + f.toFixed(2) + 'pt"><colgroup><col style="width:16%"><col style="width:16%"><col style="width:6%"><col style="width:6%"><col style="width:20%"><col span="6" style="width:6%"></colgroup><thead><tr><th>STYLE NO.</th><th>COLOR</th><th>SIZE</th><th>수량</th><th>소비자가</th><th>이동</th><th>교환</th><th>반품</th><th>심의</th><th>수선</th><th>기타</th></tr></thead>' +
           '<tbody style="--h:' + h.toFixed(3) + 'mm">' + rows + '<tr class="sum"><td>합 계</td><td></td><td></td><td>' + q + '</td><td class="r">' + won(w) + '</td>' + td(6) + '</tr></tbody></table>' +
-          '<div class="memo">비 고:' + (pages.length > 1 ? ' (' + (pi + 1) + '/' + pages.length + '장)' : '') + '</div><div class="info">• 심의 및 수선항목은 매장 상품의 경우 작성하고 판매분 상품의 경우에는 기존 사용하는 수선증과 심의의뢰서를 작성하시오.<br>• 인수인계자는 서로 소속, 성명, 서명, 일시를 기재하고 상품의 이상 유무를 확인하시오.</div>' +
+          '<div class="memo">비 고:' + (pages.length > 1 ? ' (' + (pi + 1) + '/' + pages.length + '장 · 전체 ' + aq + '개 ' + won(aw) + '원)' : '') + '</div><div class="info">• 심의 및 수선항목은 매장 상품의 경우 작성하고 판매분 상품의 경우에는 기존 사용하는 수선증과 심의의뢰서를 작성하시오.<br>• 인수인계자는 서로 소속, 성명, 서명, 일시를 기재하고 상품의 이상 유무를 확인하시오.</div>' +
           '<table class="g"><tr><th>일 자</th><th>인 계 자</th><th>인 수 자</th><th>일 자</th><th>인 계 자</th><th>인 수 자</th></tr><tr><td>' + d + '</td>' + td(5) + '</tr><tr>' + td(6) + '</tr></table></div><div class="mk">Mulberry Korea</div></div>';
       }).join('') + '</section>';
     });
@@ -147,7 +147,7 @@
       'section{width:297mm;height:209.5mm;display:flex;break-after:page;overflow:hidden}section:last-child{break-after:auto}.s{width:148.5mm;height:100%;padding:7mm 8mm 6mm;display:flex;flex-direction:column;position:relative}.s+.s{border-left:.2mm dashed #aaa}' +
       'h1{font:bold 17pt Batang,"Noto Serif CJK KR",serif;letter-spacing:3mm;text-indent:3mm;text-align:center;line-height:9mm;width:max-content;margin:0 auto;border-bottom:.8mm double #000}.k{position:absolute;right:8mm;top:8mm;border:.3mm solid #000;font-size:8.5pt;font-weight:bold;padding:.4mm 1.2mm}' +
       '.top{display:flex;justify-content:space-between;align-items:flex-end;font-size:9pt;line-height:5mm;margin:2mm 0 1.2mm;white-space:nowrap}.box{flex:1;min-height:0;border:.4mm solid #000;display:flex;flex-direction:column}table{border-collapse:collapse;width:100%;table-layout:fixed}' +
-      'td,th{border:.15mm solid #000;text-align:center;font-weight:normal;white-space:nowrap;overflow:hidden}tr>:first-child{border-left:0}tr>:last-child{border-right:0}.i thead th{height:6.5mm;font-size:8pt;border-top:0}.i tbody td{height:var(--h);line-height:1}.i .r{text-align:right;padding-right:1mm}.i .sum td{border-top:.4mm solid #000;border-bottom:.4mm solid #000;font-weight:bold}' +
+      'td,th{border:.15mm solid #000;text-align:center;font-weight:normal;white-space:nowrap;overflow:hidden}tr>:first-child{border-left:0}tr>:last-child{border-right:0}.i thead th{height:6.5mm;font-size:8pt;border-top:0}.i tbody td{height:var(--h);line-height:1}.i .r{text-align:right;padding-right:1mm}.i .sum td{border-top:.4mm solid #000;border-bottom:.4mm solid #000;font-weight:bold;font-size:10pt}' +
       '.memo{flex:1;min-height:0;font-size:8.5pt;padding:1mm 2mm}.info{font-size:6.5pt;line-height:1.35;padding:0 2mm 1mm}.g th{height:5.5mm;font-size:8.5pt;border-top:.4mm solid #000}.g td{height:7mm;font-size:8pt}.g tr:last-child td{border-bottom:0}.mk{text-align:right;font-size:10pt;line-height:5mm;padding-top:1mm}</style></head><body>' + out + '</body></html>';
   }
   $('[data-print]').onclick = function () {
