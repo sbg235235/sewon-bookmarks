@@ -111,7 +111,6 @@
     '<b style="font-size:14px;color:#6b3d8f">세원 메뉴</b>' +
     '<span style="display:flex;gap:6px;margin-left:auto;margin-right:8px"><span data-xo="1" style="display:none;padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">엑셀</span>' +
     '<span data-no="1" title="카톡·메일 안내 모아 두고 찾기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">전달사항</span>' +
-    '<span data-do="1" title="팀즈 데일리 리포트" style="display:none;padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">데일리</span>' +
     '<span data-po="1" title="전화번호 찾기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">전화</span></span>' +
     '<span data-x="1" style="cursor:pointer;font-size:16px;padding:0 4px">✕</span></div>' +
     '<div data-tg="1" title="타겟 달성 자세히 보기" style="cursor:pointer;overflow-x:auto;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#888">타겟 달성 불러오는 중…</div>' +
@@ -353,7 +352,7 @@
   };
 
   // 엑셀 입력: 업무일지 '매출' 시트 J~L에 붙여넣을 담당자별 매출 (이름·순서는 이 PC에만 저장, 코드에 넣지 말 것). 응대수 칸은 건드리지 않음
-  async function xlBox(T) {
+  async function xlBox(T, dr) { // dr: 같이 펼쳐지는 데일리 상자
     var box = P.querySelector('[data-xs]'), chip = P.querySelector('[data-xo]'), KEY = 'sewon_xl_staff', names = [], edit = false, open = false, tf = {}, n0 = new Date();
     var today = n0.getFullYear() + '-' + ('0' + (n0.getMonth() + 1)).slice(-2) + '-' + ('0' + n0.getDate()).slice(-2), day = today;
     try { names = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
@@ -361,22 +360,27 @@
     var md = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10); };
     var btn = function (k, t, main) { return '<button ' + k + ' style="flex:1 1 0;min-width:0;height:26px;padding:0 4px;border:1px solid #6b3d8f;border-radius:6px;background:' + (main ? '#6b3d8f;color:#fff' : '#f5effa;color:#6b3d8f') + ';font:bold 12px \'Malgun Gothic\',sans-serif;white-space:nowrap;overflow:hidden;cursor:pointer">' + t + '</button>'; };
     var ar = function (k, t, off) { return '<button ' + k + (off ? ' disabled' : '') + ' style="width:26px;height:26px;padding:0;border:1px solid #d8cfe2;border-radius:6px;background:#fff;color:' + (off ? '#ccc' : '#6b3d8f') + ';font-size:11px;cursor:pointer">' + t + '</button>'; };
+    function flip(v) { // 펼치기·접기. 매출은 한 번만 새로 조회해 두 상자가 같이 씀 (동시에 조회하면 캐시가 섞임)
+      open = v; edit = false; if (dr) dr.show(v);
+      if (v) { T.fresh(); box.style.display = ''; box.textContent = '엑셀 입력 · 매출 불러오는 중…'; chip.style.color = '#6b3d8f'; }
+      draw().then(function () { if (v && open && dr) dr.load(); });
+    }
+    chip.style.display = ''; chip.onclick = function () { flip(!open); };
     async function draw() {
       var W; if (!open) box.style.display = 'none'; // 접을 때는 기다리지 않고 바로
       try { W = await T.staff(day); } catch (e) { box.style.display = ''; box.textContent = '엑셀 입력 · 매출을 불러오지 못했어요 (로그인 확인)'; return; }
       box.style.display = open ? '' : 'none'; chip.style.display = ''; chip.style.color = '#6b3d8f'; chip.title = '엑셀 입력 접기';
-      chip.onclick = function () { open = !open; edit = false; draw(); }; // 누를 때마다 펼치기·접기
       if (!open) { // 접힌 상태: 메뉴 제목 줄의 작은 회색 글자만. 엑셀에 없는 담당자 매출이 있으면 빨간색으로 표시
         var odd = names.length && W.days.some(function (x) { return x.d <= today && Object.keys(x.who).some(function (n) { return names.indexOf(n) < 0 && x.who[n].s; }); });
         chip.style.color = odd ? '#c62828' : '#aaa';
-        chip.title = odd ? '엑셀 입력 · 다른 담당자 매출 있음' : '엑셀 입력 · 매출 · 영수증 복사';
+        chip.title = odd ? '엑셀 입력 · 다른 담당자 매출 있음' : '엑셀 입력 · 팀즈 데일리';
         return;
       }
       if (!names.length || edit) {
         var seen = {}; W.days.forEach(function (x) { Object.keys(x.who).forEach(function (n) { seen[n] = 1; }); });
         box.innerHTML = '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><span style="flex:1"><b style="color:#6b3d8f">엑셀 입력</b> · 엑셀 J·K·L 순서대로 담당자 이름 (한 번만)</span><span data-cl style="height:26px;line-height:24px;box-sizing:border-box;width:64px;text-align:center;border:1px solid #6b3d8f;border-radius:6px;background:#f5effa;color:#6b3d8f;font-weight:bold;cursor:pointer">접기 ▲</span></div>' +
           '<div style="display:flex;gap:6px"><input data-nm value="' + esc((names.length ? names : Object.keys(seen).sort()).join(' ')) + '" placeholder="이름 이름 이름" style="flex:1;min-width:0;box-sizing:border-box;height:26px;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;font:12px \'Malgun Gothic\',sans-serif"><span style="display:flex;width:56px">' + btn('data-ok', '저장', 1) + '</span></div>';
-        box.querySelector('[data-cl]').onclick = function () { open = edit = false; draw(); };
+        box.querySelector('[data-cl]').onclick = function () { flip(false); };
         box.querySelector('[data-ok]').onclick = function () {
           var v = box.querySelector('[data-nm]').value.split(/[\s,]+/).filter(Boolean); if (!v.length) return;
           names = v; edit = false; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} draw();
@@ -389,7 +393,7 @@
       // 공유 엑셀 'Daily sales'의 우리 매장 칸: Sales·Traffic·Unit·Ticket (반품·바이백은 Unit·Ticket에서 뺌). 트래픽은 세원에 없어 직접 적음
       var tot = { s: 0, u: 0, n: 0 }; Object.keys(cur.who).forEach(function (n) { var o = cur.who[n]; tot.s += o.s; tot.u += o.u; tot.n += o.n; });
       var daily = function () {
-        if (isNaN(tot.u)) return '';
+        if (isNaN(tot.u) || (dr && day === today)) return ''; // 오늘 것은 아래 데일리 상자의 [공유 엑셀 복사]
         var v = function (t, x) { return '<span style="flex:1;text-align:center;line-height:16px"><span style="color:#888;font-size:11px">' + t + '</span><br><b>' + x + '</b></span>'; };
         return '<div style="display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #eee;white-space:nowrap"><b style="color:#6b3d8f;line-height:16px">Daily<br>sales</b>' + v('Sales', tot.s ? T.won(tot.s) : '-') +
           '<span style="text-align:center;line-height:16px"><span style="color:#888;font-size:11px">Traffic</span><br><input data-tf inputmode="numeric" value="' + esc(tf[day] || '') + '" placeholder="직접" style="width:46px;height:22px;box-sizing:border-box;padding:0 4px;border:1px solid #d8cfe2;border-radius:6px;text-align:center;font:12px \'Malgun Gothic\',sans-serif"></span>' +
@@ -404,7 +408,7 @@
         '<div style="display:flex;gap:6px">' + btn('data-c="d" title="그날 줄의 J칸에 붙여넣기 (J~R칸, 응대수는 빈칸)"', md(day) + ' 매출·영수증 복사', 1) + btn('data-c="w" title="일요일 줄의 J칸에 붙여넣기"', md(X[0].d) + '~' + md(X[X.length - 1].d) + ' 매출만 복사', 1) + '</div>' +
         '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span style="flex:none;color:#666;font-size:11px">주 영수증 복사</span>' + names.map(function (n, i) { return btn('data-c="' + i + '" title="일요일 줄의 ' + esc(n) + ' 영수증수 칸에 붙여넣기"', esc(n)); }).join('') + '</div>' +
         '<div style="color:#888;font-size:11px;margin-top:4px">업무일지 · 하루는 그날 J칸에 (응대수 적기 전에) · 주는 ' + md(X[0].d) + '(일) 줄 J칸에</div>' + daily();
-      box.querySelector('[data-cl]').onclick = function () { open = false; draw(); };
+      box.querySelector('[data-cl]').onclick = function () { flip(false); };
       box.querySelector('[data-pv]').onclick = function () { day = T.add(day, -1); draw(); };
       box.querySelector('[data-nx]').onclick = function () { if (day < today) { day = T.add(day, 1); draw(); } };
       box.querySelector('[data-ed]').onclick = function () { edit = true; draw(); };
@@ -421,9 +425,9 @@
     draw();
   }
 
-  // 데일리: 팀즈에 올리는 하루 리포트 (양식은 매장 대시보드와 같음: 금~일은 짧게, 월~목은 길게). 매출·전년 매출은 세원, 타겟은 저장된 값, 트래픽은 직접 적음(이 PC에만 저장)
+  // 데일리([엑셀]을 누르면 엑셀 입력 아래에 같이 나옴): 팀즈에 올리는 하루 리포트 (양식은 매장 대시보드와 같음: 금~일은 짧게, 월~목은 길게). 매출·전년 매출은 세원, 타겟은 저장된 값, 트래픽은 직접 적음(이 PC에만 저장)
   function dailyBox(T) {
-    var box = P.querySelector('[data-dr]'), chip = P.querySelector('[data-do]'), KEY = 'sewon_daily', n0 = new Date(), dow = n0.getDay(), long = dow >= 1 && dow <= 4, L = (n0.getMonth() + 1) + '월 ' + n0.getDate() + '일';
+    var box = P.querySelector('[data-dr]'), KEY = 'sewon_daily', n0 = new Date(), dow = n0.getDay(), long = dow >= 1 && dow <= 4, L = (n0.getMonth() + 1) + '월 ' + n0.getDate() + '일';
     var today = n0.getFullYear() + '-' + ('0' + (n0.getMonth() + 1)).slice(-2) + '-' + ('0' + n0.getDate()).slice(-2), built = false, cnt = null; // cnt: 공유 엑셀용 오늘 수량·영수증 수
     var F = [['tr', '트래픽'], ['real', '실입점'], ['lytr', '전년 트래픽'], ['target', '타겟'], ['sales', '매출'], ['ly', '전년 매출']], MINE = ['tr', 'real', 'lytr', 'target'];
     var el = function (k) { return box.querySelector('[data-f="' + k + '"]'); };
@@ -500,7 +504,6 @@
       var st = box.querySelector('[data-st]'), set = function (k, v) { if (!el(k).getAttribute('data-my')) el(k).value = v == null ? '' : won(v); };
       var d = T.get(); set('target', d ? d.days[today] : null); out(); st.style.color = '#888'; st.textContent = '매출 불러오는 중…'; cnt = null; note();
       try {
-        T.fresh();
         var W = await T.staff(today), x = W.days.filter(function (y) { return y.d === today; })[0].who, ly = await T.lastYear(today), n = new Date();
         set('sales', Object.keys(x).reduce(function (a, k) { return a + x[k].s; }, 0)); set('ly', ly);
         cnt = Object.keys(x).reduce(function (a, k) { a.u += x[k].u; a.n += x[k].n; return a; }, { u: 0, n: 0 }); if (isNaN(cnt.u)) cnt = null; note();
@@ -508,12 +511,7 @@
       } catch (e) { st.style.color = '#c62828'; st.textContent = '매출을 불러오지 못했어요 (로그인 확인)'; }
       out();
     }
-    chip.style.display = '';
-    chip.onclick = function () {
-      var show = box.style.display === 'none';
-      box.style.display = show ? '' : 'none'; chip.style.color = show ? '#6b3d8f' : '#aaa';
-      if (show) { if (!built) build(); load(); }
-    };
+    return { show: function (v) { box.style.display = v ? '' : 'none'; if (v && !built) build(); }, load: load };
   }
 
   // 맨 위 타겟 막대: 이번 주·이번 달 달성률 (계산은 target-core.js, 타겟은 이 PC에만 저장)
@@ -522,8 +520,7 @@
     try {
       if (!window.sewonTarget || !window.sewonTarget.other) (0, eval)(await (await fetch(REPO + 'target-core.js?t=' + Date.now(), { cache: 'no-store' })).text());
       var T = window.sewonTarget, r = await T.calc();
-      if (T.staff) xlBox(T);
-      if (T.lastYear) dailyBox(T);
+      if (T.staff) xlBox(T, T.lastYear ? dailyBox(T) : null);
       if (!r) { box.innerHTML = '<b style="color:#6b3d8f">타겟 달성</b> · 눌러서 업무일지 엑셀을 넣으면 달성률이 보여요'; return; }
       var TD = 'padding:5px 8px;text-align:right;white-space:nowrap;border-top:1px solid #eee;', LN = 'border-left:1px solid #d8cfe2;', LB = 'background:#faf7fc;';
       var bar = function (nm, o, i) { // 한 줄: 매출 | 타겟 묶음 | 전년 묶음
