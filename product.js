@@ -289,8 +289,9 @@
   }
   // 비구매 고객 → 업무일지 '비구매' 시트에 붙여넣을 한 줄(방문날짜~비고 10칸) 복사. 고객 정보는 저장하지 않음(담당자만 이 PC에 기억)
   var NB_STAFF = ['김정미', '송예나', '허주현']; // customer-card.js의 STAFF와 같게
+  function __nbHp(v) { v = v.replace(/\D/g, ''); return v.length === 8 ? '010' + v : v; } // 뒷자리 8개만 적으면 010을 붙임
   function __nbRow(it, q) {
-    var n = new Date(), z = function (v) { return String(v).padStart(2, '0'); }, hp = q.hp.replace(/\D/g, ''), np = +String(it.np || '').replace(/\D/g, '');
+    var n = new Date(), z = function (v) { return String(v).padStart(2, '0'); }, hp = __nbHp(q.hp), np = +String(it.np || '').replace(/\D/g, '');
     hp = hp.length === 11 ? hp.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3') : hp.length === 10 ? hp.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3') : q.hp;
     var item = [it.ko || it.name, it.color].filter(Boolean).join(' ') + '(' + it.code + ')' + (np ? ' ' + (np / 1e4).toLocaleString('ko-KR', { maximumFractionDigits: 4 }) + '만원' : '');
     return [n.getFullYear() + '-' + z(n.getMonth() + 1) + '-' + z(n.getDate()), q.nm, hp, q.st, '', '', '', q.kd, item, q.me].map(function (v) { return String(v).replace(/[\t\r\n]+/g, ' ').trim().replace(/^["=]+/, ''); }).join('\t');
@@ -302,12 +303,12 @@
     var ch = function (k, v) { return '<button data-nb="' + k + '" data-v="' + v + '"' + (q[k] === v ? ' class="on"' : '') + '>' + v + '</button>'; };
     var inp = function (k, ph) { return '<input data-nf="' + k + '" placeholder="' + ph + '" value="' + __rtEsc(q[k]) + '" autocomplete="off">'; };
     box.className = 'nb'; rt.querySelector('.rq').after(box);
-    box.innerHTML = '<summary><b>비구매 복사</b> 업무일지에 붙여넣을 한 줄</summary><div class="nr">' + inp('nm', '이름') + inp('hp', '연락처') + '</div><div class="nr">' + inp('me', '메모 (비고 칸)') + '</div>' +
+    box.innerHTML = '<summary><b>비구매 복사</b> 업무일지에 붙여넣을 한 줄</summary><div class="nr">' + inp('nm', '이름') + inp('hp', '연락처 (뒷자리 8개만)') + '</div><div class="nr">' + inp('me', '메모 (비고 칸)') + '</div>' +
       '<div class="nr">' + NB_STAFF.map(function (v) { return ch('st', v); }).join('') + '<i></i>' + ch('kd', '신규') + ch('kd', '기존') + '</div>' +
       '<div class="nr"><button data-nb="c" class="on">한 줄 복사</button></div><div class="nh">비구매 시트 A열 빈 칸을 누르고 Ctrl+V</div>';
     var h = box.querySelector('.nh'), h0 = h.textContent, say = function (t, bad) { h.textContent = t; h.style.color = bad ? '#c62828' : ''; };
     var copy = function () {
-      var d = q.hp.replace(/\D/g, '');
+      var d = __nbHp(q.hp);
       if (!q.nm.trim() && !d) return say('이름이나 연락처를 적어 주세요.', 1);
       if (q.hp.trim() && !/^0\d{9,10}$/.test(d)) return say('연락처 자릿수를 확인해 주세요.', 1);
       var b = box.querySelector('[data-nb=c]'), ok = __mCopy(D, __nbRow(it, q)); say(h0); b.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(function () { b.textContent = '한 줄 복사'; }, 1500);
