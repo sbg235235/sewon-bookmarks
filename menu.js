@@ -424,7 +424,7 @@
   // 데일리: 팀즈에 올리는 하루 리포트 (양식은 매장 대시보드와 같음: 금~일은 짧게, 월~목은 길게). 매출·전년 매출은 세원, 타겟은 저장된 값, 트래픽은 직접 적음(이 PC에만 저장)
   function dailyBox(T) {
     var box = P.querySelector('[data-dr]'), chip = P.querySelector('[data-do]'), KEY = 'sewon_daily', n0 = new Date(), dow = n0.getDay(), long = dow >= 1 && dow <= 4, L = (n0.getMonth() + 1) + '월 ' + n0.getDate() + '일';
-    var today = n0.getFullYear() + '-' + ('0' + (n0.getMonth() + 1)).slice(-2) + '-' + ('0' + n0.getDate()).slice(-2), built = false;
+    var today = n0.getFullYear() + '-' + ('0' + (n0.getMonth() + 1)).slice(-2) + '-' + ('0' + n0.getDate()).slice(-2), built = false, cnt = null; // cnt: 공유 엑셀용 오늘 수량·영수증 수
     var F = [['tr', '트래픽'], ['real', '실입점'], ['lytr', '전년 트래픽'], ['target', '타겟'], ['sales', '매출'], ['ly', '전년 매출']], MINE = ['tr', 'real', 'lytr', 'target'];
     var el = function (k) { return box.querySelector('[data-f="' + k + '"]'); };
     var num = function (k) { var s = el(k).value.replace(/[^\d-]/g, ''); return s === '' || s === '-' ? null : +s; };
@@ -478,7 +478,8 @@
         '<div data-hp style="margin-top:4px;color:#888;font-size:11px">업무일지 매출 시트의 오늘 줄(날짜~파란 칸)을 복사해서 Ctrl+V</div>' +
         (long ? [['action', '고객 대상 액션 내용'], ['reason', '매출 0원일 때 사유 / 대책']].map(function (f) { return '<textarea data-f="' + f[0] + '" rows="2" placeholder="' + f[1] + '" style="display:block;margin-top:6px;padding:4px 6px;resize:vertical;' + css + '"></textarea>'; }).join('') : '') +
         '<div data-out style="margin:6px 0;padding:6px 8px;border-radius:6px;background:#f5effa;font-size:11px;line-height:17px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere"></div>' +
-        '<button data-cp style="display:block;width:100%;height:26px;padding:0;border:1px solid #6b3d8f;border-radius:6px;background:#6b3d8f;color:#fff;font:bold 12px \'Malgun Gothic\',sans-serif;cursor:pointer">팀즈 보고문 복사</button>';
+        '<div style="display:flex;gap:6px"><button data-cp style="flex:1 1 0;min-width:0;height:26px;padding:0;border:1px solid #6b3d8f;border-radius:6px;font:bold 12px \'Malgun Gothic\',sans-serif;white-space:nowrap;cursor:pointer;background:#6b3d8f;color:#fff">팀즈 보고문 복사</button><button data-dx disabled style="flex:1 1 0;min-width:0;height:26px;padding:0;border:1px solid #6b3d8f;border-radius:6px;font:bold 12px \'Malgun Gothic\',sans-serif;white-space:nowrap;cursor:pointer;background:#f5effa;color:#6b3d8f;opacity:.5">공유 엑셀 복사</button></div>' +
+        '<div data-dn style="margin-top:4px;color:#888;font-size:11px"></div>';
       MINE.forEach(function (k) { if (sv[k]) { el(k).value = sv[k]; el(k).setAttribute('data-my', '1'); } });
       box.oninput = function (e) {
         e.target.setAttribute('data-my', '1'); out(); keep();
@@ -486,15 +487,23 @@
       box.addEventListener('focusout', function (e) { if (e.target.tagName === 'INPUT') { var n = num(e.target.getAttribute('data-f')); if (n != null) e.target.value = won(n); } });
       var cp = box.querySelector('[data-cp]');
       cp.onclick = function () { cp.textContent = T.copy(D, text()) ? '복사됨 ✓' : '실패'; setTimeout(function () { cp.textContent = '팀즈 보고문 복사'; }, 1500); };
+      var dx = box.querySelector('[data-dx]'); // 공유 엑셀 'Daily sales' 551 칸: Sales·Traffic·Unit·Ticket. [엑셀] 상자의 Daily sales 복사와 같은 값
+      dx.onclick = function () {
+        var tr = num('tr'), nt = box.querySelector('[data-dn]'), s = num('sales');
+        if (tr == null) { nt.style.color = '#c62828'; nt.textContent = '트래픽을 먼저 적어 주세요'; el('tr').focus(); return; }
+        dx.textContent = T.copy(D, [s == null ? '' : s, tr, cnt.u || '', cnt.n || ''].join('\t')) ? '복사됨 ✓' : '실패'; note(); setTimeout(function () { dx.textContent = '공유 엑셀 복사'; }, 1500);
+      };
       built = true;
     }
+    function note() { var nt = box.querySelector('[data-dn]'), dx = box.querySelector('[data-dx]'); dx.disabled = !cnt; dx.style.opacity = cnt ? '' : '.5'; nt.style.color = '#888'; nt.textContent = cnt ? '공유 엑셀: Unit ' + (cnt.u || '-') + ' · Ticket ' + (cnt.n || '-') + ' · 오늘 줄 551의 Sales 칸에 붙여넣기' : ''; }
     async function load() { // 펼칠 때마다 새로 조회. 직접 고친 칸은 덮어쓰지 않음
       var st = box.querySelector('[data-st]'), set = function (k, v) { if (!el(k).getAttribute('data-my')) el(k).value = v == null ? '' : won(v); };
-      var d = T.get(); set('target', d ? d.days[today] : null); out(); st.style.color = '#888'; st.textContent = '매출 불러오는 중…';
+      var d = T.get(); set('target', d ? d.days[today] : null); out(); st.style.color = '#888'; st.textContent = '매출 불러오는 중…'; cnt = null; note();
       try {
         T.fresh();
         var W = await T.staff(today), x = W.days.filter(function (y) { return y.d === today; })[0].who, ly = await T.lastYear(today), n = new Date();
         set('sales', Object.keys(x).reduce(function (a, k) { return a + x[k].s; }, 0)); set('ly', ly);
+        cnt = Object.keys(x).reduce(function (a, k) { a.u += x[k].u; a.n += x[k].n; return a; }, { u: 0, n: 0 }); if (isNaN(cnt.u)) cnt = null; note();
         st.textContent = n.getHours() + ':' + ('0' + n.getMinutes()).slice(-2) + ' 매출 기준';
       } catch (e) { st.style.color = '#c62828'; st.textContent = '매출을 불러오지 못했어요 (로그인 확인)'; }
       out();
