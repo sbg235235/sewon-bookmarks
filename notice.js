@@ -98,7 +98,7 @@
       B.innerHTML = '<b style="color:' + C + '">' + (ed.id ? '고치기' : '새 전달사항') + '</b> <span class="g">입력일 ' + full(ed.date) + (ed.id ? '' : ' · 자동 기록') + '</span>' +
         '<div class="dr" data-a="pick">사진은 여기서 <b>Ctrl+V</b> · 여러 장이면 한 장씩 이어서 붙여넣기<br>파일을 끌어다 놓거나, 눌러서 골라도 돼요</div>' +
         '<div class="im">' + ed.imgs.map(function (b, i) { return '<span><img data-z="' + i + '" src="' + url(b) + '"><i data-d="' + i + '" title="사진 빼기">✕</i></span>'; }).join('') + '</div>' +
-        '<input type="text" data-k="title" placeholder="제목 (나중에 찾을 말로 적어 주세요)" value="' + esc(ed.title) + '" style="width:100%;height:32px;margin-top:8px">' +
+        '<input type="text" data-k="title" placeholder="제목 (안 적으면 자동으로 넣어요)" value="' + esc(ed.title) + '" style="width:100%;height:32px;margin-top:8px">' +
         '<div class="ch">' + CATS.map(function (c) { return '<button data-c="' + c + '"' + (ed.cat === c ? ' class="on"' : '') + '>' + c + '</button>'; }).join('') + (ed.auto ? '<span class="g" style="align-self:center">자동</span>' : '') + '<label class="g" style="display:flex;align-items:center;gap:6px;margin-left:auto">마감일(있을 때만) <input type="date" data-k="due" value="' + esc(ed.due) + '"></label></div>' +
         '<textarea data-k="memo" placeholder="메모 (사진 속 글자는 검색이 안 되니, 중요한 말은 여기에 적어 주세요)">' + esc(ed.memo) + '</textarea>' +
         (err ? '<div class="er">' + err + '</div>' : '') + '<div class="bt"><button class="m" data-a="save">저장</button><button data-a="cancel">' + (sure === 'cancel' ? '저장 안 하고 닫기' : '취소') + '</button></div>';
@@ -111,10 +111,14 @@
       '<div style="display:flex;gap:12px;margin-top:10px;align-items:center"><span class="g" style="flex:1;white-space:normal">이 PC의 이 브라우저에만 저장돼요 · ' + L.length + '건</span><span class="lk" data-a="backup">백업 받기</span><span class="lk" data-a="restore">백업 넣기</span></div>';
     B.querySelector('[data-q]').oninput = function () { q = this.value; B.querySelector('[data-l]').innerHTML = list(); };
   }
+  function auto(m) { // 제목을 안 적으면 메모에서: 인사말·받는 사람 줄은 건너뛰고 첫 줄
+    var A = m.split('\n').map(function (x) { return x.replace(/^[\s\-·•*▶■□※]+/, '').trim(); }).filter(Boolean);
+    return (A.filter(function (x) { return !/^(안녕하|감사합니다|수고|좋은 (아침|하루)|(from|to|cc|sent|date|보낸 ?사람|받는 ?사람|날짜)\s*[:：])/i.test(x) && x.length > 3; })[0] || A[0] || '').slice(0, 80);
+  }
   async function save() {
     keep(); var t = ed.title.trim(), m = ed.memo.trim();
-    if (!t && m) { t = m.split('\n')[0].trim().slice(0, 80); }
-    if (!t) { err = '제목을 적어 주세요. 나중에 이 말로 찾아요.'; draw(); B.querySelector('[data-k=title]').focus(); return; }
+    if (!t && m) t = auto(m); if (!t && ed.imgs.length) t = (ed.cat === '기타' ? '' : ed.cat + ' ') + '사진 ' + md(ed.date);
+    if (!t) { err = '사진이나 메모를 넣어 주세요.'; draw(); return; }
     var n = { id: ed.id || Date.now(), date: ed.date, title: t, cat: ed.cat, due: ed.due, memo: m, imgs: ed.imgs };
     try { await tx('readwrite', function (s) { return s.put(n); }); } catch (e) { err = '저장하지 못했어요. PC 저장 공간이 부족한지 확인해 주세요.'; draw(); return; }
     ed = null; err = ''; sure = ''; open = n.id; q = ''; if (cat && cat !== n.cat) cat = ''; await load(); draw();
