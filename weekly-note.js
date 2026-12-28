@@ -1,6 +1,7 @@
 // 주간보고 글: 세원 판매 숫자 + 직접 넣은 소식·메모 + 정해 둔 문구를 합쳐 주간보고 칸별 글과 다음 주 계획 초안을 만듦 (AI·유료 기능 없음)
 // 소식·메모·고친 글은 이 PC의 이 브라우저(localStorage sewon_weeknote)에만 저장. 저장소에 올리지 말 것. 세원에는 조회만
 (async () => {
+  const STAFF = ['김정미', '송예나', '허주현']; // 직원 고정: 화면에서 못 바꿈. 직원이 바뀌면 여기만 고침
   const PID = 'sewon_weeknote', KEY = 'sewon_weeknote', C = '#6b3d8f', RAW = 'https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/';
   const T = window.top.document;
   const allDocs = (d, a = []) => { a.push(d); d.querySelectorAll('iframe,frame').forEach(f => { try { f.contentDocument && allDocs(f.contentDocument, a); } catch (x) {} }); return a; };
@@ -110,7 +111,7 @@
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="flex:1;font-size:14px">주간보고 글</b><span data-x style="cursor:pointer;font-size:18px;padding:0 4px">✕</span></div>' +
     '<div class="b"><div class="r"><button data-w="-7">◀</button><span data-lab style="font-weight:bold;white-space:nowrap"></span><button data-w="7">▶</button><button data-go style="margin-left:auto">세원 다시 조회</button></div>' +
     '<div class="bx"><div class="r"><b>새 소식·메모</b><span class="s">메일을 통째로 붙여넣어도 돼요</span></div><textarea data-in style="height:64px" placeholder="예) 12/28(월) LNY 런칭 및 디스플레이 변경&#10;예) 신규 40대 여성 고객, 데일리백 찾아 베이스워터 구매"></textarea><div class="r" style="margin-top:6px"><input data-d type="date"><button class="m" data-add style="flex:1">반영하기</button></div><div data-notes style="margin-top:8px;max-height:200px;overflow:auto"></div></div>' +
-    '<div class="bx"><div class="r"><span style="width:60px;font-weight:bold;color:' + C + '">입점 수</span><input data-tf placeholder="일~토 순서로 (엑셀 칸 복사해서 붙여넣기) 예: 13 4 5 10 11 12" style="flex:1;min-width:180px"></div><div class="r" style="margin-top:6px"><span style="width:60px;font-weight:bold;color:' + C + '">직원</span><input data-st placeholder="계획을 쓸 직원 이름 (쉼표로)" style="flex:1;min-width:180px"></div></div>' +
+    '<div class="bx"><div class="r"><span style="width:60px;font-weight:bold;color:' + C + '">입점 수</span><input data-tf placeholder="일~토 순서로 (엑셀 칸 복사해서 붙여넣기) 예: 13 4 5 10 11 12" style="flex:1;min-width:180px"></div><div class="r" style="margin-top:6px"><span style="width:60px;font-weight:bold;color:' + C + '">직원</span><span data-st>' + STAFF.join(', ') + '</span></div></div>' +
     '<div data-msg class="s" style="margin-top:10px"></div><div data-out></div></div>';
   host.body.appendChild(P);
   const $ = s => P.querySelector(s), msg = t => { $('[data-msg]').innerHTML = t; };
@@ -173,7 +174,6 @@
       D = digest(G[0], jd, off); D.jd = !!jd; D.ly = sum(G[1]); D.next = sum(G[2]); D.w = W;
       const n0 = new Date(), t0 = today(), cut = t0 > E ? E : n0.getHours() >= 20 ? t0 : add(t0, -1); // 진행 중인 주는 마감한 날까지만 전주 같은 요일과 비교
       D.cut = cut >= W ? cut : ''; if (D.cut) { D.a = basket(G[0].filter(c => c[0] <= cut)); D.b = basket(G[3].filter(c => c[0] <= add(cut, -7))); D.days = Math.round((par(cut) - par(W)) / 864e5) + 1; try { const T = JSON.parse(localStorage.getItem('sewon_target') || '{}').days || {}; let g = 0, ok = 1; for (let k = W; k <= cut; k = add(k, 1)) { if (T[k] === undefined) ok = 0; g += num(T[k]); } D.goal = ok ? g : 0; } catch (e) { D.goal = 0; } }
-      if (!$('[data-st]').value) $('[data-st]').value = o.st || '김정미, 송예나, 허주현'; // 직원 고정(그 주 판매 여부와 상관없이). 칸에서 고치면 고친 이름이 저장됨
       draw();
     } catch (e) { if (my === seq) msg('<span style="color:#c62828">세원 조회가 안 됐어요. 로그인을 확인하고 [세원 다시 조회]를 눌러 주세요.</span>'); }
   }
@@ -270,7 +270,7 @@
     const GS = ['비구매 캡춰 고객 중 사은 대기, 재고 문의 고객을 나눠 다음 행사와 입고 일정에 맞춰 재연락.', '요일별 입점과 매출 흐름을 참고하여 입점이 많은 시간대에 맞춰 운영.', '문의가 많았던 상품의 재고를 확인하고 부족한 컬러는 RT로 미리 확보.', '진열과 컬러 구성을 점검하여 매장 앞 고객의 시선을 끌 수 있도록 디스플레이 관리.', '객단가 향상을 위해 가방과 지갑·스카프를 함께 진열하여 연결 구매 유도.'];
     out.push(['J92', '다음 주 매장 계획', uniq(SC.concat(Nx.filter(m => done.indexOf(m) < 0).concat(loose).map(m => cut(m.x.t)))).concat(of('plan', m => !m.nx), pick(GS, R('J92')), S.next > 0 ? '전년 같은 주 매출 ' + won(S.next) + ' 감안하여 목표 관리.' : ''), 1]);
     const used = {}, take = (L, i) => { for (let j = 0; j < L.length; j++) { const v = pick(L, i + j); if (!used[v]) { used[v] = 1; return v; } } return pick(L, i); };
-    ($('[data-st]').value || '').split(/[,，\s]+/).filter(Boolean).slice(0, 6).forEach((n, i) => { const k = 'J' + (93 + i), r = rot[k] || 0; out.push([k, n + ' 계획', [EV.length && i < EV.length ? take(EV, i + r) : take(GA, wk + i * 3 + r), i % 2 || EV.length > i ? take(i % 2 ? GA : GB, wk + i * 2 + r) : take(GB, wk + i + r)], 1]); });
+    STAFF.forEach((n, i) => { const k = 'J' + (93 + i), r = rot[k] || 0; out.push([k, n + ' 계획', [EV.length && i < EV.length ? take(EV, i + r) : take(GA, wk + i * 3 + r), i % 2 || EV.length > i ? take(i % 2 ? GA : GB, wk + i * 2 + r) : take(GB, wk + i + r)], 1]); });
     if (of('edu').length) out.push(['C101', '교육', of('edu')]);
     return out.map(x => [x[0], x[1], dow(uniq(x[2]).join('\n').replace(/\.\.+/g, '.')), x[3]]);
   }
@@ -327,7 +327,6 @@
     const t = e.target; if (t.dataset.k) { mut(o => { const x = o.n.find(x => x.id === t.dataset.k); if (x) x.k = t.value; }); return draw(); }
     if (t.dataset.c) { mut(o => { (o.ov[W] = o.ov[W] || {})[t.dataset.c] = t.value; }); return draw(); }
     if (t.hasAttribute('data-tf')) { mut(o => { o.tf[W] = t.value.trim(); }); return draw(); }
-    if (t.hasAttribute('data-st')) { mut(o => { o.st = t.value.trim(); }); return draw(); }
   });
   $('[data-tf]').addEventListener('paste', e => { const v = (e.clipboardData && e.clipboardData.getData('text') || '').trim(); if (/\n/.test(v)) { e.preventDefault(); e.target.value = v.split(/\s+/).join(' '); mut(o => { o.tf[W] = e.target.value; }); draw(); } }); // 엑셀 세로 칸
   run();
