@@ -174,7 +174,7 @@
     PV = null; DP = []; var ys = []; for (var i = y; i > y - 7; i--) ys.push(i);
     B.innerHTML = '<div class="row hd"><b>' + esc(c.name) + '</b><span class="lk" data-a="home">돌아가기</span></div>' +
       (c.g.length ? '<div class="sub" style="margin-top:4px">이미 추린 고객: ' + c.g.map(function (g) { return esc(g.label); }).join(' / ') + '</div>' : '') +
-      '<div class="row"><button class="on">조건으로 추리기</button><button data-a="dir" data-c="' + cid + '">한 명씩 고르기</button></div>' +
+      '<div class="row"><button class="on">조건으로 추리기</button><button data-a="dir" data-c="' + cid + '">한 명씩 고르기</button><button data-a="paste" data-c="' + cid + '">조건 붙여넣기</button></div>' +
       '<div class="row"><span class="l">구매 연도</span>' + ys.map(function (v) { return '<button data-a="yr" data-y="' + v + '">' + v + '</button>'; }).join('') + '</div>' +
       '<div class="row"><span class="l">기간</span><input type="date" data-f="from" max="' + t + '"> ~ <input type="date" data-f="to" max="' + t + '"></div>' +
       '<div class="row"><span class="l">상품</span>' + KIND.map(function (k) { return '<button data-a="kd" data-k="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>' +
@@ -206,7 +206,7 @@
   function direct(cid) {
     var c = find(load(), cid);
     B.innerHTML = '<div class="row hd"><b>' + esc(c.name) + '</b><span class="lk" data-a="home">돌아가기</span></div>' +
-      '<div class="row"><button data-a="pick" data-c="' + cid + '">조건으로 추리기</button><button class="on">한 명씩 고르기</button></div>' +
+      '<div class="row"><button data-a="pick" data-c="' + cid + '">조건으로 추리기</button><button class="on">한 명씩 고르기</button><button data-a="paste" data-c="' + cid + '">조건 붙여넣기</button></div>' +
       '<div class="row"><span class="l">고객 찾기</span><input data-dq placeholder="이름 2글자 이상, 또는 번호 4자리 이상" style="flex:1"></div><div data-dr></div>' +
       '<div class="bx" data-dl></div>';
     var q = $('[data-dq]'); q.oninput = function () { clearTimeout(dt); dt = setTimeout(function () { hunt(cid, q.value.trim()); }, 400); }; q.focus(); picked(cid);
@@ -349,6 +349,75 @@
   }
   act.keep = function () { store(''); };
   act.past = function () { var v = $('[data-sd]').value; if (!isD(v) || v > now()) return fail('보낸 날을 확인해 주세요.'); store(v); };
+
+  // ── 조건 붙여넣기: 여러 조건을 글로 받아 순서대로 추리고(앞 조건에 나온 고객은 뒤에서 빠짐), 날짜별 명단으로 똑같이 나눔
+  // 나누기: 4일 / 시작: 2026-12-28 / 최근 문자: 14일 빼기 / 2026 / 가방 전체 / Bayswater (한 줄에 조건 하나)
+  var BK = null; // { cid, days, from, rec, L:[{ f, lb, R, off, p, s }] }
+  var dow = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8) + '(' + '일월화수목금토'[par(s).getDay()] + ')'; };
+  function terms(t) {
+    var o = { days: 1, from: now(), rec: 0, L: [] };
+    t.split('\n').forEach(function (x) {
+      x = x.replace(/\s+/g, ' ').trim(); if (!x || /^```/.test(x)) return;
+      var m = x.match(/^(나누기|시작|최근 문자)\s*[:：]\s*(.+)$/), bad = '이 줄을 읽지 못했어요: ' + x;
+      if (m) {
+        var v = m[2], n = parseInt(v, 10);
+        if (m[1] === '시작') { if (!isD(v) || isNaN(par(v)) || fmt(par(v)) !== v) throw bad; o.from = v < now() ? now() : v; }
+        else if (!(n >= 0) || (m[1] === '나누기' && (n < 1 || n > 14))) throw bad; else if (m[1] === '나누기') o.days = n; else o.rec = n;
+        return;
+      }
+      var a = x.split('/').map(function (v) { return v.trim(); }), y = a[0].match(/^(20\d\d)년?$/), r = a[0].match(/^(\d{4}-\d\d-\d\d) ?~ ?(\d{4}-\d\d-\d\d)$/), k = a[1] || '';
+      var kd = /^가죽/.test(k) ? 'bag' : /^가방/.test(k) ? 'allbag' : /^(지갑|소품)/.test(k) ? 'slg' : /^전체/.test(k) ? '' : null;
+      if ((!y && !r) || kd === null || a.length > 3) throw bad;
+      var f = { from: y ? y[1] + '-01-01' : r[1], to: y ? y[1] + '-12-31' : r[2], k: kd, q: a[2] || '' }; if (f.to > now()) f.to = now(); if (f.from > f.to) throw bad;
+      o.L.push({ f: f, lb: (y ? y[1] + '년' : a[0]) + ' ' + KIND.filter(function (z) { return z[0] === kd; })[0][1].replace(/\(.*/, '') + (f.q ? ' · ' + f.q : '') });
+    });
+    if (!o.L.length) throw '조건이 없어요. 받은 글을 통째로 붙여넣어 주세요.';
+    return o;
+  }
+  act.paste = function (b) {
+    if (busy) return; var c = find(load(), b.dataset.c), at = ' data-c="' + c.id + '"'; PV = null; BK = null;
+    B.innerHTML = '<div class="row hd"><b>' + esc(c.name) + '</b><span class="lk" data-a="home">돌아가기</span></div>' +
+      '<div class="row"><button data-a="pick"' + at + '>조건으로 추리기</button><button data-a="dir"' + at + '>한 명씩 고르기</button><button class="on">조건 붙여넣기</button></div>' +
+      '<textarea data-tm style="height:170px" placeholder="Claude에게 받은 조건 글을 통째로 붙여넣으세요"></textarea>' +
+      '<div class="row"><button class="m w" data-a="bgo"' + at + '>명단 만들기</button></div><div data-out></div>'; $('[data-tm]').focus();
+  };
+  act.bgo = async function (b) {
+    if (busy) return; var er = $('.fail'), o = $('[data-out]'), K; if (er) er.remove(); BK = null; o.innerHTML = '';
+    K = terms($('[data-tm]').value); K.cid = b.dataset.c;
+    busy = true; b.disabled = true; o.innerHTML = '<div class="sub" style="padding:16px;text-align:center">세원 판매 내역 조회 중… <b data-pc>0</b>%</div>';
+    try {
+      for (var i = 0; i < K.L.length; i++) {
+        var f = K.L[i].f, e = add(f.to, 90); if (e > now()) e = now();
+        K.L[i].R = await rows(f.from, e, function (n) { var x = $('[data-pc]'); if (x) x.textContent = Math.round((i * 100 + n) / K.L.length); });
+        if (!o.isConnected) return; if (!K.L[i].R.length) throw K.L[i].lb + ': 판매 내역이 없어요. 세원에 로그인되어 있는지 확인해 주세요.';
+      }
+      BK = K; bview();
+    } catch (x) { if (o.isConnected) { o.innerHTML = ''; fail(typeof x === 'string' ? x : '세원 조회가 끊겼어요. 로그인을 확인하고 다시 눌러 주세요.'); } }
+    finally { busy = false; b.disabled = false; }
+  };
+  function bcalc() { // 저장할 때도 다시 계산해서, 그사이 보낸 고객·수신 거부가 들어가지 않게 함
+    var d = load(), c = find(d, BK.cid), all = []; if (!c) throw '이 문자가 지워졌어요.';
+    BK.L.forEach(function (x) {
+      if (x.off) { x.p = []; x.s = null; return; } var f = { from: x.f.from, to: x.f.to, k: x.f.k, q: x.f.q, rec: BK.rec };
+      var v = people(x.R, f, d, { id: c.id, sent: c.sent, g: c.g.concat([{ p: all }]) }); x.p = v.p; x.s = v.s; all = all.concat(v.p);
+    });
+    var out = [], at = 0; for (var i = 0; i < BK.days; i++) { var n = Math.floor(all.length / BK.days) + (i < all.length % BK.days ? 1 : 0); if (n) out.push({ lb: (BK.days > 1 ? i + 1 + '일차 ' : '') + dow(add(BK.from, i)), p: all.slice(at, at + n) }); at += n; }
+    return { n: all.length, days: out };
+  }
+  function bview() {
+    var v = bcalc();
+    $('[data-out]').innerHTML = '<div class="bx"><b style="font-size:16px;color:' + C + '">모두 ' + v.n + '명</b>' + (v.n ? ' <span class="sub">' + v.days.map(function (x) { return '<span class="nw">' + x.lb + ' <b>' + x.p.length + '명</b></span>'; }).join(' · ') + '</span>' : '') +
+      '<div style="margin-top:6px">' + BK.L.map(function (x, i) {
+        return '<div class="pp" style="align-items:center' + (x.off ? ';opacity:.5' : '') + '"><span>' + (i + 1) + '. ' + esc(x.lb) + (x.s && x.s.rec ? ' <span class="sub nw">최근 문자 받아 뺌 ' + x.s.rec + '명</span>' : '') + '</span><b class="nw">' + (x.off ? '뺐어요' : x.p.length + '명') + '</b><span class="lk" data-a="boff" data-i="' + i + '">' + (x.off ? '넣기' : '빼기') + '</span></div>'; }).join('') + '</div>' +
+      '<div class="sub" style="margin-top:6px">위 순서대로 먼저 보내요. 여러 조건에 맞는 고객은 앞 조건에서 한 번만 세요.</div>' +
+      '<div class="row"><button class="m w" data-a="bkeep"' + (v.n ? '' : ' disabled') + '>' + (v.days.length > 1 ? v.days.length + '일 명단 저장' : '명단 저장') + '</button></div></div>';
+  }
+  act.boff = function (b) { if (busy || !BK) return; var x = BK.L[+b.dataset.i]; x.off = !x.off; bview(); };
+  act.bkeep = function () {
+    if (!BK) return; var v = bcalc(), id = BK.cid;
+    mut(function (d) { var c = find(d, id); v.days.forEach(function (x) { c.g.push({ id: uid(), label: x.lb, at: now(), p: x.p.map(function (p) { return { ph: p.ph, nm: p.nm, d: p.d, it: p.it }; }) }); }); }); BK = null; home();
+  };
+  $('[data-b]').addEventListener('input', function (e) { if (e.target.matches('[data-tm]') && !busy) { BK = null; $('[data-out]').innerHTML = ''; } });
 
   // ── 명단 보기
   function list(cid, gid) {
