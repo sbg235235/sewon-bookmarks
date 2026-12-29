@@ -449,11 +449,11 @@
     draw();
   }
 
-  // 데일리([엑셀]을 누르면 엑셀 입력 아래에 같이 나옴): 팀즈에 올리는 하루 리포트 (양식은 매장 대시보드와 같음: 금~일은 짧게, 월~목은 길게). 매출·전년 매출은 세원, 타겟은 저장된 값, 트래픽은 직접 적음(이 PC에만 저장)
+  // 데일리([엑셀]을 누르면 엑셀 입력 아래에 같이 나옴): 팀즈에 올리는 하루 리포트 (양식은 매장 대시보드와 같음: 금~일은 짧게, 월~목은 길게). 매출·전년 매출은 세원, 타겟은 저장된 값, 트래픽·액션 내용·사유는 직접 적음(이 PC에만 저장)
   function dailyBox(T) {
     var box = P.querySelector('[data-dr]'), KEY = 'sewon_daily', n0 = new Date(), dow = n0.getDay(), long = dow >= 1 && dow <= 4, L = (n0.getMonth() + 1) + '월 ' + n0.getDate() + '일';
     var today = n0.getFullYear() + '-' + ('0' + (n0.getMonth() + 1)).slice(-2) + '-' + ('0' + n0.getDate()).slice(-2), built = false, cnt = null; // cnt: 공유 엑셀용 오늘 수량·영수증 수
-    var F = [['tr', '트래픽'], ['real', '실입점'], ['lytr', '전년 트래픽'], ['target', '타겟'], ['sales', '매출'], ['ly', '전년 매출']], MINE = ['tr', 'real', 'lytr', 'target'];
+    var F = [['tr', '트래픽'], ['real', '실입점'], ['lytr', '전년 트래픽'], ['target', '타겟'], ['sales', '매출'], ['ly', '전년 매출']], MINE = ['tr', 'real', 'lytr', 'target'].concat(long ? ['action', 'reason'] : []); // 직접 적은 칸: 오늘 하루 동안 이 PC에 저장
     var el = function (k) { return box.querySelector('[data-f="' + k + '"]'); };
     var num = function (k) { var s = el(k).value.replace(/[^\d-]/g, ''); return s === '' || s === '-' ? null : +s; };
     var won = function (n) { return n == null ? '' : T.won(n); };
