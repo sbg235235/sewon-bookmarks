@@ -162,6 +162,27 @@
     });
     return Object.keys(G).map(function (k) { return G[k]; }).sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : b.n - a.n; });
   }
+  // 전표로 뽑은 기록(이 PC localStorage sewon_slip_done, 2주): g['날짜|매장'] = 등록분에서 뽑은 수량, p['날짜|매장'] = 등록 전에 챙긴 상태로 뽑은 수량(나중에 등록되면 그만큼 뺌). 값은 { '품번|사이즈': 수량 }
+  function led() { var o = {}; try { o = JSON.parse(localStorage.getItem('sewon_slip_done') || '{}') || {}; } catch (e) {} ['g', 'p'].forEach(function (k) { o[k] = o[k] || {}; Object.keys(o[k]).forEach(function (d) { if (d.slice(0, 10) < ymd(15)) delete o[k][d]; }); }); return o; }
+  var keep = function (o) { try { localStorage.setItem('sewon_slip_done', JSON.stringify(o)); } catch (e) {} };
+  var shop = function (t) { var k = OUT.filter(function (o) { return t.replace(/\s/g, '').indexOf(o[1]) >= 0; })[0]; return k ? k[0] : t; };
+  function fresh(G) { // 묶음마다 아직 안 뽑은 것(rest)과 개수(left)를 셈. 등록 전에 뽑은 것은 뽑은 날 이후 등록분에서 오래된 날부터 뺌
+    var o = led(); G.slice().reverse().forEach(function (g) {
+      var sh = shop(g.to), dn = o.g[g.day + '|' + sh] || {}; g.key = g.day + '|' + sh; g.rest = {}; g.left = 0; g.used = [];
+      Object.keys(g.i).forEach(function (k) {
+        var x = g.i[k], n = Math.max(0, x.k - (dn[k] || 0));
+        Object.keys(o.p).sort().forEach(function (d) { if (d.slice(11) !== sh || d.slice(0, 10) > g.day || !o.p[d][k] || !n) return; var t = Math.min(n, o.p[d][k]); n -= t; o.p[d][k] -= t; g.used.push([d, k, t]); });
+        if (n) { g.rest[k] = { code: x.code, color: x.color, size: x.size, k: n, np: 0 }; g.left += n; }
+      });
+    });
+    return G;
+  }
+  function mark(g, V, to) { // 인쇄 창을 띄운 것을 뽑은 것으로 기록
+    var o = led(), k, m;
+    if (g) { m = o.g[g.key] = {}; Object.keys(g.i).forEach(function (i) { m[i] = g.i[i].k; }); g.used.forEach(function (u) { if (o.p[u[0]]) o.p[u[0]][u[1]] -= u[2]; }); }
+    else { k = today + '|' + to; m = o.p[k] = o.p[k] || {}; V.forEach(function (x) { var i = x.code + '|' + x.size; m[i] = Math.max(m[i] || 0, x.k); }); }
+    keep(o);
+  }
   async function prices(V) { // 다 보낸 상품은 재고 목록에 없으니 세원 가격 조회로 현재가를 채움
     var T = V.slice(); await Promise.all([0, 1, 2, 3, 4, 5].map(async function () {
       for (var x; (x = T.shift());) {
@@ -194,21 +215,28 @@
     var G = [], sel = o.elements.src, ok = o.querySelector('.m'), tg = busy ? 0 : L.reduce(function (n, x) { return n + got(x); }, 0), to = $('[data-to]'), now = tg ? '<option value="now">지금 챙긴 것 · ' + esc(to.options[to.selectedIndex].text) + ' · ' + tg + '개</option>' : '';
     sel.innerHTML = now + '<option value="" disabled' + (now ? '' : ' selected') + '>반출등록한 것 불러오는 중…</option>'; ok.disabled = !now;
     sent().then(function (r) {
-      G = r; var v = sel.value; sel.innerHTML = now + G.map(function (g, i) { return '<option value="' + i + '">' + md(g.day) + ' 등록 · ' + esc(g.to) + ' · ' + g.n + '개</option>'; }).join('') + (G.length ? '' : '<option value="" disabled' + (now ? '' : ' selected') + '>최근 2주 반출등록한 것이 없어요</option>');
+      var v = sel.value; G = []; fresh(r).forEach(function (g) { // 일부만 뽑았으면 '새로 등록한 것'과 '전체'를 둘 다
+        var h = md(g.day) + ' 등록 · ' + g.to + ' · ';
+        if (g.left && g.left < g.n) G.push({ g: g, i: g.rest, t: h + '새로 등록한 ' + g.left + '개만' });
+        G.push({ g: g, i: g.i, old: g.left < g.n, t: (g.left ? '' : '✓ 인쇄함 · ') + h + (g.left && g.left < g.n ? '전체 ' : '') + g.n + '개' + (g.left < g.n ? ' 다시' : '') });
+      });
+      G = G.filter(function (c) { return !c.old; }).concat(G.filter(function (c) { return c.old; })); // 안 뽑은 것 먼저
+      sel.innerHTML = now + G.map(function (c, i) { return '<option value="' + i + '">' + esc(c.t) + '</option>'; }).join('') + (G.length ? '' : '<option value="" disabled' + (now ? '' : ' selected') + '>최근 2주 반출등록한 것이 없어요</option>');
       if (v === 'now') sel.value = v; ok.disabled = !now && !G.length;
     }, function () { sel.innerHTML = now + '<option value="" disabled' + (now ? '' : ' selected') + '>반출등록한 것을 불러오지 못했어요</option>'; });
     o.elements.memo.focus();
   };
-  async function print(g) { // g: 반출등록한 묶음. 없으면 지금 챙긴 것
+  async function print(c) { // c: { g 반출등록한 묶음, i 그중 뽑을 것 }. 없으면 지금 챙긴 것
+    var g = c && c.g;
     var to = $('[data-to]').value, nm = OUT.filter(function (o) { return o[0] === to; })[0][1] + ' ' + to, V, day = today;
     if (g) {
       var k = OUT.filter(function (o) { return g.to.replace(/\s/g, '').indexOf(o[1]) >= 0; })[0]; nm = g.to + (k && g.to.indexOf(k[0]) < 0 ? ' ' + k[0] : ''); day = g.day;
-      V = Object.keys(g.i).map(function (k) { return g.i[k]; }); note('전표를 만드는 중…'); await prices(V); if (!P.isConnected) return;
+      V = Object.keys(c.i).map(function (k) { return c.i[k]; }); note('전표를 만드는 중…'); await prices(V); if (!P.isConnected) return;
     } else V = L.filter(got).map(function (x) { return { code: x.code, size: x.size, k: got(x), np: x.np }; });
     V.sort(function (a, b) { return a.code < b.code ? -1 : 1; }); if (!V.length) return; var nop = V.filter(function (x) { return !x.np; }).length;
     var old = P.querySelector('iframe[data-slip]'); if (old) old.remove();
     var f = D.createElement('iframe'); f.setAttribute('data-slip', '1'); f.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:900px;border:0';
-    f.onload = function () { f.contentWindow.focus(); f.contentWindow.print(); }; f.srcdoc = slip(V, nm, T, day); P.appendChild(f);
+    f.onload = function () { mark(g, V, to); f.contentWindow.focus(); f.contentWindow.print(); }; f.srcdoc = slip(V, nm, T, day); P.appendChild(f);
     note(nop ? '가격을 찾지 못한 품번 ' + nop + '개는 소비자가와 합계 금액이 빈칸이에요.' : '반출등록을 저장한 뒤에도 [이동전표 인쇄]에서 다시 뽑을 수 있어요.');
   }
   // 보여 줄 목록: 엑셀이 있으면 그 품번만, 없으면 가격인하·MFS 전체. 한 품번에 사이즈가 여럿이면 엑셀 수량을 차례로 나눔
