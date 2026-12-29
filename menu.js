@@ -22,13 +22,14 @@
       ['매장 이동', 'move.js'],
       ['재고 실사', 'silsa.js']
     ]],
-    ['리포트', '주간 · 전년 · 판매 내역 · 타겟', [
+    ['리포트', '주간 · 전년 · 판매 내역 · 타겟 · 미팅', [
       ['주간 리포트', 'weekly.js'],
       ['보고 글', 'weekly-note.js'],
       ['전년 동요일 비교', 'yoy.js'],
       ['판매 내역 복사', 'sales-list.js'],
       ['신규/기존 구분', 'new-existing.js'],
-      ['타겟 달성', 'target.js']
+      ['타겟 달성', 'target.js'],
+      ['미팅', 'meeting.js']
     ]]
   ];
   var ID = 'sewon_menu';
@@ -179,7 +180,7 @@
     hh += '<button data-back="1" title="' + (past.length ? tabName(past[past.length - 1]) : '세원 메뉴') + '(으)로" style="margin-left:auto;padding:4px 11px;border-radius:14px;cursor:pointer;border:1px solid #bbb;background:#fff;color:#666;font:12px \'Malgun Gothic\',sans-serif">← 이전</button>';
     hh += '<button data-menu="1" title="세원 메뉴" style="padding:4px 11px;border-radius:14px;cursor:pointer;border:1px solid #bbb;background:#fff;color:#666;font:12px \'Malgun Gothic\',sans-serif">메뉴</button>';
     bar.innerHTML = hh;
-    if (pg[2].length > 5) { bar.setAttribute('data-many', '1'); bar.style.gap = '3px'; Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) { b.style.fontSize = '11px'; b.style.padding = '4px 6px'; }); } // 탭이 많은 리포트도 한 줄에
+    if (pg[2].length > 5) { bar.setAttribute('data-many', '1'); bar.style.gap = '3px'; Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) { b.style.fontSize = '11px'; b.style.padding = '4px 5px'; }); } // 탭이 많은 리포트도 한 줄에
     bar.onclick = function (e) {
       var b = e.target.closest && e.target.closest('button');
       if (!b) return;
@@ -214,7 +215,7 @@
       '#__pbx #__pb_go,#yn_weekly #yn_wk_go,#yn_yoy_panel #yg,#yn_salelist #yn_sl_go,#nvx_panel #nvx_go,#yn_salelist #yn_sl_cp,#nvx_panel #nvx_cp{background:#6b3d8f!important;color:#fff!important}' +
       // 탭 줄 단추는 원래 모양 유지
       each(L, ' .sewon_tabs button') + '{height:27px;padding:0 ' + (PAGES[3][2].length > 5 ? 8 : 11) + 'px!important;border-radius:14px!important;background:#fff!important}' +
-      each(L, ' .sewon_tabs[data-many] button') + '{padding:0 6px!important;font-size:11px!important}' +
+      each(L, ' .sewon_tabs[data-many] button') + '{padding:0 5px!important;font-size:11px!important}' +
       each(L, ' .sewon_tabs button[style*="cursor:default"]') + '{background:#6b3d8f!important;color:#fff!important}' +
       each(L, ' .sewon_tabs button[data-back]') + '{margin-left:auto!important}' + each(L, ' .sewon_tabs button[data-back], .sewon_tabs button[data-menu]') + '{border-color:#bbb!important;color:#666!important;font-weight:normal!important}' +
       // 표: 이름·금액이 세로로 쪼개지지 않게
@@ -290,7 +291,7 @@
     cur = state;
     // 이미 떠 있는 기능 패널은 먼저 닫기 (기능 코드가 '이미 있으면 닫기'로 동작하는 경우 대비)
     var KNOWN = ['__cust', '__rtauto', 'yn-quick', '__smsPanel', '__smsQR', '__pbx', 'sewon_stock_gallery', 'sewon_all_stock', 'sewon_promo', 'sewon_move', 'sewon_tgt', 'sewon_notice', 'sewon_camp', 'sewon_price_quiz',
-      'yn_yoy_panel', 'yn_weekly', 'sewon_weeknote', 'sewon_silsa', 'yn_salelist', 'nvx_panel'];
+      'yn_yoy_panel', 'yn_weekly', 'sewon_weeknote', 'sewon_meeting', 'sewon_silsa', 'yn_salelist', 'nvx_panel'];
     liveFrames().forEach(function (w) {
       KNOWN.forEach(function (id) { try { var o = w.document.getElementById(id); if (o) o.remove(); } catch (e) {} });
     });
