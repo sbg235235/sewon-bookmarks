@@ -473,14 +473,16 @@
   function list(cid, gid) {
     var d = load(), c = find(d, cid), g = grp(c, gid), l = left(d, c, g).length, at = ' data-c="' + cid + '" data-g="' + gid + '"';
     B.innerHTML = '<div class="row hd"><b>' + esc(c.name) + '</b><span class="lk" data-a="home">돌아가기</span></div><div class="sub">' + esc(g.label) + ' · ' + g.p.length + '명 중 ' + cnt(c, g) + '명 보냄</div>' +
-      '<div class="row"><button class="m w" data-a="send"' + at + (l ? '' : ' disabled') + '>' + (l ? '남은 ' + l + '명 QR 보내기' : '모두 보냈어요') + '</button></div>' + (l ? '<div class="row"><span class="l" style="width:auto;white-space:nowrap">프로모션 상품 산 고객 빼기</span><button data-a="dq" data-n="0"' + at + '>' + (now().slice(0, 4) - 1) + '년부터 전체</button><button data-a="dq" data-n="30"' + at + '>최근 30일</button></div><div data-dqo></div>' : '') + '<div class="list" style="max-height:none">' + g.p.map(function (p) {
+      '<div class="row"><button class="m w" data-a="send"' + at + (l ? '' : ' disabled') + '>' + (l ? '남은 ' + l + '명 QR 보내기' : '모두 보냈어요') + '</button></div>' + (l ? '<div class="row"><span class="l" style="width:auto;white-space:nowrap">프로모션 상품 산 고객 빼기</span><button data-a="dq" data-n="0"' + at + '>' + (now().slice(0, 4) - 1) + '년부터 전체</button><button data-a="dq" data-n="30"' + at + '>최근 30일</button></div><div class="row"><span class="l" style="width:auto;white-space:nowrap">같이 뺄 라인</span><input data-ln value="' + esc(localStorage.getItem(KEY + '_line') || 'Alexa, Mini Zipped Bayswater') + '" title="색상·할인과 상관없이 이 이름이 들어간 상품을 산 고객도 찾아요. 쉼표로 여러 개, 영어 상품명" style="flex:1;min-width:0"></div><div data-dqo></div>' : '') + '<div class="list" style="max-height:none">' + g.p.map(function (p) {
         var s = c.sent[p.ph], n = d.no[p.ph], pa = at + ' data-p="' + p.ph + '"';
         return '<div class="pp"><span><b>' + esc(p.nm) + '</b> <span class="nw">' + tel(p.ph) + '</span><br><span class="sub">' + esc(p.it) + '</span></span><span style="text-align:right">' + (s ? '<b class="ok nw">' + s + ' 보냄</b><br><span class="lk" data-a="undo"' + pa + '>취소</span>' : n ? '<span class="tag">수신 거부</span>' : '<button data-a="one"' + pa + '>QR</button>') + '</span></div>';
       }).join('') + '</div><div style="margin-top:8px;text-align:right"><span class="lk" data-a="delg"' + at + '>안 보낸 고객만 지우기</span> &nbsp; <span class="lk" data-a="redo"' + at + ' title="문자는 그대로 두고 보냄 표시만 없앰">보낸 기록만 지우기</span> &nbsp; <span class="lk" data-a="dela"' + at + '>명단 통째로 지우기</span></div><div class="sub" style="text-align:right;margin-top:4px">기록을 지우면 다시 보낼 고객으로 바뀌어요. 이미 간 문자는 취소되지 않아요.</div>';
   }
+  // ③ '같이 뺄 라인' 칸의 이름이 들어간 상품을 산 사람(색상·할인 상관없이)
   // 프로모션 상품을 산 고객: ① 할인(할인·가격인하·MFS 등)받아 산 사람 ② 오늘 기준 할인 중인 품번을 전에 정가로 산 사람. 세원 판매에서 찾아 보여 주고, 체크한 사람만 안 보낸 명단에서 뺌. 반품한 상품은 안 침
   act.dq = async function (b) {
-    if (busy) return; var cid = b.dataset.c, gid = b.dataset.g, o = $("[data-dqo]"), t = now(), a = +b.dataset.n ? add(t, -b.dataset.n) : (t.slice(0, 4) - 1) + '-01-01', R;
+    if (busy) return; var cid = b.dataset.c, gid = b.dataset.g, o = $("[data-dqo]"), LV = $('[data-ln]').value.trim(), LN = LV.toLowerCase().split(',').map(function (v) { return v.trim(); }).filter(Boolean), t = now(), a = +b.dataset.n ? add(t, -b.dataset.n) : (t.slice(0, 4) - 1) + '-01-01', R;
+    localStorage.setItem(KEY + '_line', LV || ' '); var line = function (x) { return LN.some(function (v) { return (x.n || '').toLowerCase().indexOf(v) >= 0; }); };
     busy = true; o.innerHTML = '<div class="sub" style="padding:8px">세원 판매 내역 조회 중… <b data-pc>0</b>%</div>';
     try { R = await rows(a, t, function (n) { var x = $('[data-pc]'); if (x) x.textContent = n; }); if (!R.length) throw 0; }
     catch (e) { if (o.isConnected) o.innerHTML = '<div class="er">판매 내역을 불러오지 못했어요. 세원 로그인을 확인해 주세요.</div>'; return; }
@@ -494,12 +496,12 @@
         var pc = $('[data-pc]'); if (pc) pc.textContent = Math.round(i2 / Q.length * 100); }
     })); } finally { busy = false; }
     if (!o.isConnected) return;
-    R.forEach(function (x) { if ((!OFF.test(x.k) && !on[x.c]) || /^ZAX/.test(x.c)) return; var m = by[x.ph] = by[x.ph] || {}, i = m[x.c] = m[x.c] || { q: 0, d: '', n: x.n || x.c, k: OFF.test(x.k) ? x.k : '정가 · 지금 할인 중' }; i.q += x.q; if (x.q > 0 && x.d > i.d) i.d = x.d; });
+    R.forEach(function (x) { if ((!OFF.test(x.k) && !on[x.c] && !line(x)) || /^ZAX/.test(x.c)) return; var m = by[x.ph] = by[x.ph] || {}, i = m[x.c] = m[x.c] || { q: 0, d: '', n: x.n || x.c, k: OFF.test(x.k) ? x.k : on[x.c] ? '정가 · 지금 할인 중' : '같은 라인' }; i.q += x.q; if (x.q > 0 && x.d > i.d) i.d = x.d; });
     var L = left(d, c, grp(c, gid)).map(function (p) { var m = by[p.ph] || {}; return { p: p, i: Object.keys(m).map(function (k) { return m[k]; }).filter(function (i) { return i.q > 0 && i.d; }) }; }).filter(function (x) { return x.i.length; });
     var at = ' data-c="' + cid + '" data-g="' + gid + '"', all = left(d, c, grp(c, gid)).length;
-    o.innerHTML = L.length ? '<div class="bx"><b style="color:' + C + '">남은 ' + all + '명 중 ' + L.length + '명이 프로모션 상품을 샀어요</b><div class="sub">' + a.replace(/-/g, '.') + ' ~ ' + t.slice(5).replace('-', '.') + ' · 뺄 고객만 체크해 두세요</div>' + L.map(function (x) {
+    o.innerHTML = L.length ? '<div class="bx"><b style="color:' + C + '">남은 ' + all + '명 중 ' + L.length + '명을 빼면 돼요</b><div class="sub">' + a.replace(/-/g, '.') + ' ~ ' + t.slice(5).replace('-', '.') + ' · 뺄 고객만 체크해 두세요</div>' + L.map(function (x) {
       return '<label class="pp" style="cursor:pointer"><span><b>' + esc(x.p.nm) + '</b> <span class="nw">' + tel(x.p.ph) + '</span><br><span class="sub">' + x.i.map(function (i) { return sd(i.d) + ' ' + esc(i.n) + ' (' + esc(i.k) + ')'; }).join(', ') + '</span></span><input type="checkbox" checked data-dx="' + x.p.ph + '" style="flex:none;width:18px;height:18px"></label>';
-    }).join('') + '<div class="row"><button class="m w" data-a="dqx"' + at + '>체크한 ' + L.length + '명 빼기</button></div></div>' : '<div class="sub" style="padding:8px">' + a.replace(/-/g, '.') + ' ~ ' + t.slice(5).replace('-', '.') + '에 프로모션 상품을 산 고객이 이 명단에 없어요.</div>';
+    }).join('') + '<div class="row"><button class="m w" data-a="dqx"' + at + '>체크한 ' + L.length + '명 빼기</button></div></div>' : '<div class="sub" style="padding:8px">' + a.replace(/-/g, '.') + ' ~ ' + t.slice(5).replace('-', '.') + '에 프로모션 상품이나 적은 라인을 산 고객이 이 명단에 없어요.</div>';
     if (fail2) o.insertAdjacentHTML('afterbegin', '<div class="er">할인 여부를 확인하지 못한 품번이 ' + fail2 + '개 있어요. 다시 눌러 주세요.</div>');
     o.onchange = function () { var n = o.querySelectorAll('[data-dx]:checked').length, x = o.querySelector('[data-a=dqx]'); x.textContent = '체크한 ' + n + '명 빼기'; x.disabled = !n; };
   };
