@@ -148,7 +148,7 @@
       'h1{font:bold 17pt Batang,"Noto Serif CJK KR",serif;letter-spacing:3mm;text-indent:3mm;text-align:center;line-height:9mm;width:max-content;margin:0 auto;border-bottom:.8mm double #000}.k{position:absolute;right:8mm;top:8mm;border:.3mm solid #000;font-size:8.5pt;font-weight:bold;padding:.4mm 1.2mm}' +
       '.top{display:flex;justify-content:space-between;align-items:flex-end;font-size:9pt;line-height:5mm;margin:2mm 0 1.2mm;white-space:nowrap}.box{flex:1;min-height:0;border:.4mm solid #000;display:flex;flex-direction:column}table{border-collapse:collapse;width:100%;table-layout:fixed}' +
       'td,th{border:.15mm solid #000;text-align:center;font-weight:normal;white-space:nowrap;overflow:hidden}tr>:first-child{border-left:0}tr>:last-child{border-right:0}.i thead th{height:6.5mm;font-size:8pt;border-top:0}.i tbody td{height:var(--h);line-height:1}.i .r{text-align:right;padding-right:1mm}.i .sum td{border-top:.4mm solid #000;border-bottom:.4mm solid #000;font-weight:bold;font-size:10pt}' +
-      '.mt{font-size:11pt;line-height:1.35;padding:.5mm 4mm 0;overflow-wrap:anywhere}.memo{overflow:hidden;flex:1;min-height:0;font-size:8.5pt;padding:1mm 2mm}.info{font-size:6.5pt;line-height:1.35;padding:0 2mm 1mm}.g th{height:5.5mm;font-size:8.5pt;border-top:.4mm solid #000}.g td{height:7mm;font-size:8pt}.g tr:last-child td{border-bottom:0}.mk{text-align:right;font-size:10pt;line-height:5mm;padding-top:1mm}</style></head><body>' + out + '</body></html>';
+      '.mt{font-size:11pt;line-height:1.35;padding:.5mm 4mm 0;overflow-wrap:anywhere}.memo{overflow:hidden;flex:1;min-height:0;font-size:8.5pt;padding:1mm 2mm}.info{font-size:6pt;letter-spacing:-.05mm;word-break:keep-all;line-height:1.45;padding:0 2mm 1mm}.g th{height:5.5mm;font-size:8.5pt;border-top:.4mm solid #000}.g td{height:7mm;font-size:8pt}.g tr:last-child td{border-bottom:0}.mk{text-align:right;font-size:10pt;line-height:5mm;padding-top:1mm}</style></head><body>' + out + '</body></html>';
   }
   // 반출등록한 내역(이동 내역 P03041FR 조회): 날짜·받는 매장별로 묶음. c[1] 품번 c[2] 컬러 c[3] 사이즈 c[4] 수량 c[5] 보낸 매장 c[8] 받는 매장 c[11] 반출일 c[13] 상태
   async function sent() {
@@ -187,7 +187,11 @@
     var T = V.slice(); await Promise.all([0, 1, 2, 3, 4, 5].map(async function () {
       for (var x; (x = T.shift());) {
         var a = (A || []).filter(function (y) { return y.code === x.code && y.size === x.size; })[0]; if (a && a.np) { x.np = a.np; continue; }
-        try { var m = (await dec(await fetch('/mulberry/00_Common/lib/CommInfoPrcs.asp?mode=price&styleno=' + encodeURI(x.code) + '&color=' + encodeURI(x.color) + '&size=' + encodeURI(x.size) + '&sdate=' + today.replace(/-/g, '') + '&type=0', { credentials: 'include' }))).match(/txt_nprice\.value\s*=\s*addComma\("([^"]*)"\)/); x.np = m ? num(m[1]) : 0; } catch (e) {}
+        try { // 품번 조회 창과 같은 목록: SetValue('단종', '품번', '이름', …, '최초가'[5], '현재가'[6])
+          (await dec(await fetch('/mulberry/00_Common/Popup/Pop_Style_Reg.asp?txt_styleno=' + encodeURIComponent(x.code) + '&sdate=', { credentials: 'include' }))).replace(/SetValue\(([^)]*)\)/g, function (_, v) {
+            var c = (v.match(/'([^']*)'/g) || []).map(function (y) { return y.slice(1, -1).trim(); }); if (c.length >= 7 && c[1].toUpperCase() === x.code) x.np = num(c[6]) || x.np;
+          });
+        } catch (e) {}
       }
     }));
   }
