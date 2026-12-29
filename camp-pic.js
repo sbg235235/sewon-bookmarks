@@ -29,6 +29,13 @@
     var lo = function (L) { for (var i = 0; i < L.length; i++) if (L[i] > 5) return i; return 0; }, hi = function (L) { for (var i = L.length - 1; i >= 0; i--) if (L[i] > 5) return i; return L.length - 1; };
     return { c: c, x: lo(col), y: lo(row), w: Math.max(50, hi(col) - lo(col)), h: Math.max(50, hi(row) - lo(row)) };
   }
+  // 제목 글씨체 [값, 이름, 글꼴, 굵기]. 무료 글꼴(OFL)을 jsdelivr에서 받아 이 창에서만 씀. 못 받으면 Georgia로 나옴
+  var FT = window.sewonPicFonts = [['eb-garamond', '클래식', 'sewon eb', 400], ['cinzel', '우아한', 'sewon cz', 400], ['jost', '깔끔한', 'sewon jo', 400]], got = {};
+  var fam = function (k) { var f = FT.filter(function (x) { return x[0] === k; })[0] || FT[0]; return '"' + f[2] + '",Georgia,"Malgun Gothic",serif'; };
+  window.sewonPicFont = function (k) {
+    var f = FT.filter(function (x) { return x[0] === k; })[0] || FT[0];
+    return got[f[0]] = got[f[0]] || Promise.race([new FontFace(f[2], 'url(https://cdn.jsdelivr.net/npm/@fontsource/' + f[0] + '@5.1.1/files/' + f[0] + '-latin-' + f[3] + '-normal.woff2)').load().then(function (x) { document.fonts.add(x); return true; }), new Promise(function (ok, no) { setTimeout(no, 6000); })]).catch(function () { delete got[f[0]]; return false; });
+  };
   window.sewonPic6 = 1; // 6장도 되는 새 파일인지 camp.js가 확인하는 표시
   window.sewonBagPic = async function (codes) {
     var N = codes.length > 4 ? 3 : 2, L = await Promise.all(codes.map(one)), c = document.createElement('canvas'), g; c.width = S * N; c.height = S * 2; g = c.getContext('2d'); g.fillStyle = 'rgb(' + T + ',' + T + ',' + T + ')'; g.fillRect(0, 0, S * N, S * 2); g.imageSmoothingQuality = 'high';
@@ -40,8 +47,8 @@
   };
   // 상품 사진을 하나씩 다시 놓는 템플릿 (세로 1200x1500). 밝은 배경을 곱하기로 합쳐서 칸 색이 그대로 비침
   window.sewonPicNew = { hero: 1, card: 1, color: 1, gold: 1 };
-  function lay(base, k, logo, title) {
-    var c = document.createElement('canvas'), W = 1200, H = 1500, g, L = base.cells, name = '멀버리 롯데부산본점', SF = 'Georgia,"Malgun Gothic",serif'; c.width = W; c.height = H; g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  function lay(base, k, logo, title, fk) {
+    var c = document.createElement('canvas'), W = 1200, H = 1500, g, L = base.cells, name = '멀버리 롯데부산본점', SF = fam(fk); c.width = W; c.height = H; g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.textAlign = 'center'; g.textBaseline = 'middle';
     var box = function (x, y, w, h, r) { g.beginPath(); if (r) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
     var cell = function (i, x, y, w, h, f, bg, r) { // f 칸에서 상품이 차지하는 비율
       var b = L[i], s = b.full ? Math.max(w / b.w, h / b.h) : Math.min(w * f / b.w, h * f / b.h); g.save(); box(x, y, w, h, r); g.fillStyle = bg; g.fill(); g.clip(); g.globalCompositeOperation = 'multiply'; g.filter = 'brightness(' + (b.full ? 1 : 256 / T) + ')';
@@ -67,8 +74,8 @@
     return c;
   }
   // 템플릿: 합친 사진 위에 로고(직원이 넣은 파일)나 매장 이름을 얹음. 로고 그림은 저장소에 두지 않음
-  window.sewonPicTpl = function (base, k, logo, title) {
-    if (window.sewonPicNew[k] && base.cells && base.cells.length === 4) return lay(base, k, logo, title);
+  window.sewonPicTpl = function (base, k, logo, title, fk) {
+    if (window.sewonPicNew[k] && base.cells && base.cells.length === 4) return lay(base, k, logo, title, fk);
     var c = document.createElement('canvas'), W = base.width, Q = base.height, top = k === 'title' ? 150 : 0, g; c.width = W; c.height = Q + (top ? top + 110 : 0); g = c.getContext('2d');
     g.fillStyle = 'rgb(' + T + ',' + T + ',' + T + ')'; g.fillRect(0, 0, W, c.height); g.drawImage(base, 0, top); g.textAlign = 'center'; g.textBaseline = 'middle'; g.imageSmoothingQuality = 'high'; if (k === 'plain') return c;
     var fit = function (t, font, px, max) { do { g.font = font.replace('$', px); px -= 2; } while (px > 12 && g.measureText(t).width > max); };
@@ -79,7 +86,7 @@
     };
     if (k === 'line') { g.fillStyle = '#cbc3b8'; for (var v = S; v < W; v += S) g.fillRect(v - 1, 60, 2, Q - 120); g.fillRect(60, S - 1, W - 120, 2); }
     if (k === 'frame') { g.strokeStyle = '#a08c66'; g.lineWidth = 3; g.strokeRect(26, 26, W - 52, Q - 52); g.lineWidth = 1; g.strokeRect(36, 36, W - 72, Q - 72); }
-    if (k === 'title') { fit(title, '$px Georgia,"Malgun Gothic",serif', 76, W - 160); g.fillStyle = '#333'; g.fillText(title, W / 2, 96); g.fillStyle = '#a08c66'; g.fillRect(W / 2 - 40, 156, 80, 3); mark(Q + top + 40, 400, 60); }
+    if (k === 'title') { var ls = 0.1, px = 78; do { g.font = px + 'px ' + fam(fk); g.letterSpacing = px * ls + 'px'; px -= 2; } while (px > 12 && g.measureText(title).width > W - 160); g.fillStyle = '#333'; g.fillText(title, W / 2 + parseFloat(g.letterSpacing) / 2, 94); g.letterSpacing = '0px'; g.fillStyle = '#a08c66'; g.fillRect(W / 2 - 40, 156, 80, 3); mark(Q + top + 40, 400, 60); }
     else mark(S, 430, 66, k === 'line');
     return c;
   };
