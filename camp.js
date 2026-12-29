@@ -473,11 +473,32 @@
   function list(cid, gid) {
     var d = load(), c = find(d, cid), g = grp(c, gid), l = left(d, c, g).length, at = ' data-c="' + cid + '" data-g="' + gid + '"';
     B.innerHTML = '<div class="row hd"><b>' + esc(c.name) + '</b><span class="lk" data-a="home">돌아가기</span></div><div class="sub">' + esc(g.label) + ' · ' + g.p.length + '명 중 ' + cnt(c, g) + '명 보냄</div>' +
-      '<div class="row"><button class="m w" data-a="send"' + at + (l ? '' : ' disabled') + '>' + (l ? '남은 ' + l + '명 QR 보내기' : '모두 보냈어요') + '</button></div><div class="list" style="max-height:none">' + g.p.map(function (p) {
+      '<div class="row"><button class="m w" data-a="send"' + at + (l ? '' : ' disabled') + '>' + (l ? '남은 ' + l + '명 QR 보내기' : '모두 보냈어요') + '</button></div>' + (l ? '<div class="row"><span class="l" style="width:auto;white-space:nowrap">할인 상품 산 고객 빼기</span><button data-a="dq" data-n="30"' + at + '>최근 30일</button><button data-a="dq" data-n="0"' + at + '>올해 전체</button></div><div data-dqo></div>' : '') + '<div class="list" style="max-height:none">' + g.p.map(function (p) {
         var s = c.sent[p.ph], n = d.no[p.ph], pa = at + ' data-p="' + p.ph + '"';
         return '<div class="pp"><span><b>' + esc(p.nm) + '</b> <span class="nw">' + tel(p.ph) + '</span><br><span class="sub">' + esc(p.it) + '</span></span><span style="text-align:right">' + (s ? '<b class="ok nw">' + s + ' 보냄</b><br><span class="lk" data-a="undo"' + pa + '>취소</span>' : n ? '<span class="tag">수신 거부</span>' : '<button data-a="one"' + pa + '>QR</button>') + '</span></div>';
       }).join('') + '</div><div style="margin-top:8px;text-align:right"><span class="lk" data-a="delg"' + at + '>안 보낸 고객만 지우기</span> &nbsp; <span class="lk" data-a="redo"' + at + ' title="문자는 그대로 두고 보냄 표시만 없앰">보낸 기록만 지우기</span> &nbsp; <span class="lk" data-a="dela"' + at + '>명단 통째로 지우기</span></div><div class="sub" style="text-align:right;margin-top:4px">기록을 지우면 다시 보낼 고객으로 바뀌어요. 이미 간 문자는 취소되지 않아요.</div>';
   }
+  // 할인(할인·가격인하·MFS 등)으로 산 고객을 세원 판매에서 찾아 보여 주고, 체크한 사람만 안 보낸 명단에서 뺌. 반품한 상품은 안 침
+  act.dq = async function (b) {
+    if (busy) return; var cid = b.dataset.c, gid = b.dataset.g, o = $("[data-dqo]"), t = now(), a = +b.dataset.n ? add(t, -b.dataset.n) : t.slice(0, 4) + '-01-01', R;
+    busy = true; o.innerHTML = '<div class="sub" style="padding:8px">세원 판매 내역 조회 중… <b data-pc>0</b>%</div>';
+    try { R = await rows(a, t, function (n) { var x = $('[data-pc]'); if (x) x.textContent = n; }); if (!R.length) throw 0; }
+    catch (e) { if (o.isConnected) o.innerHTML = '<div class="er">판매 내역을 불러오지 못했어요. 세원 로그인을 확인해 주세요.</div>'; return; }
+    finally { busy = false; }
+    if (!o.isConnected) return; var d = load(), c = find(d, cid), by = {};
+    R.forEach(function (x) { if (!/할인|가격인하|균일|MFS|MFO|SPECIAL/i.test(x.k) || /^ZAX/.test(x.c)) return; var m = by[x.ph] = by[x.ph] || {}, i = m[x.c] = m[x.c] || { q: 0, d: '', n: x.n || x.c, k: x.k }; i.q += x.q; if (x.q > 0 && x.d > i.d) i.d = x.d; });
+    var L = left(d, c, grp(c, gid)).map(function (p) { var m = by[p.ph] || {}; return { p: p, i: Object.keys(m).map(function (k) { return m[k]; }).filter(function (i) { return i.q > 0 && i.d; }) }; }).filter(function (x) { return x.i.length; });
+    var at = ' data-c="' + cid + '" data-g="' + gid + '"', all = left(d, c, grp(c, gid)).length;
+    o.innerHTML = L.length ? '<div class="bx"><b style="color:' + C + '">남은 ' + all + '명 중 ' + L.length + '명이 할인 상품을 샀어요</b><div class="sub">' + sd(a) + ' ~ ' + sd(t) + ' · 뺄 고객만 체크해 두세요</div>' + L.map(function (x) {
+      return '<label class="pp" style="cursor:pointer"><span><b>' + esc(x.p.nm) + '</b> <span class="nw">' + tel(x.p.ph) + '</span><br><span class="sub">' + x.i.map(function (i) { return sd(i.d) + ' ' + esc(i.n) + ' (' + esc(i.k) + ')'; }).join(', ') + '</span></span><input type="checkbox" checked data-dx="' + x.p.ph + '" style="flex:none;width:18px;height:18px"></label>';
+    }).join('') + '<div class="row"><button class="m w" data-a="dqx"' + at + '>체크한 ' + L.length + '명 빼기</button></div></div>' : '<div class="sub" style="padding:8px">' + sd(a) + ' ~ ' + sd(t) + '에 할인 상품을 산 고객이 이 명단에 없어요.</div>';
+    o.onchange = function () { var n = o.querySelectorAll('[data-dx]:checked').length, x = o.querySelector('[data-a=dqx]'); x.textContent = '체크한 ' + n + '명 빼기'; x.disabled = !n; };
+  };
+  act.dqx = function (b) {
+    var X = {}; Array.prototype.forEach.call(B.querySelectorAll('[data-dx]:checked'), function (i) { X[i.dataset.dx] = 1; });
+    mut(function (d) { var c = find(d, b.dataset.c), g = grp(c, b.dataset.g); g.p = g.p.filter(function (p) { return c.sent[p.ph] || !X[p.ph]; }); if (!g.p.length) c.g = c.g.filter(function (x) { return x !== g; }); });
+    if (grp(find(load(), b.dataset.c), b.dataset.g)) list(b.dataset.c, b.dataset.g); else home();
+  };
   act.list = function (b) { list(b.dataset.c, b.dataset.g); };
   act.undo = function (b) { mut(function (d) { delete find(d, b.dataset.c).sent[b.dataset.p]; }); var t = P.scrollTop; list(b.dataset.c, b.dataset.g); P.scrollTop = t; };
   act.delg = function (b) { // 보낸 기록은 남겨야 중복을 막을 수 있어서, 안 보낸 고객만 지움
