@@ -608,7 +608,7 @@
   act.send = function (b) { var d = load(), c = find(d, b.dataset.c), g = grp(c, b.dataset.g); return qr(c.id, g.id, left(d, c, g), home); };
   act.one = function (b) { var c = find(load(), b.dataset.c), g = grp(c, b.dataset.g), t = P.scrollTop; return qr(c.id, g.id, g.p.filter(function (p) { return p.ph === b.dataset.p; }), function () { list(c.id, g.id); P.scrollTop = t; }); };
 
-  // ── 상품 사진 4개 합치기: 우리 매장 재고 중에서 골라 문자에 붙일 사진 한 장으로 (camp-pic.js)
+  // ── 상품 사진 4개(2칸 2줄)나 6개(3칸 2줄) 합치기: 우리 매장 재고 중에서 골라 문자에 붙일 사진 한 장으로 (camp-pic.js)
   var BG = null, SEL = [], PT = 'bag', PS = true, PQ = ''; // PT 종류, PS 할인·행사만, PQ 검색어
   async function bags() { // 재고 조회(P04091FR)와 판매구분 확인만 함
     var t = now(), b = new URLSearchParams({ h_act_yn: 'Y', txt_sizest: '', size_wi: '', txt_G1: '', txt_G2: '', txt_G3: '', txt_G4: '', txt_G5: '', txt_sdate: t, txt_sstyleno: '', txt_sstylename: '', sel_zone: '', chk_jaego: 'Y', txt_PG: '' });
@@ -640,9 +640,9 @@
   var ptype = function (x) { var y = { c: x.c, n: x.n + ' ' + x.ko }; return kind('allbag', y) ? 'bag' : kind('slg', y) ? 'slg' : 'etc'; }, inType = function (x) { return !PT || ptype(x) === PT; };
   function grid() {
     var q = PQ.trim().toUpperCase().split(/\s+/).filter(Boolean), L = BG.filter(function (x) { var t = (x.c + ' ' + x.n + ' ' + x.ko + ' ' + x.ko.replace(/\s+/g, '')).toUpperCase(); return inType(x) && (!PS || x.tag) && q.every(function (w) { return t.indexOf(w) >= 0; }); });
-    $('[data-pn]').textContent = L.length + '종 · 고른 상품 ' + SEL.length + '/4';
+    $('[data-pn]').textContent = L.length + '종 · 고른 상품 ' + SEL.length + '개';
     $('.pg').innerHTML = L.map(function (x) { var k = SEL.indexOf(x.c) + 1; return '<div data-a="ps" data-p="' + esc(x.c) + '" title="' + esc(x.ko || x.n) + '"' + (k ? ' class="on"' : '') + '>' + (k ? '<i>' + k + '</i>' : '') + '<img loading="lazy" src="https://images.mulberry.com/i/mulberrygroup/G_' + esc(x.c.replace('/', '_')) + '.webp?w=200" alt="" onerror="this.parentNode.classList.add(\'no\')"><span>' + esc(x.c) + '</span><span class="nm2">' + esc(x.ko || x.n || ' ') + '</span><span class="sub">' + x.q + '개' + (x.tag ? ' · ' + x.tag : '') + '</span></div>'; }).join('') || '<p class="sub">맞는 상품이 없어요.' + (PS ? ' [할인·행사만]을 끄고 보세요.' : '') + '</p>';
-    var m = $('[data-a=mk]'); m.disabled = SEL.length !== 4; m.textContent = SEL.length === 4 ? '사진 한 장으로 합치기' : (4 - SEL.length) + '개 더 골라 주세요';
+    var m = $('[data-a=mk]'); n = SEL.length; m.disabled = n !== 4 && n !== 6; m.textContent = n === 4 ? '4개를 한 장으로 합치기 (2칸 2줄) · 2개 더 고르면 3칸 2줄' : n === 6 ? '6개를 한 장으로 합치기 (3칸 2줄)' : (n < 4 ? 4 - n : 1) + '개 더 골라 주세요 (4개나 6개)';
   }
   function picView() {
     B.innerHTML = '<div class="row hd"><b>상품 사진 만들기</b><span class="lk" data-a="home">돌아가기</span></div><div class="sub">누른 순서대로 왼쪽 위부터 들어가요 · 재고 많은 순</div>' +
@@ -650,12 +650,12 @@
       '<div class="row"><input data-pq placeholder="품번이나 상품명 · 품번 여러 개를 붙여넣으면 바로 골라져요" value="' + esc(PQ) + '" style="flex:1"><span class="sub nw" data-pn></span></div><div class="tag" data-pm></div>' +
       '<div class="pg"></div><div class="row pb"><button class="m w" data-a="mk"></button></div>';
     $('[data-pq]').oninput = function () { PQ = this.value; grid(); };
-    $('[data-pq]').onpaste = function (e) { // 품번이 2개 이상이면 적힌 순서대로 최대 4개를 골라 맨 앞에 보여 줌 (우리 매장 재고에 있는 것만)
+    $('[data-pq]').onpaste = function (e) { // 품번이 2개 이상이면 적힌 순서대로 최대 6개를 골라 맨 앞에 보여 줌 (우리 매장 재고에 있는 것만)
       var a = (e.clipboardData.getData('text').toUpperCase().match(/[A-Z]{2}\d{4}\s?[\/_-]\s?\d{3}[A-Z]\d{3}/g) || []).map(function (x) { return x.slice(0, 6) + '/' + x.slice(-7); }).filter(function (x, i, z) { return z.indexOf(x) === i; });
       if (a.length < 2 || busy) return; e.preventDefault();
       var has = a.filter(function (x) { return BG.some(function (y) { return y.c === x; }); }), no = a.filter(function (x) { return has.indexOf(x) < 0; });
-      SEL = has.slice(0, 4); PT = ''; PS = false; PQ = ''; BG = SEL.map(function (x) { return BG.filter(function (y) { return y.c === x; })[0]; }).concat(BG.filter(function (y) { return SEL.indexOf(y.c) < 0; }));
-      picView(); $('[data-pm]').textContent = (no.length ? '우리 매장 재고에 없어서 뺐어요: ' + no.join(', ') : '') + (has.length > 4 ? (no.length ? ' · ' : '') + '사진에는 4개만 들어가서 앞의 4개를 골랐어요' : '');
+      SEL = has.slice(0, 6); PT = ''; PS = false; PQ = ''; BG = SEL.map(function (x) { return BG.filter(function (y) { return y.c === x; })[0]; }).concat(BG.filter(function (y) { return SEL.indexOf(y.c) < 0; }));
+      picView(); $('[data-pm]').textContent = (no.length ? '우리 매장 재고에 없어서 뺐어요: ' + no.join(', ') : '') + (has.length > 6 ? (no.length ? ' · ' : '') + '사진에는 6개까지 들어가서 앞의 6개를 골랐어요' : '');
     }; grid();
   }
   async function need() { // 할인·행사만 볼 때, 아직 확인 안 한 상품만 세원에 물어봄
@@ -675,13 +675,13 @@
   act.pt = async function (b) { PT = b.dataset.v; picView(); await need(); if ($('.pg')) grid(); };
   act.pf = async function () { PS = !PS; picView(); await need(); if ($('.pg')) grid(); };
   act.ps = function (b) {
-    var c = b.dataset.p, i = SEL.indexOf(c); if (i >= 0) SEL.splice(i, 1); else if (SEL.length < 4) SEL.push(c); else return;
+    var c = b.dataset.p, i = SEL.indexOf(c); if (i >= 0) SEL.splice(i, 1); else if (SEL.length < 6) SEL.push(c); else return;
     var t = $('.pg').scrollTop; grid(); $('.pg').scrollTop = t;
   };
   act.mk = async function (b) {
     b.disabled = true; b.textContent = '합치는 중…';
     try {
-      if (!window.sewonBagPic || !window.sewonPicNew) { var r = await fetch(RAW + 'camp-pic.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw '사진 도구를 받지 못했어요. 5분쯤 뒤에 다시 눌러 주세요.'; (0, eval)(await r.text()); }
+      if (!window.sewonBagPic || !window.sewonPic6) { var r = await fetch(RAW + 'camp-pic.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw '사진 도구를 받지 못했어요. 5분쯤 뒤에 다시 눌러 주세요.'; (0, eval)(await r.text()); }
       PB = await window.sewonBagPic(SEL);
     } catch (e) { picView(); throw typeof e === 'string' ? e : '사진을 합치지 못했어요. 사진이 안 보이는 상품은 빼고 다시 해주세요.'; }
     await tplView(); P.scrollTop = 0;
@@ -690,10 +690,10 @@
   var PB = null, TK = 'sewon_camp_tpl', TP = [['hero', '대표 크게'], ['card', '크림 카드'], ['color', '컬러 칸'], ['gold', '새해 버건디'], ['plain', '기본'], ['logo', '가운데 로고'], ['line', '선 나눔'], ['frame', '테두리'], ['title', '제목']];
   function tset(v) { var o = {}; try { o = JSON.parse(localStorage.getItem(TK) || '{}') || {}; } catch (e) {} if (v) { Object.keys(v).forEach(function (k) { o[k] = v[k]; }); localStorage.setItem(TK, JSON.stringify(o)); } return { k: TP.some(function (t) { return t[0] === o.k; }) ? o.k : 'logo', title: typeof o.title === 'string' ? o.title : 'WINTER SELECTION', logo: /^data:image\/png;base64,/.test(o.logo || '') ? o.logo : '' }; }
   async function tplView() {
-    var o = tset(), lg = null; if (o.logo) try { lg = new Image(); lg.src = o.logo; await lg.decode(); } catch (e) { lg = null; }
+    var o = tset(), lg = null, TS = TP.filter(function (t) { return PB.cells.length === 4 || !window.sewonPicNew[t[0]]; }); if (!TS.some(function (t) { return t[0] === o.k; })) o.k = 'line'; if (o.logo) try { lg = new Image(); lg.src = o.logo; await lg.decode(); } catch (e) { lg = null; }
     var u = function (k, w) { var c = window.sewonPicTpl(PB, k, lg, o.title.trim() || ' '); if (!w) return c.toDataURL('image/jpeg', 0.9); var t = D.createElement('canvas'); t.width = w; t.height = Math.round(w * c.height / c.width); var g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.85); }, big = u(o.k);
     B.innerHTML = '<div class="row hd"><b>사진 완성</b><span class="lk" data-a="pic">다시 고르기</span></div>' +
-      '<div class="tps">' + TP.map(function (t) { return '<button data-a="tp" data-v="' + t[0] + '"' + (t[0] === o.k ? ' class="on"' : '') + '><img src="' + u(t[0], 200) + '"><span>' + t[1] + '</span></button>'; }).join('') + '</div>' +
+      '<div class="tps">' + TS.map(function (t) { return '<button data-a="tp" data-v="' + t[0] + '"' + (t[0] === o.k ? ' class="on"' : '') + '><img src="' + u(t[0], 200) + '"><span>' + t[1] + '</span></button>'; }).join('') + '</div>' +
       (o.k === 'title' || window.sewonPicNew[o.k] ? '<div class="row"><span class="l">제목</span><input data-tt maxlength="30" value="' + esc(o.title) + '" style="flex:1"><button data-a="tt">바꾸기</button></div>' : '') +
       (o.k === 'plain' ? '' : '<div class="row"><span class="l">로고</span><button data-a="lgf">' + (lg ? '로고 바꾸기' : '로고 파일 넣기') + '</button>' + (lg ? '<button data-a="lgx">로고 빼기</button>' : '') + '<span class="sub">' + (lg ? '다음에도 이 로고가 들어가요' : '로고를 캡처해서 Ctrl+V 해도 돼요') + '</span></div>') +
       '<img data-res style="display:block;max-width:100%;max-height:max(260px,calc(100vh - 330px));margin:8px auto;border:1px solid #eee" src="' + big + '">' +
