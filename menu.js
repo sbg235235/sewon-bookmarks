@@ -111,6 +111,7 @@
   var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
     '<b style="font-size:14px;color:#6b3d8f">세원 메뉴</b>' +
     '<span style="display:flex;gap:6px;margin-left:auto;margin-right:8px"><span data-xo="1" style="display:none;padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">엑셀</span>' +
+    '<a href="https://claude.ai/artifact/BmKuHUNxeEQTFpVjBXzgTu" target="_blank" rel="noopener" title="월 스케줄표 새 창으로 열기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;text-decoration:none">월 스케줄표</a>' +
     '<span data-no="1" title="카톡·메일 안내 모아 두고 찾기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">전달사항</span>' +
     '<span data-po="1" title="전화번호 찾기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">전화</span></span>' +
     '<span data-x="1" style="cursor:pointer;font-size:16px;padding:0 4px">✕</span></div>' +
