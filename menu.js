@@ -146,6 +146,15 @@
 
   var TAB = 'sewon_tabs';
   var cur = null; // 지금 떠 있는 기능 {els: 새로 생긴 요소들, panel}
+  var past = [], here = ''; // '← 이전': 지나온 창의 파일 이름들과 지금 창. 메뉴를 새로 열면 비워지고, 비어 있으면 메뉴로 감
+  function tabName(file) { var n = '세원 메뉴'; PAGES.forEach(function (g) { g[2].forEach(function (f) { if (f[1] === file) n = f[0]; }); }); return n; }
+  function goBack() {
+    // 세원 도우미를 직접 열어 판매등록·반출등록으로 들어간 경우는 도우미 첫 화면이 이전 (다른 창에서 넘어온 경우는 그 창)
+    var o = cur && !cur.auto && here === 'helper.js' && cur.panel ? Array.prototype.filter.call(cur.panel.querySelectorAll('button'), function (b) { return b.textContent.trim() === '다른 작업'; })[0] : null;
+    if (o) { o.click(); return; }
+    var f = past.pop(); if (!f) { closeCur(); reopenMenu(); return; }
+    here = ''; PAGES.forEach(function (g) { g[2].forEach(function (t, j) { if (t[1] === f) launch(g, j); }); });
+  }
 
   function liveFrames() { return frames(window.top).filter(function (w) { try { return !!w.document.body; } catch (e) { return false; } }); }
   function visible(el) {
@@ -167,12 +176,15 @@
         'border:1px solid #6b3d8f;font:bold 12px \'Malgun Gothic\',sans-serif;' +
         (on ? 'background:#6b3d8f;color:#fff' : 'background:#fff;color:#6b3d8f') + '">' + t[0] + '</button>';
     });
-    hh += '<button data-menu="1" title="세원 메뉴" style="margin-left:auto;padding:4px 11px;border-radius:14px;cursor:pointer;border:1px solid #bbb;background:#fff;color:#666;font:12px \'Malgun Gothic\',sans-serif">메뉴</button>';
+    hh += '<button data-back="1" title="' + (past.length ? tabName(past[past.length - 1]) : '세원 메뉴') + '(으)로" style="margin-left:auto;padding:4px 11px;border-radius:14px;cursor:pointer;border:1px solid #bbb;background:#fff;color:#666;font:12px \'Malgun Gothic\',sans-serif">← 이전</button>';
+    hh += '<button data-menu="1" title="세원 메뉴" style="padding:4px 11px;border-radius:14px;cursor:pointer;border:1px solid #bbb;background:#fff;color:#666;font:12px \'Malgun Gothic\',sans-serif">메뉴</button>';
     bar.innerHTML = hh;
+    if (pg[2].length > 5) { bar.setAttribute('data-many', '1'); bar.style.gap = '3px'; Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) { b.style.fontSize = '11px'; b.style.padding = '4px 6px'; }); } // 탭이 많은 리포트도 한 줄에
     bar.onclick = function (e) {
       var b = e.target.closest && e.target.closest('button');
       if (!b) return;
       e.stopPropagation();
+      if (b.hasAttribute('data-back')) { goBack(); return; }
       if (b.hasAttribute('data-menu')) { closeCur(); reopenMenu(); return; }
       var j = +b.getAttribute('data-tab');
       if (j !== idx) launch(pg, j);
@@ -202,8 +214,9 @@
       '#__pbx #__pb_go,#yn_weekly #yn_wk_go,#yn_yoy_panel #yg,#yn_salelist #yn_sl_go,#nvx_panel #nvx_go,#yn_salelist #yn_sl_cp,#nvx_panel #nvx_cp{background:#6b3d8f!important;color:#fff!important}' +
       // 탭 줄 단추는 원래 모양 유지
       each(L, ' .sewon_tabs button') + '{height:27px;padding:0 ' + (PAGES[3][2].length > 5 ? 8 : 11) + 'px!important;border-radius:14px!important;background:#fff!important}' +
+      each(L, ' .sewon_tabs[data-many] button') + '{padding:0 6px!important;font-size:11px!important}' +
       each(L, ' .sewon_tabs button[style*="cursor:default"]') + '{background:#6b3d8f!important;color:#fff!important}' +
-      each(L, ' .sewon_tabs button[data-menu]') + '{margin-left:auto!important;border-color:#bbb!important;color:#666!important;font-weight:normal!important}' +
+      each(L, ' .sewon_tabs button[data-back]') + '{margin-left:auto!important}' + each(L, ' .sewon_tabs button[data-back], .sewon_tabs button[data-menu]') + '{border-color:#bbb!important;color:#666!important;font-weight:normal!important}' +
       // 표: 이름·금액이 세로로 쪼개지지 않게
       each(L, ' table') + '{font-size:12px!important}' + each(L, ' th') + '{white-space:nowrap;background:#efe8f5!important;color:#333!important}' +
       // 품번 이력
@@ -265,7 +278,7 @@
   }
   function launch(pg, idx) {
     var t = pg[2][idx];
-    recentPages(t[1]);
+    recentPages(t[1]); if (here && here !== t[1]) past.push(here); here = t[1];
     closeCur();
     addUi();
     var state = { els: [], panel: null, timers: [], obs: [] };
@@ -334,7 +347,7 @@
 
   // 다른 창에서 기능 열기 (예: 품번 조회의 반출등록 열기 → 세원 도우미)
   window.sewonMenu = function () { closeCur(); reopenMenu(); }; // 메뉴 목록에 없는 창(전달사항)의 '메뉴' 버튼용
-  window.sewonGo = function (file) { var p = null; PAGES.forEach(function (g) { g[2].forEach(function (f, j) { if (f[1] === file) p = launch(g, j); }); }); return p; };
+  window.sewonGo = function (file) { var p = null; PAGES.forEach(function (g) { g[2].forEach(function (f, j) { if (f[1] === file) p = launch(g, j); }); }); if (cur) cur.auto = 1; return p; };
   P.onclick = function (e) {
     var t = e.target;
     if (t.closest && t.closest('[data-x]')) { P.remove(); return; }
