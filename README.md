@@ -37,7 +37,7 @@ javascript:(()=>{if(!/ubipos\.com$/i.test(location.hostname)){location.href='htt
 `helper.js` — 반출등록은 메일에 "1/1일자로"·"익월 1일자"처럼 적혀 있으면 반출일자를 맞춘다. 직접 고친 날짜는 덮어쓰지 않는다.
 
 생년월일이 없으면 [고객관리 > 고객등록] 화면을 안 보이게 열어 그 화면의 저장으로 등록한다(이름·성별·휴대폰만 필수). 등록 전 같은 연락처가 있는지 먼저 확인한다.
-주소를 같이 붙여넣으면 신규 등록 칸에 [고객등록] 화면의 자택주소 부분을 보여 준다. ▼ 우편번호 검색에서 고르는 것은 직접 하고, 주소를 고른 경우에만 그 화면의 저장으로 등록한다(국적은 비어 들어감). 안 고르면 예전 방식 그대로.
+주소를 같이 붙여넣으면 신규 등록 칸에 [고객등록] 화면의 자택주소 부분을 보여 준다. 주소는 상세주소 칸에 자동으로 통째로 들어가고(우편번호는 빈칸, 원하면 ▼에서 검색), 그 화면의 저장으로 등록한다(국적은 비어 들어감). 주소가 없으면 예전 방식 그대로.
 
 ```
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/helper.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();
