@@ -54,7 +54,8 @@
   function __recent(add) { return window.sewonRecent ? window.sewonRecent(add) : []; }
   function __recPaint(o) {
     var b = o && o.querySelector('.rec'), L = __recent(); if (!b) return;
-    b.innerHTML = L.length ? '<span>최근</span>' + L.map(function (c) { var v = __rtEsc(c); return '<button data-rec="' + v + '">' + v + '</button>'; }).join('') : '';
+    var go = (window.top.__sewonDq || []).filter(function (x) { return x.s && !x.f; })[0];
+    b.innerHTML = (go ? '<button data-rec="' + __rtEsc(go.c) + '" style="background:#6b3d8f;color:#fff">직출고 이어서</button>' : '') + (L.length ? '<span>최근</span>' + L.map(function (c) { var v = __rtEsc(c); return '<button data-rec="' + v + '">' + v + '</button>'; }).join('') : '');
   }
   // 품번을 대충 쳐도 찾기: 7941275110, 7941/275110, HH7941275G110 → HH7941/275G110
   async function __loose(q, find) {
@@ -190,10 +191,10 @@
   // ===== 다른 매장이 우리에게 요청한 메일의 답장: 문구를 복사만 함(보내기는 아웃룩에서 직접). 반출등록 안 한 품번은 이 PC(sewon_rt_out)에 남겨 알려 줌 =====
   function __rqOut(f) { var L = {}, old = Date.now() - 30 * 864e5; try { L = JSON.parse(localStorage.getItem('sewon_rt_out') || '{}') || {}; } catch (e) {} Object.keys(L).forEach(function (k) { if (!(L[k].t > old)) delete L[k]; }); if (f) { f(L); try { localStorage.setItem('sewon_rt_out', JSON.stringify(L)); } catch (e) {} } return L; }
   // 반출등록 열기: 세원 도우미(helper.js)의 'RT 메일 → 반출등록' 기능에 받는 매장·품번을 넘김. 저장은 직접 누름
-  function __rqGo(code, to) {
+  function __rqGo(code, to, text) { // text: 매장·품번 대신 넘길 표(직출고)
     var run = window.sewonGo ? window.sewonGo('helper.js') : fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/helper.js?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { (0, eval)(t); });
     var n = 0, find = function (w) { var x = null; try { x = w.document.getElementById('__l_q'); } catch (e) {} for (var i = 0; !x && i < w.frames.length; i++) x = find(w.frames[i]); return x; };
-    Promise.resolve(run).then(function () { var iv = setInterval(function () { var x = find(window.top); if (x) { clearInterval(iv); x.value = to + '@mulberry.com\n' + code + '\n'; x.ownerDocument.getElementById('__l_go').click(); } else if (++n > 40) clearInterval(iv); }, 250); });
+    Promise.resolve(run).then(function () { var iv = setInterval(function () { var x = find(window.top); if (x) { clearInterval(iv); x.value = text || to + '@mulberry.com\n' + code + '\n'; x.ownerDocument.getElementById('__l_go').click(); } else if (++n > 40) clearInterval(iv); }, 250); });
   }
   // 이동 내역(P03041FR 조회)에 답장한 날 이후 우리 매장 반출이 있으면 등록한 것으로 보고 표시를 지움
   var __rqAt = 0;
@@ -256,22 +257,64 @@
     };
   }
   // ===== 온라인 직출고 답장: 직출고 요청 메일(반출지·반입지·상품코드·수취고객명 표)에서 우리 매장(551) 건만 골라 회신 문구를 복사만 함. 답장에는 품번만 적음(수취고객명은 같은 건이 겹치는지 볼 때만 씀) =====
-  var __dqL = []; // 붙여넣은 메일의 551 건: c 품번, n 수취고객명, k 답(ok·재고 없음·제품 이상)
-  function __dqParse(t) { // 직출고 메일이 아니면 null, 맞으면 551 건 목록(같은 메일을 여러 번 붙여넣어도 한 번만)
-    var re = /(?:^|\s)([0-9A-Z]{3,6})(?:\([^)\n]*\))?\s+\d{3}\s+([A-Z]{2}\d{4}\/[0-9A-Z]{3,8})(?:\s+([0-9A-Z\-]{6,}(?!\/)|[가-힣]{2,5})(?=\s|$))?/gi, m, any = 0, L = [];
-    while ((m = re.exec(t))) { any = 1; var x = { c: m[2].toUpperCase(), n: m[3] || '', k: '' }; if (m[1] === '551' && !L.some(function (v) { return v.c === x.c && v.n === x.n; })) L.push(x); }
+  // 두 번째 메일(운송장번호 칸이 있는 표)이면 '출고 완료' 단계: 운송장번호 → 반출등록 채우기(비고 = 수취고객명/운송장) → 표가 든 완료 답장 복사
+  var __dqL = window.top.__sewonDq || []; // 붙여넣은 메일의 551 건: c 품번, n 수취고객명, to 반입지, k 답(ok·재고 없음·제품 이상), s 출고 완료 단계, w 운송장번호, f 완료 답장 복사함. 세원을 새로고침하면 사라짐(저장 안 함)
+  function __dqParse(t) {
+    var ship = /운송장\s*번호/.test(t), cut = ship ? t.search(/\n\s*(?:From|보낸\s*사람)\s*:/i) : -1, top = cut > 0 ? __dqRows(t.slice(0, cut)) : null, L = top && top.length ? top : __dqRows(t);
+    if (L && ship) L.forEach(function (x) { x.s = 1; x.w = ''; });
+    return L;
+  }
+  function __dqRows(t) { // 직출고 메일이 아니면 null, 맞으면 551 건 목록(같은 메일을 여러 번 붙여넣어도 한 번만)
+    var re = /(?:^|\s)([0-9A-Z]{3,6})(?:\([^)\n]*\))?\s+(\d{3})\s+([A-Z]{2}\d{4}\/[0-9A-Z]{3,8})(?:\s+([0-9A-Z\-]{6,}(?!\/)|[가-힣]{2,5})(?=\s|$))?/gi, m, any = 0, L = [];
+    while ((m = re.exec(t))) { any = 1; var x = { c: m[3].toUpperCase(), n: m[4] || '', to: m[2], k: '' }; if (m[1] === '551' && !L.some(function (v) { return v.c === x.c && v.n === x.n; })) L.push(x); }
     return any ? L : null;
   }
   function __dqNames() { var N = __mNames(); return N.length ? N : NB_STAFF; } // 이 PC에 저장한 직원 이름, 없으면 기본 직원
   function __dqText(L) {
     var g = function (k, head) { var A = L.filter(function (x) { return x.k === k; }); var N = {}; A.forEach(function (x) { N[x.c] = (N[x.c] || 0) + 1; }); return A.length ? [head, ''].concat(Object.keys(N).map(function (c) { return '- 상품코드: ' + c + (N[c] > 1 ? ' (' + N[c] + '건)' : ''); }), '') : []; }, ok = L.some(function (x) { return x.k === 'ok'; });
-    return ['안녕하세요, 롯데 부산본점입니다.', ''].concat(g('ok', '문의 주신 아래 건 출고 가능합니다.'), g('재고 없음', '아래 건은 매장에 재고가 없어 출고가 어렵습니다.'), g('제품 이상', '아래 건은 제품 상태 이슈로 출고가 어렵습니다.'), ok ? ['주문정보 파일 전달 주시면 출고 진행하겠습니다.'] : [], ['감사합니다.', '', (__dqNames().indexOf(__mMe()) < 0 ? '롯데 부산본점' : __mMe()) + ' 드림']).join('\r\n');
+    return ['안녕하세요, 롯데 부산본점입니다.', ''].concat(g('ok', '문의 주신 아래 건 출고 가능합니다.'), g('재고 없음', '아래 건은 매장에 재고가 없어 출고가 어렵습니다.'), g('제품 이상', '아래 건은 제품 상태 이슈로 출고가 어렵습니다.'), ok ? ['주문정보 파일 전달 주시면 출고 진행하겠습니다.'] : [], ['감사합니다.', '', __dqMe() + ' 드림']).join('\r\n');
+  }
+  function __dqDate() { var d = new Date(); return d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2); }
+  function __dqMe() { return __dqNames().indexOf(__mMe()) >= 0 ? __mMe() : '롯데 부산본점'; }
+  function __dqDone(D, L) { // 완료 답장: 아웃룩에 표로 붙도록 HTML과 글을 같이 복사
+    var a = ['안녕하세요, 롯데 부산본점입니다.', '', '요청하신 건 출고 및 세원 반출 등록 완료했습니다.', '운송장 파일 첨부드리니 확인 부탁드립니다.', ''], z = ['', '감사합니다.', '', __dqMe() + ' 드림'];
+    var R = [['반출지', '반입지', '상품코드', '수취고객명', '운송장번호', '세원 반출']].concat(L.map(function (x) { return ['551', x.to, x.c, x.n, x.w, '완료']; }));
+    var p = function (v) { return '<p style="margin:0;font:10pt \'맑은 고딕\',sans-serif">' + (__rtEsc(v) || '&nbsp;') + '</p>'; };
+    var html = a.map(p).join('') + '<table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;font:10pt \'맑은 고딕\',sans-serif;text-align:center">' + R.map(function (r, i) { return '<tr>' + r.map(function (v, j) { return '<td style="border:1px solid #000;white-space:nowrap' + (i ? '' : ';background:' + (j > 3 ? '#d9f2d0' : '#bfbfbf')) + '">' + __rtEsc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>' + z.map(p).join('');
+    var on = function (e) { e.preventDefault(); e.clipboardData.setData('text/html', html); e.clipboardData.setData('text/plain', a.concat(R.map(function (r) { return r.join('\t'); }), z).join('\r\n')); };
+    D.addEventListener('copy', on, true); try { return __mCopy(D, ' '); } finally { D.removeEventListener('copy', on, true); }
+  }
+  function __dqShip(rt, box, L, code) { // 출고 완료 단계
+    var D = rt.ownerDocument, note = '', bad = 0, fn = __dqDate() + '송장_551';
+    var draw = function () {
+      box.innerHTML = '<summary><b>직출고 답장</b> 출고 완료 · ' + L.length + '건</summary>' + L.map(function (x, i) {
+        return '<div style="margin:6px 0 0;overflow-wrap:anywhere"><b data-dc="' + __rtEsc(x.c) + '"' + (x.c === code ? '' : ' style="color:#6b3d8f;cursor:pointer;text-decoration:underline"') + '>' + __rtEsc(x.c) + '</b> · ' + __rtEsc(x.n) + ' → ' + __rtEsc(x.to) + '</div>' +
+          '<input data-dw="' + i + '" inputmode="numeric" placeholder="운송장번호" value="' + __rtEsc(x.w) + '" autocomplete="off" style="display:block;width:100%;height:28px;box-sizing:border-box;margin:4px 0;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px">';
+      }).join('') + '<div class="qr">' + __dqNames().map(function (v) { return '<button data-dm="' + __rtEsc(v) + '"' + (v === __mMe() ? ' class="on"' : '') + '>' + __rtEsc(v) + '</button>'; }).join('') + '<span>드림</span></div>' +
+        '<div class="qb"><button data-ds="reg" class="on">① 반출등록 열기</button><button data-ds="done" class="on">② 완료 답장 복사</button></div><div class="qb"><button data-ds="fn">송장 파일 이름 복사 · ' + fn + '</button></div>' +
+        '<div class="qh"' + (bad ? ' style="color:#c62828"' : '') + '>' + (note || '①에서 저장은 직접 눌러요. 저장한 뒤 품번 조회를 다시 열고 [직출고 이어서]를 누르면 ②를 할 수 있어요.') + '</div>';
+    };
+    var say = function (t, b) { note = t; bad = b; draw(); };
+    box.oninput = function (e) { var i = e.target.dataset.dw; if (i !== undefined) L[+i].w = e.target.value.replace(/[\s\-]/g, ''); };
+    box.onclick = function (e) {
+      var w = e.target.closest('[data-dm]'), c = e.target.closest('[data-dc]'), b = e.target.closest('[data-ds]');
+      if (w) { e.stopPropagation(); __mMe(w.dataset.dm === __mMe() ? '' : w.dataset.dm); return draw(); }
+      if (c && c.dataset.dc !== code) { e.stopPropagation(); return __dqGo(D.querySelector('#ybp-style-panel .bd > input'), c.dataset.dc); }
+      if (!b) return; e.stopPropagation(); var k = b.dataset.ds;
+      if (k === 'fn') return say(__mCopy(D, fn) ? '파일 이름을 복사했어요.' : '복사 실패', 0);
+      if (L.some(function (x) { return !/^\d{8,}$/.test(x.w); })) return say('운송장번호를 숫자로 모두 넣어 주세요.', 1);
+      if (k === 'reg') return __rqGo('', '', ['받는매장\t품번\t수량\t색상\t사이즈\t비고'].concat(L.map(function (x) { return [x.to, x.c, '1', '', '', x.n.replace(/[가-힣]/g, '') + '/' + x.w].join('\t'); })).join('\n'));
+      var ok = __dqDone(D, L); if (ok) L.forEach(function (x) { x.f = 1; });
+      say(ok ? '<b style="color:#1a7f37">복사됨 ✓</b> [전체 회신] 후 Ctrl+V, 송장 파일을 첨부하세요. 세원 반출 저장을 마친 뒤에 보내세요.' : '복사 실패', !ok);
+    };
+    draw();
   }
   function __dqPaint(rt, it) {
     if (rt.querySelector('.dq')) return;
     var D = rt.ownerDocument, box = D.createElement('details'), code = String(it.code).toUpperCase(), my = 0, tx = '', note = '', mail = __dqL.some(function (x) { return x.c === code; }), L = mail ? __dqL : [{ c: code, n: '', k: '' }];
     rt.querySelectorAll('tr.me').forEach(function (t) { my += parseInt(t.cells[4].textContent, 10) || 0; });
     box.className = 'rq dq'; box.open = mail; rt.querySelector('.rq').after(box);
+    if (mail && L[0].s) return __dqShip(rt, box, L, code);
     var draw = function () {
       box.innerHTML = '<summary><b>직출고 답장</b> ' + (mail ? '우리 매장 건 ' + L.length + '건 · ' : '') + '<span' + (my ? '' : ' style="color:#c62828"') + '>이 품번 재고 ' + my + '개</span></summary>' +
         L.map(function (x, i) {
@@ -297,7 +340,7 @@
   function __dqGo(a, code) { a.value = code; a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }
   function __dqPaste(e, a) { // 직출고 메일이면 551 건을 담고 첫 품번을 조회
     var L = __dqParse(e.clipboardData ? e.clipboardData.getData('text') : ''); if (!L) return false;
-    e.preventDefault(); __dqL = L;
+    e.preventDefault(); __dqL = window.top.__sewonDq = L;
     if (L.length) __dqGo(a, L[0].c); else { a.value = ''; a.closest('.bd').querySelector('.out').innerHTML = '<div class="msg">붙여넣은 메일에 우리 매장(551) 건이 없어요.</div>'; }
     return true;
   }
