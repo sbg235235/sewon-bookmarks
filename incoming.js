@@ -47,8 +47,9 @@
     });
   }
   async function each(list, fn) { var k = 0; await Promise.all([0, 1, 2, 3].map(async function () { while (k < list.length) await fn(list[k++]); })); } // 한 번에 4개씩만
+  var N = {}; try { N = JSON.parse(localStorage.getItem('sewon_names') || '{}') || {}; } catch (e) {} // 영어 이름: 재고 창이 판매 내역에서 모아 둔 것
   var CODE = /^[A-Z]{2,3}\d{4}\/\w+$/i, L = [], bad = [];
-  function add(o) { var y = L.filter(function (x) { return x.src === o.src && x.d === o.d && x.code === o.code && x.size === o.size && x.kind === o.kind; })[0]; if (y) y.n += o.n; else L.push(o); }
+  function add(o) { var y = L.filter(function (x) { return x.src === o.src && x.d === o.d && x.code === o.code && x.size === o.size && x.kind === o.kind; })[0]; if (y) { y.n += o.n; return; } o.en = (N.nm || {})[o.code] || (N.nb || {})[o.code.split('/')[0]] || ''; L.push(o); }
 
   async function hq() {
     var S = (await rowsOf('/mulberry/02_Order/P02051FR.asp', { h_act_yn: 'Y', MaxSize: '', txt_sdate: ymd(-BACK), txt_edate: ymd(AHEAD), Rdo_Gu: 'A', Rmove_Gu: 'Z', sel_warehouse: '' }))
@@ -67,13 +68,13 @@
       add({ src: 'rt', d: c[11].replace(/[.\/]/g, '-').slice(0, 10), code: c[1].toUpperCase(), color: '', size: c[3] === 'F' ? '' : c[3], kind: c[6], n: num(c[4]), price: 0, from: c[5].replace(/^M-/, '') });
     });
   }
-  async function more(code) { // 영어 이름·현재가, 처음 들어오는 품번인지
+  async function more(code) { // 현재가, 처음 들어오는 품번인지
     var X = L.filter(function (x) { return x.code === code; });
     try {
       var h = new TextDecoder('euc-kr').decode(await (await fetch('/mulberry/00_Common/Popup/Pop_Style_Reg.asp?txt_styleno=' + encodeURIComponent(code) + '&sdate=', { credentials: 'include' })).arrayBuffer());
       h.replace(/SetValue\(([^)]*)\)/g, function (_, v) {
         var c = (v.match(/'([^']*)'/g) || []).map(function (y) { return y.slice(1, -1).trim(); });
-        if (c.length >= 7 && c[1].toUpperCase() === code) X.forEach(function (x) { x.en = c[2]; x.price = x.price || num(c[6]); });
+        if (c.length >= 7 && c[1].toUpperCase() === code) X.forEach(function (x) { x.price = x.price || num(c[6]); });
       });
     } catch (e) {}
     try {
@@ -116,7 +117,8 @@
     (async function () {
       try {
         if (!window.sewonOfficial) (0, eval)(await (await fetch(RAW + 'siblings.js?t=' + Date.now(), { cache: 'no-store' })).text());
-        var o = await window.sewonOfficial(); L.forEach(function (x) { x.ko = o.byCode[x.code] || ''; });
+        var o = await window.sewonOfficial(), B = {}; Object.keys(o.byCode).forEach(function (c) { B[c.split('/')[0]] = o.byCode[c]; });
+        L.forEach(function (x) { x.ko = o.byCode[x.code] || B[x.code.split('/')[0]] || ''; }); // 없는 컬러는 같은 모델의 이름
       } catch (e) {}
     })()
   ]);
