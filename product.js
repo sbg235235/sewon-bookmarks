@@ -255,6 +255,52 @@
       __rqPaint(rt, it); var pp = box.querySelector('.qp'); if (pp) pp.scrollIntoView({ block: 'nearest' });
     };
   }
+  // ===== 온라인 직출고 답장: 직출고 요청 메일(반출지·반입지·상품코드·수취고객명 표)에서 우리 매장(551) 건만 골라 회신 문구를 복사만 함. 수취고객명은 메일에 적힌 그대로 쓰고 저장하지 않음 =====
+  var __dqL = []; // 붙여넣은 메일의 551 건: c 품번, n 수취고객명, k 답(ok·재고 없음·제품 이상)
+  function __dqParse(t) { // 직출고 메일이 아니면 null, 맞으면 551 건 목록(같은 메일을 여러 번 붙여넣어도 한 번만)
+    var re = /(?:^|\s)([0-9A-Z]{3,6})(?:\([^)\n]*\))?\s+\d{3}\s+([A-Z]{2}\d{4}\/[0-9A-Z]{3,8})(?:\s+([0-9A-Z\-]{6,}(?!\/)|[가-힣]{2,5})(?=\s|$))?/gi, m, any = 0, L = [];
+    while ((m = re.exec(t))) { any = 1; var x = { c: m[2].toUpperCase(), n: m[3] || '', k: '' }; if (m[1] === '551' && !L.some(function (v) { return v.c === x.c && v.n === x.n; })) L.push(x); }
+    return any ? L : null;
+  }
+  function __dqText(L) {
+    var g = function (k, head) { var A = L.filter(function (x) { return x.k === k; }); return A.length ? [head, ''].concat(A.map(function (x) { return '- 상품코드: ' + x.c + (x.n.trim() ? '\r\n- 수취고객명: ' + x.n.trim() : ''); }).join('\r\n\r\n'), '') : []; }, ok = L.some(function (x) { return x.k === 'ok'; });
+    return ['안녕하세요, 롯데 부산본점 애비뉴엘(551)입니다.', ''].concat(g('ok', '문의 주신 아래 건 출고 가능합니다.'), g('재고 없음', '아래 건은 매장에 재고가 없어 출고가 어렵습니다.'), g('제품 이상', '아래 건은 제품 상태 이슈로 출고가 어렵습니다.'), ok ? ['주문정보 파일 전달 주시면 출고 진행하겠습니다.'] : [], ['감사합니다.']).join('\r\n');
+  }
+  function __dqPaint(rt, it) {
+    if (rt.querySelector('.dq')) return;
+    var D = rt.ownerDocument, box = D.createElement('details'), code = String(it.code).toUpperCase(), my = 0, tx = '', note = '', mail = __dqL.some(function (x) { return x.c === code; }), L = mail ? __dqL : [{ c: code, n: '', k: '' }];
+    rt.querySelectorAll('tr.me').forEach(function (t) { my += parseInt(t.cells[4].textContent, 10) || 0; });
+    box.className = 'rq dq'; box.open = mail; rt.querySelector('.rq').after(box);
+    var draw = function () {
+      box.innerHTML = '<summary><b>직출고 답장</b> ' + (mail ? '우리 매장 건 ' + L.length + '건 · ' : '') + '<span' + (my ? '' : ' style="color:#c62828"') + '>이 품번 재고 ' + my + '개</span></summary>' +
+        L.map(function (x, i) {
+          return (mail ? '<div style="margin:6px 0 0;overflow-wrap:anywhere"><b data-dc="' + __rtEsc(x.c) + '"' + (x.c === code ? '' : ' title="누르면 이 품번 재고 보기" style="color:#6b3d8f;cursor:pointer;text-decoration:underline"') + '>' + __rtEsc(x.c) + '</b> · ' + __rtEsc(x.n || '수취고객명 없음') + '</div>'
+            : '<input data-dn placeholder="수취고객명 (메일을 통째로 붙여넣어도 돼요)" value="' + __rtEsc(x.n) + '" autocomplete="off" style="display:block;width:100%;height:28px;box-sizing:border-box;margin:5px 0;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;text-transform:none">') +
+            '<div class="qb">' + [['ok', '출고 가능'], ['재고 없음', '재고 없음'], ['제품 이상', '제품 이상']].map(function (v) { return '<button data-dk="' + v[0] + '" data-i="' + i + '"' + (x.k === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div>';
+        }).join('') + (tx ? '<div class="qt">' + __rtEsc(tx) + '</div>' : '') + '<div class="qh">' + (note || '누르면 답장이 복사돼요. 아웃룩에서 [전체 회신] 후 Ctrl+V') + '</div>';
+    };
+    var make = function () {
+      var left = L.filter(function (x) { return !x.k; }).length; tx = '';
+      if (left) note = '남은 ' + left + '건도 골라 주세요. 다 고르면 복사돼요.';
+      else { tx = __dqText(L); note = __mCopy(D, tx) ? '<b style="color:#1a7f37">복사됨 ✓</b> 아웃룩에서 [전체 회신] 후 Ctrl+V' : '<b style="color:#c62828">복사 실패</b> 위 글을 직접 복사해 주세요.'; }
+      draw();
+    };
+    box.onclick = function (e) {
+      var b = e.target.closest('[data-dk]'), c = e.target.closest('[data-dc]');
+      if (b) { e.stopPropagation(); L[+b.dataset.i].k = b.dataset.dk; make(); }
+      else if (c && c.dataset.dc !== code) { e.stopPropagation(); __dqGo(D.querySelector('#ybp-style-panel .bd > input'), c.dataset.dc); }
+    };
+    box.oninput = function (e) { if (e.target.dataset.dn === undefined) return; L[0].n = e.target.value; if (tx) { tx = ''; L[0].k = ''; note = ''; box.querySelectorAll('.qt').forEach(function (x) { x.remove(); }); box.querySelectorAll('.on').forEach(function (x) { x.classList.remove('on'); }); box.querySelector('.qh').textContent = '이름을 바꿨어요. 버튼을 다시 눌러 복사하세요.'; } };
+    box.addEventListener('paste', function (e) { if (e.target.dataset.dn !== undefined) __dqPaste(e, D.querySelector('#ybp-style-panel .bd > input')); });
+    draw();
+  }
+  function __dqGo(a, code) { a.value = code; a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }
+  function __dqPaste(e, a) { // 직출고 메일이면 551 건을 담고 첫 품번을 조회
+    var L = __dqParse(e.clipboardData ? e.clipboardData.getData('text') : ''); if (!L) return false;
+    e.preventDefault(); __dqL = L;
+    if (L.length) __dqGo(a, L[0].c); else { a.value = ''; a.closest('.bd').querySelector('.out').innerHTML = '<div class="msg">붙여넣은 메일에 우리 매장(551) 건이 없어요.</div>'; }
+    return true;
+  }
   // ===== 구매 고객: 이 품번을 산 고객 명단 (판매내역 조회만, 저장하지 않음). 고객 정보라 접어 두고 눌렀을 때만 조회 =====
   // 2022년 초까지는 같은 제품이 옛 품번(MA19FWBG150처럼 '/' 없음)으로 팔려서, 제품명이 똑같은 옛 품번 판매도 합침 (c[4] 공식 품번, c[5] 제품명, c[6] 색상 번호)
   async function __byLoad(base) {
@@ -313,6 +359,7 @@
     r.me = r.me.join(' '); return r;
   }
   function __nbPaste(e, a) {
+    if (__dqPaste(e, a)) return;
     var t = e.clipboardData ? e.clipboardData.getData('text') : '', p = /\n/.test(t.trim()) ? __nbParse(t) : null;
     if (!p || !p.code || !(p.nm || p.hp)) return; // 품번만 붙여넣는 평소 방식은 그대로
     e.preventDefault(); __nbP = p; a.value = p.code; a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
@@ -345,7 +392,7 @@
     };
   }
   function __mPaint(rt, it) { // 매장 줄에 '요청함 / 안 됨' 표시, 진행 중인 요청이 있으면 그 단추를 돌려줌
-    var wait = null; __rqPaint(rt, it); __nbPaint(rt, it); __byPaint(rt, it);
+    var wait = null; __rqPaint(rt, it); __nbPaint(rt, it); __dqPaint(rt, it); __byPaint(rt, it);
     if (!it.how) rt.querySelectorAll('[data-rtm]').forEach(function (b) { var v = __mLog(__mKey(b, it))[b.dataset.rtm]; if (v && v.how) { it.how = v.how; if (it.nw === undefined) it.nw = v.nw; } }); // 다음 매장에도 같은 방법으로
     __mHow(rt, it);
     rt.querySelectorAll('[data-how]').forEach(function (b) { b.classList.toggle('on', b.dataset.how === (it.how || '행낭')); });
@@ -498,7 +545,7 @@
   }
 
 
-const t=window.top,e=location.origin+"/mulberry",n="ybp-style-panel",o="551",r={q:"",html:'<div class="msg">품번을 입력하세요. (일부만 쳐도 돼요 · 한글 제품명도 돼요, 예: 미니 록산느)<br>메모장에 적은 이름·연락처·품번을 통째로 붙여넣으면 비구매 복사까지 채워요.</div>',list:[],win:null},a=e=>{let n=null;return function o(r){try{!n&&r!==t&&e(r)&&(n=r);for(let t=0;t<r.frames.length;t++)o(r.frames[t])}catch(t){}}(t),n},i=()=>a(t=>/^mainframe$/i.test(t.name))||a(t=>/ZZ_Main_Frame\.asp|Main\.asp/i.test(t.location.pathname))||null,s=()=>{let e=window,n=0;return function t(o){try{const r=o.document.body;r&&"BODY"===r.tagName&&o.innerWidth*o.innerHeight>n&&(n=o.innerWidth*o.innerHeight,e=o);for(let e=0;e<o.frames.length;e++)t(o.frames[e])}catch(t){}}(t),e},c=t=>new Promise(e=>setTimeout(e,t)),d=async t=>new TextDecoder("euc-kr").decode(await t.arrayBuffer()),l=t=>(Number(String(t).replace(/[^\d]/g,""))||0).toLocaleString("ko-KR"),p=t=>String(t??"").replace(/[&<>"]/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[t])),m=()=>{const t=new Date;return`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`},u=t=>"https://www.google.com/search?tbm=isch&q="+encodeURIComponent(t),f=t=>(r.win=window.open(t,"ybp_img","width=900,height=750,left=80,top=60"),r.win),h=t=>{if(r.win&&!r.win.closed)try{return void(r.win.location.href=t)}catch(t){}f(t)};async function g(t){const n=()=>i()||s(),o=()=>{const t=n();try{return t&&/04_Stock\/ZZ_Main_Frame/.test(t.location.pathname)&&"complete"===t.document.readyState&&t.document.forms.fm&&t.document.forms.fm.txt_styleno&&"function"==typeof t.sbSelect}catch(t){return!1}};if(!o()||!/menu=01/.test(n().location.search)){const t=a(t=>/^leftframe$/i.test(t.name))||a(t=>/Left_Menu_Frame\.asp/i.test(t.location.pathname));try{t&&!/pick=04/.test(t.location.search)&&(t.location.href=`${e}/ZZ_FRAME/Left_Menu_Frame.asp?pick=04&menu=01`)}catch(t){}await c(400);const r=n()&&n().document;n().location.href=`${e}/04_Stock/ZZ_Main_Frame.asp?menu=01`;for(let t=0;t<50&&(await c(200),!o()||n().document===r);t++);}if(!o())return!1;const r=n(),d=r.document.forms.fm;return d.txt_styleno.value=t.code,d.txt_stylename.value=t.name,d.txt_fprice.value=l(t.fprice),d.txt_nprice.value=l(t.nprice),d.txt_sizest.value=t.sizest||"",d.txt_color.value="",d.txt_size.value="",r.sbSelect(),!0}const __mBack=()=>{try{const R=(i()||s()).document.getElementById(n).querySelector(".rt"),W=R&&__mPaint(R,r.mail);W&&__mStat(W,r.mail)}catch(t){}};async function __sib(code){ // 다른 컬러·같은 모델(siblings.js) + 재고. 우리 매장 재고 상세창과 같은 방식
+const t=window.top,e=location.origin+"/mulberry",n="ybp-style-panel",o="551",r={q:"",html:'<div class="msg">품번을 입력하세요. (일부만 쳐도 돼요 · 한글 제품명도 돼요, 예: 미니 록산느)<br>메모장에 적은 이름·연락처·품번을 통째로 붙여넣으면 비구매 복사까지 채워요.<br>온라인 직출고 메일을 통째로 붙여넣으면 우리 매장 건 답장을 만들어요.</div>',list:[],win:null},a=e=>{let n=null;return function o(r){try{!n&&r!==t&&e(r)&&(n=r);for(let t=0;t<r.frames.length;t++)o(r.frames[t])}catch(t){}}(t),n},i=()=>a(t=>/^mainframe$/i.test(t.name))||a(t=>/ZZ_Main_Frame\.asp|Main\.asp/i.test(t.location.pathname))||null,s=()=>{let e=window,n=0;return function t(o){try{const r=o.document.body;r&&"BODY"===r.tagName&&o.innerWidth*o.innerHeight>n&&(n=o.innerWidth*o.innerHeight,e=o);for(let e=0;e<o.frames.length;e++)t(o.frames[e])}catch(t){}}(t),e},c=t=>new Promise(e=>setTimeout(e,t)),d=async t=>new TextDecoder("euc-kr").decode(await t.arrayBuffer()),l=t=>(Number(String(t).replace(/[^\d]/g,""))||0).toLocaleString("ko-KR"),p=t=>String(t??"").replace(/[&<>"]/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[t])),m=()=>{const t=new Date;return`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`},u=t=>"https://www.google.com/search?tbm=isch&q="+encodeURIComponent(t),f=t=>(r.win=window.open(t,"ybp_img","width=900,height=750,left=80,top=60"),r.win),h=t=>{if(r.win&&!r.win.closed)try{return void(r.win.location.href=t)}catch(t){}f(t)};async function g(t){const n=()=>i()||s(),o=()=>{const t=n();try{return t&&/04_Stock\/ZZ_Main_Frame/.test(t.location.pathname)&&"complete"===t.document.readyState&&t.document.forms.fm&&t.document.forms.fm.txt_styleno&&"function"==typeof t.sbSelect}catch(t){return!1}};if(!o()||!/menu=01/.test(n().location.search)){const t=a(t=>/^leftframe$/i.test(t.name))||a(t=>/Left_Menu_Frame\.asp/i.test(t.location.pathname));try{t&&!/pick=04/.test(t.location.search)&&(t.location.href=`${e}/ZZ_FRAME/Left_Menu_Frame.asp?pick=04&menu=01`)}catch(t){}await c(400);const r=n()&&n().document;n().location.href=`${e}/04_Stock/ZZ_Main_Frame.asp?menu=01`;for(let t=0;t<50&&(await c(200),!o()||n().document===r);t++);}if(!o())return!1;const r=n(),d=r.document.forms.fm;return d.txt_styleno.value=t.code,d.txt_stylename.value=t.name,d.txt_fprice.value=l(t.fprice),d.txt_nprice.value=l(t.nprice),d.txt_sizest.value=t.sizest||"",d.txt_color.value="",d.txt_size.value="",r.sbSelect(),!0}const __mBack=()=>{try{const R=(i()||s()).document.getElementById(n).querySelector(".rt"),W=R&&__mPaint(R,r.mail);W&&__mStat(W,r.mail)}catch(t){}};async function __sib(code){ // 다른 컬러·같은 모델(siblings.js) + 재고. 우리 매장 재고 상세창과 같은 방식
   const put=h=>{if(r.q!==code)return;r.html=r.html.replace(/<!--C-->[\s\S]*?<!--\/C-->/,()=>"<!--C-->"+h+"<!--/C-->");const w=(i()||s()).document.getElementById(n)?.querySelector(".sib");w&&(w.innerHTML="<!--C-->"+h+"<!--/C-->")};
   try{
     if(!window.sewonSiblings)(0,eval)(await(await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t='+Date.now(),{cache:'no-store'})).text());
