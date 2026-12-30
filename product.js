@@ -264,7 +264,7 @@
   }
   function __dqText(L) {
     var g = function (k, head) { var A = L.filter(function (x) { return x.k === k; }); return A.length ? [head, ''].concat(A.map(function (x) { return '- 상품코드: ' + x.c + (x.n.trim() ? '\r\n- 수취고객명: ' + x.n.trim() : ''); }).join('\r\n\r\n'), '') : []; }, ok = L.some(function (x) { return x.k === 'ok'; });
-    return ['안녕하세요, 롯데 부산본점 애비뉴엘(551)입니다.', ''].concat(g('ok', '문의 주신 아래 건 출고 가능합니다.'), g('재고 없음', '아래 건은 매장에 재고가 없어 출고가 어렵습니다.'), g('제품 이상', '아래 건은 제품 상태 이슈로 출고가 어렵습니다.'), ok ? ['주문정보 파일 전달 주시면 출고 진행하겠습니다.'] : [], ['감사합니다.']).join('\r\n');
+    return ['안녕하세요, 롯데 부산본점 애비뉴엘입니다.', ''].concat(g('ok', '문의 주신 아래 건 출고 가능합니다.'), g('재고 없음', '아래 건은 매장에 재고가 없어 출고가 어렵습니다.'), g('제품 이상', '아래 건은 제품 상태 이슈로 출고가 어렵습니다.'), ok ? ['주문정보 파일 전달 주시면 출고 진행하겠습니다.'] : [], ['감사합니다.']).join('\r\n');
   }
   function __dqPaint(rt, it) {
     if (rt.querySelector('.dq')) return;
