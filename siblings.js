@@ -77,8 +77,16 @@
     } };
   };
   // 한글 검색어가 공식몰 한글 이름에 들어 있으면 true (띄어쓰기 무시, 단어마다). 품번을 같이 주면 소재로도 찾음
+  // '남성지갑'처럼 치면: 세원·공식몰 이름에 남성 표시가 없는 남성 지갑은 여기 적은 품번으로 찾음 (품번 앞자리: 이름)
+  var MEN = { RL7395: '8 카드 지갑', RL7418: '8 카드 지갑', RL7782: '8 카드 지갑', RL7394: '8 카드 코인 지갑', RL7990: '캠버웰 8 카드 지갑' }, MENW = /남성용?|남자|맨즈/g;
   G.sewonKoHit = function (ko, raw, code) {
-    if (!ko || !/[가-힣]/.test(raw || '')) return false;
+    if (!/[가-힣]/.test(raw || '')) return false;
+    if (String(raw).search(MENW) >= 0) {
+      var ml = MEN[String(code || '').toUpperCase().split('/')[0]];
+      if (!ml && !/남성/.test(ko || '')) return false;
+      ko = ko || ml; raw = String(raw).replace(MENW, ' ').trim();
+    }
+    if (!ko) return false;
     var k = norm(ko), m = G.sewonMat(raw);
     return m.rest.split(/\s+/).every(function (w) { return k.indexOf(norm(w)) >= 0; }) && m.ok(code, ko);
   };
