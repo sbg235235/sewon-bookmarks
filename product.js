@@ -55,7 +55,7 @@
   function __recPaint(o) {
     var b = o && o.querySelector('.rec'), L = __recent(); if (!b) return;
     var go = (window.top.__sewonDq || []).filter(function (x) { return x.s && !x.f; })[0];
-    b.innerHTML = (go ? '<button data-rec="' + __rtEsc(go.c) + '" style="background:#6b3d8f;color:#fff">직출고 이어서</button>' : '') + (L.length ? '<span>최근</span>' + L.map(function (c) { var v = __rtEsc(c); return '<button data-rec="' + v + '">' + v + '</button>'; }).join('') : '') + '<button data-rec="다이어리" title="다이어리·노트·속지를 전 매장 재고 있는 것만 모아 보기">다이어리</button>';
+    b.innerHTML = (go ? '<button data-rec="' + __rtEsc(go.c) + '" style="background:#6b3d8f;color:#fff">직출고 이어서</button>' : '') + (L.length ? '<span>최근</span>' + L.map(function (c) { var v = __rtEsc(c); return '<button data-rec="' + v + '">' + v + '</button>'; }).join('') : '');
   }
   // 품번을 대충 쳐도 찾기: 7941275110, 7941/275110, HH7941275G110 → HH7941/275G110
   async function __loose(q, find) {
@@ -627,7 +627,7 @@ const t=window.top,e=location.origin+"/mulberry",n="ybp-style-panel",o="551",r={
     put('<b style="color:#6b3d8f">다른 컬러·같은 모델</b> <span style="color:#888;font-size:12px">재고 있는 것 '+on.length+'개 · 누르면 바뀌어요</span>'+(on.length?'<div class="cg">'+on.join("")+'</div>':"")+(off.length?'<details><summary>재고 없는 컬러 '+off.length+'개</summary><div class="cg">'+off.join("")+'</div></details>':""));
   }catch(x){put("")}
 }
-// '다이어리' 버튼: 이름이 제각각이라 품번 앞글자(NQ 커버 · NL 노트 · NZ 속지)로 찾아 전 매장에 남은 것만 보여 줌
+// 검색칸에 '다이어리': 이름이 제각각이라 품번 앞글자(NQ 커버 · NL 노트 · NZ 속지)로 찾아 전 매장에 남은 것만 보여 줌
 async function __diary(){
   const Q="다이어리",G=[["NQ","다이어리 (속지 교체형)"],["NL","노트 · 저널"],["NZ","속지 · 부속품"]],M={};x('<div class="msg">다이어리 재고 확인 중…</div>');
   try{
