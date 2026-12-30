@@ -104,14 +104,14 @@
             if (v.length < 10 || !/^\d+$/.test(v[0])) return;
             got = true; var q = num(v[9]); if (q > 0) { o.n += q; o.by[v[4]] = (o.by[v[4]] || 0) + q; }
           });
-          if (got) { tot[c] = o; P.querySelectorAll('[data-t="' + c + '"]').forEach(function (e) { e.outerHTML = totTag(c); }); P.querySelectorAll('[data-q="' + c + '"]').forEach(function (e) { e.outerHTML = badge(c); }); }
+          if (got) { tot[c] = o; P.querySelectorAll('[data-t="' + c + '"]').forEach(function (e) { e.outerHTML = totTag(c); }); }
         } catch (e) {}
       }
     }));
     if (me === totJob && P.isConnected) sum();
   }
-  // 사진 위 동그라미 = 전국 재고
-  function badge(c) { var o = tot[c]; return '<span data-q="' + esc(c) + '" title="전국 재고" class="q' + (o && !o.n ? ' z' : '') + '">' + (o ? o.n : '…') + '</span>'; }
+  // 사진 위 동그라미 = 우리 매장 재고 (전국 재고는 아래 글씨로)
+  function badge(c) { var q = stock ? stock[c] || 0 : null; return q === null ? '' : '<span title="우리 매장 재고" class="q' + (q ? '' : ' z') + '">' + q + '</span>'; }
   function totTag(c) {
     var o = tot[c], q = stock ? stock[c] || 0 : '-';
     return '<div data-t="' + esc(c) + '" style="font-size:12px;color:#444"' + (o ? ' title="' + esc(Object.keys(o.by).map(function (k) { return k + ' ' + o.by[k]; }).join(' · ') || '재고 없음') + '"' : '') + '>전국 <b>' + (o ? o.n : '…') + '</b> · 우리 <b>' + q + '</b></div>';
