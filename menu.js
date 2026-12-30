@@ -18,6 +18,7 @@
     ['재고', '우리 매장 · 전 매장 · 재고 실사', [
       ['우리 매장 재고', 'stock-gallery.js'],
       ['전 매장 재고', 'all-stock.js'],
+      ['입고 예정', 'incoming.js'],
       ['프로모션 미리보기', 'promo.js'],
       ['매장 이동', 'move.js'],
       ['재고 실사', 'silsa.js']
@@ -292,7 +293,7 @@
     };
     cur = state;
     // 이미 떠 있는 기능 패널은 먼저 닫기 (기능 코드가 '이미 있으면 닫기'로 동작하는 경우 대비)
-    var KNOWN = ['__cust', '__rtauto', 'yn-quick', '__smsPanel', '__smsQR', '__pbx', 'sewon_stock_gallery', 'sewon_all_stock', 'sewon_promo', 'sewon_move', 'sewon_tgt', 'sewon_notice', 'sewon_camp', 'sewon_price_quiz',
+    var KNOWN = ['__cust', '__rtauto', 'yn-quick', '__smsPanel', '__smsQR', '__pbx', 'sewon_stock_gallery', 'sewon_all_stock', 'sewon_promo', 'sewon_move', 'sewon_incoming', 'sewon_tgt', 'sewon_notice', 'sewon_camp', 'sewon_price_quiz',
       'yn_yoy_panel', 'yn_weekly', 'sewon_weeknote', 'sewon_meeting', 'sewon_silsa', 'yn_salelist', 'nvx_panel'];
     liveFrames().forEach(function (w) {
       KNOWN.forEach(function (id) { try { var o = w.document.getElementById(id); if (o) o.remove(); } catch (e) {} });
