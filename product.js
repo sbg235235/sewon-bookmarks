@@ -286,16 +286,21 @@
   }
   // 출고 파일 비번 풀기(xl-unlock.js): 이 PC 안에서만 처리. 비번은 늘 같아서 이 PC에만 기억(sewon_dq_pw)하고 칸은 숨김. 기억한 게 없거나 틀릴 때만 칸이 보임
   function __dqPw(v) { try { if (v !== undefined) localStorage.setItem('sewon_dq_pw', v); return localStorage.getItem('sewon_dq_pw') || ''; } catch (e) { return v || ''; } }
-  async function __dqFile(D, f, pw) {
-    var b = await f.arrayBuffer(), r = await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/xl-unlock.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; (0, eval)(await r.text());
-    var u = await window.sewonUnlock(b, pw), a = D.createElement('a'), url = URL.createObjectURL(new Blob([u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    a.href = url; a.download = f.name.replace(/\.xls[xm]?$/i, '') + '_비번해제.xlsx'; D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); return a.download;
+  // 비번 걸린 파일 → 풀기(출고 파일). 비번 없는 파일 → 비번을 걸고 이름을 '날짜송장_551'로(송장 파일)
+  async function __dqFile(D, f, pw, L) {
+    var b = await f.arrayBuffer(), u = new Uint8Array(b), nm = f.name.normalize('NFC'), utf = new TextDecoder('utf-16le').decode(u.slice(0, Math.floor(u.length / 2) * 2)), lock = !(u[0] === 0xd0 && utf.indexOf('EncryptedPackage') >= 0);
+    if (lock && /출고|비번해제/.test(nm)) throw { ko: '비번이 이미 풀린 출고 파일이에요. 그대로 일양 프로그램에 넣으면 돼요.' };
+    if (!lock && /송장/.test(nm)) throw { ko: '이미 비번이 걸린 송장 파일이에요. 그대로 첨부하면 돼요.' };
+    var r = await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/xl-unlock.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; (0, eval)(await r.text());
+    var o = lock ? await window.sewonLock(b, pw, L.map(function (x) { return x.w; })) : { u: await window.sewonUnlock(b, pw), miss: [] };
+    var a = D.createElement('a'), url = URL.createObjectURL(new Blob([o.u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.href = url; a.download = lock ? __dqDate() + '송장_551.xlsx' : nm.replace(/\.xls[xm]?$/i, '') + '_비번해제.xlsx'; D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); return { nm: a.download, lock: lock, miss: o.miss };
   }
   function __dqShip(rt, box, L, code) { // 출고 완료 단계
     var D = rt.ownerDocument, note = '', bad = 0, ask = 0, fn = __dqDate() + '송장_551';
     var draw = function () {
       box.innerHTML = '<summary><b>직출고 답장</b> 출고 완료 · ' + L.length + '건</summary>' +
-        '<div style="display:flex;gap:4px;margin:6px 0"><label data-df style="flex:1;min-width:0;height:34px;box-sizing:border-box;line-height:30px;text-align:center;border:1px dashed #6b3d8f;border-radius:6px;background:#fff;color:#6b3d8f;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">출고 파일 놓기 / 고르기 → 비번 풀기<input type="file" accept=".xlsx" style="display:none"></label>' + (__dqPw() && !ask ? '' : '<input data-dp placeholder="비번" value="' + __rtEsc(__dqPw()) + '" autocomplete="off" style="flex:none;width:64px;height:34px;box-sizing:border-box;margin:0;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px">') + '</div>' + L.map(function (x, i) {
+        '<div style="display:flex;gap:4px;margin:6px 0"><label data-df style="flex:1;min-width:0;height:34px;box-sizing:border-box;line-height:30px;text-align:center;border:1px dashed #6b3d8f;border-radius:6px;background:#fff;color:#6b3d8f;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">출고 파일 → 비번 풀기 · 송장 파일 → 비번 걸기<input type="file" accept=".xlsx,.xls" style="display:none"></label>' + (__dqPw() && !ask ? '' : '<input data-dp placeholder="비번" value="' + __rtEsc(__dqPw()) + '" autocomplete="off" style="flex:none;width:64px;height:34px;box-sizing:border-box;margin:0;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px">') + '</div>' + L.map(function (x, i) {
         return '<div style="margin:6px 0 0;overflow-wrap:anywhere"><b data-dc="' + __rtEsc(x.c) + '"' + (x.c === code ? '' : ' style="color:#6b3d8f;cursor:pointer;text-decoration:underline"') + '>' + __rtEsc(x.c) + '</b> · ' + __rtEsc(x.n) + ' → ' + __rtEsc(x.to) + '</div>' +
           '<input data-dw="' + i + '" inputmode="numeric" placeholder="운송장번호" value="' + __rtEsc(x.w) + '" autocomplete="off" style="display:block;width:100%;height:28px;box-sizing:border-box;margin:4px 0;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px">';
       }).join('') + '<div class="qr">' + __dqNames().map(function (v) { return '<button data-dm="' + __rtEsc(v) + '"' + (v === __mMe() ? ' class="on"' : '') + '>' + __rtEsc(v) + '</button>'; }).join('') + '<span>드림</span></div>' +
@@ -305,8 +310,8 @@
     var say = function (t, b) { note = t; bad = b; draw(); };
     var open = async function (f) {
       if (!f) return; var pw = __dqPw().trim(); if (!pw) return say('오른쪽 칸에 파일 비번을 먼저 적어 주세요. 이 PC에만 기억해요.', 1);
-      say('비번을 푸는 중… 몇 초 걸려요.', 0);
-      try { var nm = await __dqFile(D, f, pw); ask = 0; say('<b style="color:#1a7f37">풀었어요 ✓</b> 다운로드 폴더의 ' + __rtEsc(nm) + ' 을 일양 프로그램에 넣으세요.', 0); } catch (x) { if (x && /비번이 달라요/.test(x.ko)) ask = 1; say(x && x.ko || '파일을 못 풀었어요. 다시 해 주세요.', 1); }
+      say('파일 처리 중… 몇 초 걸려요.', 0);
+      try { var o = await __dqFile(D, f, pw, L); ask = 0; if (o.miss.length) return say('비번은 걸었지만 이 파일에 운송장번호 ' + __rtEsc(o.miss.join(', ')) + ' 이(가) 없어요. 맞는 송장 파일인지 확인해 주세요.', 1); say(o.lock ? '<b style="color:#1a7f37">비번을 걸었어요 ✓</b> 다운로드 폴더의 ' + __rtEsc(o.nm) + ' 을 메일에 첨부하세요.' : '<b style="color:#1a7f37">풀었어요 ✓</b> 다운로드 폴더의 ' + __rtEsc(o.nm) + ' 을 일양 프로그램에 넣으세요.', 0); } catch (x) { if (x && /비번이 달라요/.test(x.ko)) ask = 1; say(x && x.ko || '파일을 못 풀었어요. 다시 해 주세요.', 1); }
     };
     box.onchange = function (e) { if (e.target.type === 'file') open(e.target.files[0]); };
     box.ondragover = function (e) { e.preventDefault(); };
