@@ -255,7 +255,7 @@
       __rqPaint(rt, it); var pp = box.querySelector('.qp'); if (pp) pp.scrollIntoView({ block: 'nearest' });
     };
   }
-  // ===== 온라인 직출고 답장: 직출고 요청 메일(반출지·반입지·상품코드·수취고객명 표)에서 우리 매장(551) 건만 골라 회신 문구를 복사만 함. 수취고객명은 메일에 적힌 그대로 쓰고 저장하지 않음 =====
+  // ===== 온라인 직출고 답장: 직출고 요청 메일(반출지·반입지·상품코드·수취고객명 표)에서 우리 매장(551) 건만 골라 회신 문구를 복사만 함. 답장에는 품번만 적음(수취고객명은 같은 건이 겹치는지 볼 때만 씀) =====
   var __dqL = []; // 붙여넣은 메일의 551 건: c 품번, n 수취고객명, k 답(ok·재고 없음·제품 이상)
   function __dqParse(t) { // 직출고 메일이 아니면 null, 맞으면 551 건 목록(같은 메일을 여러 번 붙여넣어도 한 번만)
     var re = /(?:^|\s)([0-9A-Z]{3,6})(?:\([^)\n]*\))?\s+\d{3}\s+([A-Z]{2}\d{4}\/[0-9A-Z]{3,8})(?:\s+([0-9A-Z\-]{6,}(?!\/)|[가-힣]{2,5})(?=\s|$))?/gi, m, any = 0, L = [];
@@ -263,7 +263,7 @@
     return any ? L : null;
   }
   function __dqText(L) {
-    var g = function (k, head) { var A = L.filter(function (x) { return x.k === k; }); return A.length ? [head, ''].concat(A.map(function (x) { return '- 상품코드: ' + x.c + (x.n.trim() ? '\r\n- 수취고객명: ' + x.n.trim() : ''); }).join('\r\n\r\n'), '') : []; }, ok = L.some(function (x) { return x.k === 'ok'; });
+    var g = function (k, head) { var A = L.filter(function (x) { return x.k === k; }); var N = {}; A.forEach(function (x) { N[x.c] = (N[x.c] || 0) + 1; }); return A.length ? [head, ''].concat(Object.keys(N).map(function (c) { return '- 상품코드: ' + c + (N[c] > 1 ? ' (' + N[c] + '건)' : ''); }), '') : []; }, ok = L.some(function (x) { return x.k === 'ok'; });
     return ['안녕하세요, 롯데 부산본점 애비뉴엘입니다.', ''].concat(g('ok', '문의 주신 아래 건 출고 가능합니다.'), g('재고 없음', '아래 건은 매장에 재고가 없어 출고가 어렵습니다.'), g('제품 이상', '아래 건은 제품 상태 이슈로 출고가 어렵습니다.'), ok ? ['주문정보 파일 전달 주시면 출고 진행하겠습니다.'] : [], ['감사합니다.']).join('\r\n');
   }
   function __dqPaint(rt, it) {
@@ -274,8 +274,8 @@
     var draw = function () {
       box.innerHTML = '<summary><b>직출고 답장</b> ' + (mail ? '우리 매장 건 ' + L.length + '건 · ' : '') + '<span' + (my ? '' : ' style="color:#c62828"') + '>이 품번 재고 ' + my + '개</span></summary>' +
         L.map(function (x, i) {
-          return (mail ? '<div style="margin:6px 0 0;overflow-wrap:anywhere"><b data-dc="' + __rtEsc(x.c) + '"' + (x.c === code ? '' : ' title="누르면 이 품번 재고 보기" style="color:#6b3d8f;cursor:pointer;text-decoration:underline"') + '>' + __rtEsc(x.c) + '</b> · ' + __rtEsc(x.n || '수취고객명 없음') + '</div>'
-            : '<input data-dn placeholder="수취고객명 (메일을 통째로 붙여넣어도 돼요)" value="' + __rtEsc(x.n) + '" autocomplete="off" style="display:block;width:100%;height:28px;box-sizing:border-box;margin:5px 0;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;text-transform:none">') +
+          return (mail ? '<div style="margin:6px 0 0;overflow-wrap:anywhere"><b data-dc="' + __rtEsc(x.c) + '"' + (x.c === code ? '' : ' title="누르면 이 품번 재고 보기" style="color:#6b3d8f;cursor:pointer;text-decoration:underline"') + '>' + __rtEsc(x.c) + '</b></div>'
+            : '') +
             '<div class="qb">' + [['ok', '출고 가능'], ['재고 없음', '재고 없음'], ['제품 이상', '제품 이상']].map(function (v) { return '<button data-dk="' + v[0] + '" data-i="' + i + '"' + (x.k === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div>';
         }).join('') + (tx ? '<div class="qt">' + __rtEsc(tx) + '</div>' : '') + '<div class="qh">' + (note || '누르면 답장이 복사돼요. 아웃룩에서 [전체 회신] 후 Ctrl+V') + '</div>';
     };
@@ -290,8 +290,6 @@
       if (b) { e.stopPropagation(); L[+b.dataset.i].k = b.dataset.dk; make(); }
       else if (c && c.dataset.dc !== code) { e.stopPropagation(); __dqGo(D.querySelector('#ybp-style-panel .bd > input'), c.dataset.dc); }
     };
-    box.oninput = function (e) { if (e.target.dataset.dn === undefined) return; L[0].n = e.target.value; if (tx) { tx = ''; L[0].k = ''; note = ''; box.querySelectorAll('.qt').forEach(function (x) { x.remove(); }); box.querySelectorAll('.on').forEach(function (x) { x.classList.remove('on'); }); box.querySelector('.qh').textContent = '이름을 바꿨어요. 버튼을 다시 눌러 복사하세요.'; } };
-    box.addEventListener('paste', function (e) { if (e.target.dataset.dn !== undefined) __dqPaste(e, D.querySelector('#ybp-style-panel .bd > input')); });
     draw();
   }
   function __dqGo(a, code) { a.value = code; a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }
