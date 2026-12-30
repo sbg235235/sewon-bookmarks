@@ -297,14 +297,14 @@
     a.href = url; a.download = lock ? __dqDate() + '송장_551.xlsx' : nm.replace(/\.xls[xm]?$/i, '') + '_비번해제.xlsx'; D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); return { nm: a.download, lock: lock, miss: o.miss };
   }
   function __dqShip(rt, box, L, code) { // 출고 완료 단계
-    var D = rt.ownerDocument, note = '', bad = 0, ask = 0, fn = __dqDate() + '송장_551';
+    var D = rt.ownerDocument, note = '', bad = 0, ask = 0, fn = __dqDate() + '송장_551_원본'; // 일양에서 받을 때 쓰는 이름. 비번 건 파일(날짜송장_551)과 겹쳐 (1)이 붙지 않게 '_원본'을 붙임
     var draw = function () {
       box.innerHTML = '<summary><b>직출고 답장</b> 출고 완료 · ' + L.length + '건</summary>' +
         '<div style="display:flex;gap:4px;margin:6px 0"><label data-df style="flex:1;min-width:0;height:34px;box-sizing:border-box;line-height:30px;text-align:center;border:1px dashed #6b3d8f;border-radius:6px;background:#fff;color:#6b3d8f;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">출고 파일 → 비번 풀기 · 송장 파일 → 비번 걸기<input type="file" accept=".xlsx,.xls" style="display:none"></label>' + (__dqPw() && !ask ? '' : '<input data-dp placeholder="비번" value="' + __rtEsc(__dqPw()) + '" autocomplete="off" style="flex:none;width:64px;height:34px;box-sizing:border-box;margin:0;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px">') + '</div>' + L.map(function (x, i) {
         return '<div style="margin:6px 0 0;overflow-wrap:anywhere"><b data-dc="' + __rtEsc(x.c) + '"' + (x.c === code ? '' : ' style="color:#6b3d8f;cursor:pointer;text-decoration:underline"') + '>' + __rtEsc(x.c) + '</b> · ' + __rtEsc(x.n) + ' → ' + __rtEsc(x.to) + '</div>' +
           '<input data-dw="' + i + '" inputmode="numeric" placeholder="운송장번호" value="' + __rtEsc(x.w) + '" autocomplete="off" style="display:block;width:100%;height:28px;box-sizing:border-box;margin:4px 0;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px">';
       }).join('') + '<div class="qr">' + __dqNames().map(function (v) { return '<button data-dm="' + __rtEsc(v) + '"' + (v === __mMe() ? ' class="on"' : '') + '>' + __rtEsc(v) + '</button>'; }).join('') + '<span>드림</span></div>' +
-        '<div class="qb"><button data-ds="reg" class="on">① 반출등록 열기</button><button data-ds="done" class="on">② 완료 답장 복사</button></div><div class="qb"><button data-ds="fn">송장 파일 이름 복사 · ' + fn + '</button></div>' +
+        '<div class="qb"><button data-ds="reg" class="on">① 반출등록 열기</button><button data-ds="done" class="on">② 완료 답장 복사</button></div><div class="qb"><button data-ds="fn">일양 저장용 이름 복사 · ' + fn + '</button></div>' +
         '<div class="qh"' + (bad ? ' style="color:#c62828"' : '') + '>' + (note || '①에서 저장은 직접 눌러요. 저장한 뒤 품번 조회를 다시 열고 [직출고 이어서]를 누르면 ②를 할 수 있어요.') + '</div>';
     };
     var say = function (t, b) { note = t; bad = b; draw(); };
@@ -322,7 +322,7 @@
       if (w) { e.stopPropagation(); __mMe(w.dataset.dm === __mMe() ? '' : w.dataset.dm); return draw(); }
       if (c && c.dataset.dc !== code) { e.stopPropagation(); return __dqGo(D.querySelector('#ybp-style-panel .bd > input'), c.dataset.dc); }
       if (!b) return; e.stopPropagation(); var k = b.dataset.ds;
-      if (k === 'fn') return say(__mCopy(D, fn) ? '파일 이름을 복사했어요.' : '복사 실패', 0);
+      if (k === 'fn') return say(__mCopy(D, fn) ? '이름을 복사했어요. 일양에서 엑셀로 저장할 때 붙여넣고, 그 파일을 위 점선 칸에 넣으세요.' : '복사 실패', 0);
       if (L.some(function (x) { return !/^\d{8,}$/.test(x.w); })) return say('운송장번호를 숫자로 모두 넣어 주세요.', 1);
       if (k === 'reg') return __rqGo('', '', ['받는매장\t품번\t수량\t색상\t사이즈\t비고'].concat(L.map(function (x) { return [x.to, x.c, '1', '', '', x.n.replace(/[가-힣]/g, '') + '/' + x.w].join('\t'); })).join('\n'));
       var ok = __dqDone(D, L); if (ok) L.forEach(function (x) { x.f = 1; });
