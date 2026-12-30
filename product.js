@@ -264,7 +264,7 @@
   }
   function __dqText(L) {
     var g = function (k, head) { var A = L.filter(function (x) { return x.k === k; }); var N = {}; A.forEach(function (x) { N[x.c] = (N[x.c] || 0) + 1; }); return A.length ? [head, ''].concat(Object.keys(N).map(function (c) { return '- 상품코드: ' + c + (N[c] > 1 ? ' (' + N[c] + '건)' : ''); }), '') : []; }, ok = L.some(function (x) { return x.k === 'ok'; });
-    return ['안녕하세요, 롯데 부산본점입니다.', ''].concat(g('ok', '문의 주신 아래 건 출고 가능합니다.'), g('재고 없음', '아래 건은 매장에 재고가 없어 출고가 어렵습니다.'), g('제품 이상', '아래 건은 제품 상태 이슈로 출고가 어렵습니다.'), ok ? ['주문정보 파일 전달 주시면 출고 진행하겠습니다.'] : [], ['감사합니다.']).join('\r\n');
+    return ['안녕하세요, 롯데 부산본점입니다.', ''].concat(g('ok', '문의 주신 아래 건 출고 가능합니다.'), g('재고 없음', '아래 건은 매장에 재고가 없어 출고가 어렵습니다.'), g('제품 이상', '아래 건은 제품 상태 이슈로 출고가 어렵습니다.'), ok ? ['주문정보 파일 전달 주시면 출고 진행하겠습니다.'] : [], ['감사합니다.', '', (__mNames().indexOf(__mMe()) < 0 ? '롯데 부산본점' : __mMe()) + ' 드림']).join('\r\n');
   }
   function __dqPaint(rt, it) {
     if (rt.querySelector('.dq')) return;
@@ -277,16 +277,17 @@
           return (mail ? '<div style="margin:6px 0 0;overflow-wrap:anywhere"><b data-dc="' + __rtEsc(x.c) + '"' + (x.c === code ? '' : ' title="누르면 이 품번 재고 보기" style="color:#6b3d8f;cursor:pointer;text-decoration:underline"') + '>' + __rtEsc(x.c) + '</b></div>'
             : '') +
             '<div class="qb">' + [['ok', '출고 가능'], ['재고 없음', '재고 없음'], ['제품 이상', '제품 이상']].map(function (v) { return '<button data-dk="' + v[0] + '" data-i="' + i + '"' + (x.k === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div>';
-        }).join('') + (tx ? '<div class="qt">' + __rtEsc(tx) + '</div>' : '') + '<div class="qh">' + (note || '누르면 답장이 복사돼요. 아웃룩에서 [전체 회신] 후 Ctrl+V') + '</div>';
+        }).join('') + (__mNames().length ? '<div class="qr">' + __mNames().map(function (v) { return '<button data-dm="' + __rtEsc(v) + '"' + (v === __mMe() ? ' class="on"' : '') + '>' + __rtEsc(v) + '</button>'; }).join('') + '<span>드림</span></div>' : '') + (tx ? '<div class="qt">' + __rtEsc(tx) + '</div>' : '') + '<div class="qh">' + (note || '누르면 답장이 복사돼요. [전체 회신] 후 다른 매장은 빼고 Ctrl+V') + '</div>';
     };
     var make = function () {
       var left = L.filter(function (x) { return !x.k; }).length; tx = '';
       if (left) note = '남은 ' + left + '건도 골라 주세요. 다 고르면 복사돼요.';
-      else { tx = __dqText(L); note = __mCopy(D, tx) ? '<b style="color:#1a7f37">복사됨 ✓</b> 아웃룩에서 [전체 회신] 후 Ctrl+V' : '<b style="color:#c62828">복사 실패</b> 위 글을 직접 복사해 주세요.'; }
+      else { tx = __dqText(L); note = __mCopy(D, tx) ? '<b style="color:#1a7f37">복사됨 ✓</b> [전체 회신] 후 다른 매장은 빼고 Ctrl+V' : '<b style="color:#c62828">복사 실패</b> 위 글을 직접 복사해 주세요.'; }
       draw();
     };
     box.onclick = function (e) {
-      var b = e.target.closest('[data-dk]'), c = e.target.closest('[data-dc]');
+      var b = e.target.closest('[data-dk]'), c = e.target.closest('[data-dc]'), w = e.target.closest('[data-dm]');
+      if (w) { e.stopPropagation(); __mMe(w.dataset.dm === __mMe() ? '' : w.dataset.dm); __mHow(rt, it); __rqPaint(rt, it); if (tx) make(); else draw(); return; } // 이름은 요청 답장과 같이 씀
       if (b) { e.stopPropagation(); L[+b.dataset.i].k = b.dataset.dk; make(); }
       else if (c && c.dataset.dc !== code) { e.stopPropagation(); __dqGo(D.querySelector('#ybp-style-panel .bd > input'), c.dataset.dc); }
     };
