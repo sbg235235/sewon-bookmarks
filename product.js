@@ -262,9 +262,10 @@
     while ((m = re.exec(t))) { any = 1; var x = { c: m[2].toUpperCase(), n: m[3] || '', k: '' }; if (m[1] === '551' && !L.some(function (v) { return v.c === x.c && v.n === x.n; })) L.push(x); }
     return any ? L : null;
   }
+  function __dqNames() { var N = __mNames(); return N.length ? N : NB_STAFF; } // 이 PC에 저장한 직원 이름, 없으면 기본 직원
   function __dqText(L) {
     var g = function (k, head) { var A = L.filter(function (x) { return x.k === k; }); var N = {}; A.forEach(function (x) { N[x.c] = (N[x.c] || 0) + 1; }); return A.length ? [head, ''].concat(Object.keys(N).map(function (c) { return '- 상품코드: ' + c + (N[c] > 1 ? ' (' + N[c] + '건)' : ''); }), '') : []; }, ok = L.some(function (x) { return x.k === 'ok'; });
-    return ['안녕하세요, 롯데 부산본점입니다.', ''].concat(g('ok', '문의 주신 아래 건 출고 가능합니다.'), g('재고 없음', '아래 건은 매장에 재고가 없어 출고가 어렵습니다.'), g('제품 이상', '아래 건은 제품 상태 이슈로 출고가 어렵습니다.'), ok ? ['주문정보 파일 전달 주시면 출고 진행하겠습니다.'] : [], ['감사합니다.', '', (__mNames().indexOf(__mMe()) < 0 ? '롯데 부산본점' : __mMe()) + ' 드림']).join('\r\n');
+    return ['안녕하세요, 롯데 부산본점입니다.', ''].concat(g('ok', '문의 주신 아래 건 출고 가능합니다.'), g('재고 없음', '아래 건은 매장에 재고가 없어 출고가 어렵습니다.'), g('제품 이상', '아래 건은 제품 상태 이슈로 출고가 어렵습니다.'), ok ? ['주문정보 파일 전달 주시면 출고 진행하겠습니다.'] : [], ['감사합니다.', '', (__dqNames().indexOf(__mMe()) < 0 ? '롯데 부산본점' : __mMe()) + ' 드림']).join('\r\n');
   }
   function __dqPaint(rt, it) {
     if (rt.querySelector('.dq')) return;
@@ -277,7 +278,7 @@
           return (mail ? '<div style="margin:6px 0 0;overflow-wrap:anywhere"><b data-dc="' + __rtEsc(x.c) + '"' + (x.c === code ? '' : ' title="누르면 이 품번 재고 보기" style="color:#6b3d8f;cursor:pointer;text-decoration:underline"') + '>' + __rtEsc(x.c) + '</b></div>'
             : '') +
             '<div class="qb">' + [['ok', '출고 가능'], ['재고 없음', '재고 없음'], ['제품 이상', '제품 이상']].map(function (v) { return '<button data-dk="' + v[0] + '" data-i="' + i + '"' + (x.k === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div>';
-        }).join('') + (__mNames().length ? '<div class="qr">' + __mNames().map(function (v) { return '<button data-dm="' + __rtEsc(v) + '"' + (v === __mMe() ? ' class="on"' : '') + '>' + __rtEsc(v) + '</button>'; }).join('') + '<span>드림</span></div>' : '') + (tx ? '<div class="qt">' + __rtEsc(tx) + '</div>' : '') + '<div class="qh">' + (note || '누르면 답장이 복사돼요. [전체 회신] 후 다른 매장은 빼고 Ctrl+V') + '</div>';
+        }).join('') + (__dqNames().length ? '<div class="qr">' + __dqNames().map(function (v) { return '<button data-dm="' + __rtEsc(v) + '"' + (v === __mMe() ? ' class="on"' : '') + '>' + __rtEsc(v) + '</button>'; }).join('') + '<span>드림</span></div>' : '') + (tx ? '<div class="qt">' + __rtEsc(tx) + '</div>' : '') + '<div class="qh">' + (note || '누르면 답장이 복사돼요. [전체 회신] 후 다른 매장은 빼고 Ctrl+V') + '</div>';
     };
     var make = function () {
       var left = L.filter(function (x) { return !x.k; }).length; tx = '';
