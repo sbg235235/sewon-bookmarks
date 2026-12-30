@@ -284,10 +284,18 @@
     var on = function (e) { e.preventDefault(); e.clipboardData.setData('text/html', html); e.clipboardData.setData('text/plain', a.concat(R.map(function (r) { return r.join('\t'); }), z).join('\r\n')); };
     D.addEventListener('copy', on, true); try { return __mCopy(D, ' '); } finally { D.removeEventListener('copy', on, true); }
   }
+  // 출고 파일 비번 풀기(xl-unlock.js): 이 PC 안에서만 처리. 비번은 이 PC에만 기억(sewon_dq_pw)
+  function __dqPw(v) { try { if (v !== undefined) localStorage.setItem('sewon_dq_pw', v); return localStorage.getItem('sewon_dq_pw') || ''; } catch (e) { return v || ''; } }
+  async function __dqFile(D, f, pw) {
+    var b = await f.arrayBuffer(), r = await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/xl-unlock.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; (0, eval)(await r.text());
+    var u = await window.sewonUnlock(b, pw), a = D.createElement('a'), url = URL.createObjectURL(new Blob([u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.href = url; a.download = f.name.replace(/\.xls[xm]?$/i, '') + '_비번해제.xlsx'; D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); return a.download;
+  }
   function __dqShip(rt, box, L, code) { // 출고 완료 단계
     var D = rt.ownerDocument, note = '', bad = 0, fn = __dqDate() + '송장_551';
     var draw = function () {
-      box.innerHTML = '<summary><b>직출고 답장</b> 출고 완료 · ' + L.length + '건</summary>' + L.map(function (x, i) {
+      box.innerHTML = '<summary><b>직출고 답장</b> 출고 완료 · ' + L.length + '건</summary>' +
+        '<div style="display:flex;gap:4px;margin:6px 0"><label data-df style="flex:1;min-width:0;height:34px;box-sizing:border-box;line-height:30px;text-align:center;border:1px dashed #6b3d8f;border-radius:6px;background:#fff;color:#6b3d8f;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">출고 파일 놓기 / 고르기 → 비번 풀기<input type="file" accept=".xlsx" style="display:none"></label><input data-dp placeholder="비번" value="' + __rtEsc(__dqPw()) + '" autocomplete="off" style="flex:none;width:64px;height:34px;box-sizing:border-box;margin:0;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px"></div>' + L.map(function (x, i) {
         return '<div style="margin:6px 0 0;overflow-wrap:anywhere"><b data-dc="' + __rtEsc(x.c) + '"' + (x.c === code ? '' : ' style="color:#6b3d8f;cursor:pointer;text-decoration:underline"') + '>' + __rtEsc(x.c) + '</b> · ' + __rtEsc(x.n) + ' → ' + __rtEsc(x.to) + '</div>' +
           '<input data-dw="' + i + '" inputmode="numeric" placeholder="운송장번호" value="' + __rtEsc(x.w) + '" autocomplete="off" style="display:block;width:100%;height:28px;box-sizing:border-box;margin:4px 0;padding:0 6px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px">';
       }).join('') + '<div class="qr">' + __dqNames().map(function (v) { return '<button data-dm="' + __rtEsc(v) + '"' + (v === __mMe() ? ' class="on"' : '') + '>' + __rtEsc(v) + '</button>'; }).join('') + '<span>드림</span></div>' +
@@ -295,7 +303,15 @@
         '<div class="qh"' + (bad ? ' style="color:#c62828"' : '') + '>' + (note || '①에서 저장은 직접 눌러요. 저장한 뒤 품번 조회를 다시 열고 [직출고 이어서]를 누르면 ②를 할 수 있어요.') + '</div>';
     };
     var say = function (t, b) { note = t; bad = b; draw(); };
-    box.oninput = function (e) { var i = e.target.dataset.dw; if (i !== undefined) L[+i].w = e.target.value.replace(/[\s\-]/g, ''); };
+    var open = async function (f) {
+      if (!f) return; var pw = __dqPw().trim(); if (!pw) return say('오른쪽 칸에 파일 비번을 먼저 적어 주세요. 이 PC에만 기억해요.', 1);
+      say('비번을 푸는 중… 몇 초 걸려요.', 0);
+      try { var nm = await __dqFile(D, f, pw); say('<b style="color:#1a7f37">풀었어요 ✓</b> 다운로드 폴더의 ' + __rtEsc(nm) + ' 을 일양 프로그램에 넣으세요.', 0); } catch (x) { say(x && x.ko || '파일을 못 풀었어요. 다시 해 주세요.', 1); }
+    };
+    box.onchange = function (e) { if (e.target.type === 'file') open(e.target.files[0]); };
+    box.ondragover = function (e) { e.preventDefault(); };
+    box.ondrop = function (e) { e.preventDefault(); open(e.dataTransfer.files[0]); };
+    box.oninput = function (e) { if (e.target.dataset.dp !== undefined) return void __dqPw(e.target.value); var i = e.target.dataset.dw; if (i !== undefined) L[+i].w = e.target.value.replace(/[\s\-]/g, ''); };
     box.onclick = function (e) {
       var w = e.target.closest('[data-dm]'), c = e.target.closest('[data-dc]'), b = e.target.closest('[data-ds]');
       if (w) { e.stopPropagation(); __mMe(w.dataset.dm === __mMe() ? '' : w.dataset.dm); return draw(); }
