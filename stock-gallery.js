@@ -355,6 +355,9 @@
     P.querySelectorAll('.mod').forEach(function (m) { m.remove(); });
     var M = D.createElement('div'); M.className = 'mod';
     var g = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent('Mulberry ' + x.code.split('/')[0]);
+    // 착용 사진: 품번 대신 제품 이름으로 (소재 이름은 빼야 사람이 든 사진이 많이 나옴)
+    var wear = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(/[가-힣]/.test(x.ko || '') ? '멀버리 ' + x.ko + ' 착용샷' :
+      'Mulberry ' + String(x.name || x.code.split('/')[0]).replace(/\b(heavy|small classic|classic|micro classic|natural|high shine|shiny|soft|silky)\s+(grain|calf|leather)\b|\b(grain|calf|leather)\b/gi, '').replace(/\s+/g, ' ').trim() + ' outfit');
     M.innerHTML = '<div><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px">' +
       '<b style="font:15px Consolas,monospace;color:' + C + '">' + esc(x.code) + '</b>' + ' <span style="color:#555;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc([x.name, x.ko].filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(' · ')) + '</span>' +
       '<button data-mx style="border:0;background:none;font-size:18px">✕</button></div>' +
@@ -365,7 +368,8 @@
       (x.dc ? ' <span class="dc">(' + esc(x.kind) + ' ' + x.dc + '%)</span>' : '') + (x.promo ? '<br><span class="pr">기간행사 ' + x.promo.dc + '% 적용 중 → ' + won(x.promo.price) + '원</span>' : '') +
       '<br>우리 매장 실재고 <b>' + x.real + '개</b> · 전산 ' + x.sys +
       (x.mi ? ' · 미착 ' + x.mi : '') + (x.size && x.size !== 'F' ? ' · 사이즈 ' + esc(x.size) : '') + '</div>' +
-      '<button data-g style="margin-top:6px;height:28px;padding:0 12px;border:1px solid ' + C + ';background:#f5effa;border-radius:6px">🔍 구글 이미지</button><div data-bcbox></div>' +
+      '<button data-g style="margin-top:6px;width:108px;height:28px;padding:0;border:1px solid ' + C + ';background:#f5effa;border-radius:6px">🔍 구글 이미지</button>' +
+      '<button data-w title="사람이 든 사진을 구글에서 찾기" style="margin:6px 0 0 6px;width:108px;height:28px;padding:0;border:1px solid ' + C + ';background:#f5effa;border-radius:6px">🔍 착용 사진</button><div data-bcbox></div>' +
       '<div data-other style="margin-top:8px;color:#888">다른 매장 재고 조회 중…</div></div>' +
       '<div data-colors style="flex:1.4 1 520px;min-width:320px;font-size:13px;color:#888">다른 컬러 찾는 중…</div></div></div>';
     P.appendChild(M);
@@ -375,6 +379,7 @@
     M.onclick = function (ev) {
       if (ev.target === M || ev.target.closest('[data-mx]')) { M.remove(); return; }
       if (ev.target.closest('[data-g]')) { host.open(g, 'ybp_img', 'width=900,height=750'); return; }
+      if (ev.target.closest('[data-w]')) { host.open(wear, 'ybp_img', 'width=900,height=750'); return; }
       var t = ev.target.closest('[data-big]');
       if (t) { M.querySelector('.big').src = t.getAttribute('data-big'); M.querySelectorAll('.th img').forEach(function (i) { i.classList.toggle('on', i === t); }); }
     };
