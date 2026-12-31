@@ -221,6 +221,14 @@
     var b = k === 'ok' ? [(q.nw ? '새 상품으로 ' : '') + mv + '하겠습니다.'] : k === 'yes' ? ['확인 감사합니다.', '', dy + q.how + (q.how === '택배' ? '로' : '으로') + ' 이동 진행하겠습니다.'] : k === 'pic' ? ['해당 건은 이동 가능하나, 컨디션 이슈가 있어 우선 사진 공유드립니다.', '', '확인 후 이동 여부 회신 부탁드립니다.'] : [why === '재고 없음' ? '해당 상품은 현재 매장에 재고가 없어 이동이 어렵습니다.' : why === '컨디션 이슈' ? '해당 상품은 컨디션 이슈가 있어 이동이 어렵습니다.' : '해당 상품은 판매 예정으로 이동이 어렵습니다.'];
     return ['안녕하세요, 롯데부산본점입니다 😊', ''].concat(b, ['', '수고하세요!', (me || '롯데부산본점') + ' 드림']).join('\r\n');
   }
+  // 택배 보내기(ship.js)로 상품명·받는 매장을 넘김. 매장은 반출등록 때 고른 곳, 없으면 메뉴 검색창에 붙여넣은 메일 제목에서 찾음
+  function __rqShip(it) {
+    var code = String(it.code).toUpperCase(), to = (__rqOut()[code] || {}).to || '', fr = window.top.__sewonRtFrom, S = window.top.__sewonShip = window.top.__sewonShip || { L: [], f: {}, shop: '', saved: '' };
+    var N = { 552: '롯데 본점', 554: '롯데 월드타워', 573: '롯데 수원', 561: '현대 판교', 567: '스타필드 하남', 569: '신세계 대전', 590: '파주 아울렛', 591: '여주 아울렛', 592: '김포 아울렛', 597: '동부산 아울렛' };
+    if (!to && fr && fr.c.some(function (c) { return code.indexOf(c) === 0; })) { var t = fr.t.replace(/\s+/g, '').replace(/롯데?부산본점|부산본점/g, ''), hit = [[/동부산/, 597], [/판교/, 561], [/하남/, 567], [/월드|타워|잠실|롯타/, 554], [/수원/, 573], [/대전/, 569], [/파주/, 590], [/여주/, 591], [/김포/, 592], [/롯데\(?본점/, 552]].filter(function (x) { return x[0].test(t); }); if (hit.length === 1) to = hit[0][1]; }
+    S.go = { it: [it.name && it.name !== it.code ? it.name : '', it.code].filter(Boolean).join(' '), shop: N[to] || '' };
+    if (window.sewonGo) window.sewonGo('ship.js'); else alert('세원 메뉴에서 품번 조회를 열고 눌러 주세요.');
+  }
   function __rqPaint(rt, it) {
     var D = rt.ownerDocument, box = rt.querySelector('.rq'), my = 0, wd = new Date().getDay(), days = ['오늘', '내일', '월요일'];
     rt.querySelectorAll('tr.me').forEach(function (t) { my += parseInt(t.cells[4].textContent, 10) || 0; });
@@ -235,6 +243,7 @@
       '<div class="qr">' + ch('how', '행낭', q.how === '행낭') + ch('how', '택배', q.how === '택배') + bar + days.map(function (d) { return ch('day', d, q.day === d); }).join('') + '<select data-qd' + (q.day && days.indexOf(q.day) < 0 ? ' class="on"' : '') + '><option value="">다른 날</option>' + more.map(function (d) { return '<option value="' + d[0] + '"' + (q.day === d[0] ? ' selected' : '') + '>' + d[0] + ' ' + d[1] + '</option>'; }).join('') + '</select></div>' +
       '<div class="qr">' + ch('nw', '새 상품', q.nw) + (N.length ? bar + N.map(function (n) { return ch('me', n, n === me); }).join('') : '') + '</div>' +
       '<div class="qb"><button data-q="ok" class="on">이동 가능</button><button data-q="pic">컨디션 사진</button><button data-q="yes">이동 확정</button><button data-q="no">불가</button></div>' +
+      (q.how === '택배' ? '<div class="qb"><button data-q="ship" title="상품명과 매장을 택배 보내기 창으로 넘김">택배 보내기로 넘기기 →</button></div>' : '') +
       (q.no ? '<div class="qb">' + ['판매 예정', '컨디션 이슈', '재고 없음'].map(function (w) { return '<button data-q="why" data-v="' + w + '">' + w + '</button>'; }).join('') + '</div>' : '') +
       (q.tx ? '<div class="qt">' + __rtEsc(q.tx) + '</div>' : '') +
       '<div class="qh">누르면 답장이 복사돼요. 아웃룩에서 [전체 회신] 후 Ctrl+V</div>' +
@@ -245,6 +254,7 @@
     box.onclick = function (e) {
       var b = e.target.closest('[data-q]'); if (!b) { if (q.pop && !e.target.closest('.qp,summary')) { q.pop = 0; __rqPaint(rt, it); } return; } e.stopPropagation(); if (q.pop && b.dataset.q !== 'to') q.pop = 0; var k = b.dataset.q, v = b.dataset.v, n = new Date();
       if (k === 'how') q.how = v; else if (k === 'day') q.day = q.day === v ? '' : v; /* 켜진 날을 다시 누르면 날짜 없이 */ else if (k === 'nw') q.nw = q.nw ? 0 : 1; else if (k === 'to') { var pc = q.pop; q.pop = 0; __rqOut(function (L) { if (L[pc]) L[pc].to = v; }); __rqPaint(rt, it); return __rqGo(pc, v); } else if (k === 'me') { __mMe(v === __mMe() ? '' : v); __mHow(rt, it); } else if (k === 'no') q.no = !q.no; else if (k === 'done') __rqOut(function (L) { delete L[v]; });
+      else if (k === 'ship') return __rqShip(it);
       else if (k === 'reg') { var to = __rqOut()[v].to; if (to) return __rqGo(v, to); q.pop = v; }
       else {
         q.tx = __rqText(q, k, v); q.k = k; if (k !== 'why') q.no = 0; var ok = __mCopy(D, q.tx), code = String(it.code).toUpperCase();

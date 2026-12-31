@@ -101,6 +101,10 @@
     $('[data-shops]').innerHTML = SHOPS.map(function (n) { return '<button data-shop="' + n + '" class="' + (S.shop === n ? 'on' : b[n] ? '' : 'no') + '">' + n + '</button>'; }).join('');
     $('[data-a=shop]').style.display = S.shop ? '' : 'none';
   }
+  function pick(n, it, me) {
+    var v = book()[n]; S.shop = n; T.value = ''; set(Object.assign({ nm: '멀버리 ' + n }, v || {}, { it: it, me: me })); shops();
+    say(v ? '저장된 주소예요. 맞으면 담으세요' : '주소를 넣고 [매장 주소 저장]을 누르세요', v ? 'ok' : 's');
+  }
   function list() {
     var L = S.L;
     $('[data-l]').innerHTML = (L.length ? '<div class="h">보낼 목록 ' + L.length + '건 <span class="s">누르면 다시 고칠 수 있어요</span></div>' + L.map(function (x, i) {
@@ -156,10 +160,11 @@
   P.onclick = function (e) {
     var q = function (s) { return e.target.closest(s); }, b;
     if (q('[data-x]')) { P.remove(); return; }
-    if ((b = q('[data-shop]'))) { S.shop = b.dataset.shop; T.value = ''; var v = book()[S.shop]; set(Object.assign({ nm: '멀버리 ' + S.shop }, v || {}, { it: F.it.value, me: F.me.value })); shops(); say(v ? '저장된 주소예요. 맞으면 담으세요' : '주소를 넣고 [매장 주소 저장]을 누르세요', v ? 'ok' : 's'); return; }
+    if ((b = q('[data-shop]'))) { pick(b.dataset.shop, F.it.value, F.me.value); return; }
     if ((b = q('[data-del]'))) { S.L.splice(+b.dataset.del, 1); if (!S.L.length) S.saved = ''; list(); return; }
     if ((b = q('[data-ed]'))) { var o = now(); if ((o.nm || o.ad) && !act.add()) return; var x = S.L.splice(+b.dataset.ed, 1)[0]; S.saved = ''; S.shop = ''; set(x); shops(); list(); say('고치고 다시 담으세요'); return; }
     if ((b = q('[data-a]')) && !b.disabled) act[b.dataset.a](b);
   };
   shops(); list();
+  if (S.go) { var g = S.go; S.go = null; if (g.shop) pick(g.shop, g.it, ''); else { S.shop = ''; set({ it: g.it }); shops(); say('받는 매장을 골라 주세요', 'er'); } } // 요청 답장에서 넘어온 것
 })();
