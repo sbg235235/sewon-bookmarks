@@ -217,8 +217,8 @@
     return L;
   }
   function __rqText(q, k, why) {
-    var me = __mMe(), mv = q.day + ' ' + q.how + ' 이동'; if (__mNames().indexOf(me) < 0) me = '';
-    var b = k === 'ok' ? [(q.nw ? '새 상품으로 ' : '') + mv + '하겠습니다.'] : k === 'yes' ? ['확인 감사합니다.', '', q.day + ' ' + q.how + (q.how === '택배' ? '로' : '으로') + ' 이동 진행하겠습니다.'] : k === 'pic' ? ['해당 건은 이동 가능하나, 컨디션 이슈가 있어 우선 사진 공유드립니다.', '', '확인 후 이동 여부 회신 부탁드립니다.'] : [why === '재고 없음' ? '해당 상품은 현재 매장에 재고가 없어 이동이 어렵습니다.' : why === '컨디션 이슈' ? '해당 상품은 컨디션 이슈가 있어 이동이 어렵습니다.' : '해당 상품은 판매 예정으로 이동이 어렵습니다.'];
+    var me = __mMe(), dy = q.day ? q.day + ' ' : '', mv = dy + q.how + ' 이동'; if (__mNames().indexOf(me) < 0) me = '';
+    var b = k === 'ok' ? [(q.nw ? '새 상품으로 ' : '') + mv + '하겠습니다.'] : k === 'yes' ? ['확인 감사합니다.', '', dy + q.how + (q.how === '택배' ? '로' : '으로') + ' 이동 진행하겠습니다.'] : k === 'pic' ? ['해당 건은 이동 가능하나, 컨디션 이슈가 있어 우선 사진 공유드립니다.', '', '확인 후 이동 여부 회신 부탁드립니다.'] : [why === '재고 없음' ? '해당 상품은 현재 매장에 재고가 없어 이동이 어렵습니다.' : why === '컨디션 이슈' ? '해당 상품은 컨디션 이슈가 있어 이동이 어렵습니다.' : '해당 상품은 판매 예정으로 이동이 어렵습니다.'];
     return ['안녕하세요, 롯데부산본점입니다 😊', ''].concat(b, ['', '수고하세요!', (me || '롯데부산본점') + ' 드림']).join('\r\n');
   }
   function __rqPaint(rt, it) {
@@ -232,7 +232,7 @@
     var ch = function (a, v, on) { return '<button data-q="' + a + '" data-v="' + __rtEsc(v) + '"' + (on ? ' class="on"' : '') + '>' + __rtEsc(v) + '</button>'; }, bar = '<i></i>';
     var pop = '<div class="qp"><b>어느 매장으로 보내나요?</b>' + [['백화점', __rqMain.slice(0, -RQ_OUT.length)], ['아울렛', RQ_OUT], ['그 외', __rqMore || []]].map(function (g) { return g[1].length ? '<div class="qg">' + g[0] + '</div><div class="qc">' + g[1].map(function (d) { return '<button data-q="to" data-v="' + __rtEsc(d[0]) + '" title="' + __rtEsc(d[2] + ' ' + d[0]) + '"' + '' + '>' + __rtEsc(d[1]) + '</button>'; }).join('') + '</div>' : ''; }).join('') + '</div>';
     box.innerHTML = '<summary><b>요청 답장</b> 우리 매장 ' + my + '개' + (left.length ? ' · <span style="color:#c62828">반출등록 전 ' + left.length + '건</span>' : '') + '</summary>' +
-      '<div class="qr">' + ch('how', '행낭', q.how === '행낭') + ch('how', '택배', q.how === '택배') + bar + days.map(function (d) { return ch('day', d, q.day === d); }).join('') + '<select data-qd' + (days.indexOf(q.day) < 0 ? ' class="on"' : '') + '><option value="">다른 날</option>' + more.map(function (d) { return '<option value="' + d[0] + '"' + (q.day === d[0] ? ' selected' : '') + '>' + d[0] + ' ' + d[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="qr">' + ch('how', '행낭', q.how === '행낭') + ch('how', '택배', q.how === '택배') + bar + days.map(function (d) { return ch('day', d, q.day === d); }).join('') + '<select data-qd' + (q.day && days.indexOf(q.day) < 0 ? ' class="on"' : '') + '><option value="">다른 날</option>' + more.map(function (d) { return '<option value="' + d[0] + '"' + (q.day === d[0] ? ' selected' : '') + '>' + d[0] + ' ' + d[1] + '</option>'; }).join('') + '</select></div>' +
       '<div class="qr">' + ch('nw', '새 상품', q.nw) + (N.length ? bar + N.map(function (n) { return ch('me', n, n === me); }).join('') : '') + '</div>' +
       '<div class="qb"><button data-q="ok" class="on">이동 가능</button><button data-q="pic">컨디션 사진</button><button data-q="yes">이동 확정</button><button data-q="no">불가</button></div>' +
       (q.no ? '<div class="qb">' + ['판매 예정', '컨디션 이슈', '재고 없음'].map(function (w) { return '<button data-q="why" data-v="' + w + '">' + w + '</button>'; }).join('') + '</div>' : '') +
@@ -240,11 +240,11 @@
       '<div class="qh">누르면 답장이 복사돼요. 아웃룩에서 [전체 회신] 후 Ctrl+V</div>' +
       left.map(function (c) { return '<div class="ql"><span><b>' + __rtEsc(c) + '</b> ' + __rtEsc(L[c].d) + ' 답장' + (L[c].to ? ' · ' + __rtEsc(__rqNm(L[c].to)) : '') + '</span><button class="on" data-q="reg" data-v="' + __rtEsc(c) + '">반출등록 열기</button><button data-q="done" data-v="' + __rtEsc(c) + '" title="등록할 필요가 없으면 지우기" style="padding:0 7px">✕</button></div>' + (q.pop === c ? pop : ''); }).join('');
     var qd = box.querySelector('[data-qd]'); qd.onclick = function (e) { e.stopPropagation(); };
-    qd.onchange = function () { if (!qd.value) return; q.day = qd.value; if (q.tx && q.k !== 'why') { q.tx = __rqText(q, q.k); __mCopy(D, q.tx); } __rqPaint(rt, it); };
+    qd.onchange = function () { q.day = qd.value; if (q.tx && q.k !== 'why') { q.tx = __rqText(q, q.k); __mCopy(D, q.tx); } __rqPaint(rt, it); };
     if (!__rqMore) { __rqMore = []; __rqStores().then(function (L) { __rqMore = L; if (box.isConnected && L.length) __rqPaint(rt, it); }).catch(function () { __rqMore = null; }); }
     box.onclick = function (e) {
       var b = e.target.closest('[data-q]'); if (!b) { if (q.pop && !e.target.closest('.qp,summary')) { q.pop = 0; __rqPaint(rt, it); } return; } e.stopPropagation(); if (q.pop && b.dataset.q !== 'to') q.pop = 0; var k = b.dataset.q, v = b.dataset.v, n = new Date();
-      if (k === 'how' || k === 'day') q[k] = v; else if (k === 'nw') q.nw = q.nw ? 0 : 1; else if (k === 'to') { var pc = q.pop; q.pop = 0; __rqOut(function (L) { if (L[pc]) L[pc].to = v; }); __rqPaint(rt, it); return __rqGo(pc, v); } else if (k === 'me') { __mMe(v === __mMe() ? '' : v); __mHow(rt, it); } else if (k === 'no') q.no = !q.no; else if (k === 'done') __rqOut(function (L) { delete L[v]; });
+      if (k === 'how') q.how = v; else if (k === 'day') q.day = q.day === v ? '' : v; /* 켜진 날을 다시 누르면 날짜 없이 */ else if (k === 'nw') q.nw = q.nw ? 0 : 1; else if (k === 'to') { var pc = q.pop; q.pop = 0; __rqOut(function (L) { if (L[pc]) L[pc].to = v; }); __rqPaint(rt, it); return __rqGo(pc, v); } else if (k === 'me') { __mMe(v === __mMe() ? '' : v); __mHow(rt, it); } else if (k === 'no') q.no = !q.no; else if (k === 'done') __rqOut(function (L) { delete L[v]; });
       else if (k === 'reg') { var to = __rqOut()[v].to; if (to) return __rqGo(v, to); q.pop = v; }
       else {
         q.tx = __rqText(q, k, v); q.k = k; if (k !== 'why') q.no = 0; var ok = __mCopy(D, q.tx), code = String(it.code).toUpperCase();

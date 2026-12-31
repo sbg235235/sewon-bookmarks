@@ -325,19 +325,26 @@
       });
       if (best && best !== state.panel) state.panel = best;
       var p = state.panel;
-      if (p && p.isConnected) {
+      var live = p && p.isConnected && p.ownerDocument.defaultView; // 프레임이 다른 화면으로 넘어가면 defaultView가 없어짐
+      if (live) {
         if (!p.__phm) { p.__phm = 1; photoOn(p); if (NUMCOPY.indexOf(t[1]) >= 0) numCopy(p); }
         var first = p.firstElementChild;
         if (!(first && first.className === TAB)) {
           var old = p.querySelector(':scope > .' + TAB); if (old) old.remove();
           p.insertBefore(tabBar(p.ownerDocument, pg, idx), p.firstChild);
         }
-      } else if (p && !p.isConnected) {
+      } else if (p) {
         // 세원 도우미는 창을 바꿔 가며 띄움(시작 → 판매등록·반출등록, 화면을 옮긴 뒤 뜨기도 함): 새 창에도 탭·메뉴 버튼이 붙게 90초까지 찾음
         if (t[1] === 'helper.js') {
           var nx = null; liveFrames().forEach(function (w) { ['__rtauto', '__cust', '__launch'].forEach(function (id) { try { var o = w.document.getElementById(id); if (o && visible(o)) nx = o; } catch (e) {} }); });
           if (nx) { if (state.els.indexOf(nx) < 0) state.els.push(nx); state.panel = nx; state.gone = 0; return; }
           state.gone = state.gone || Date.now(); if (Date.now() - state.gone < 90000) return;
+        }
+        // 품번 조회는 세원 화면을 재고현황으로 옮기며 창을 다시 띄움: 새 창에도 탭·메뉴 버튼이 붙게 20초까지 찾음
+        if (t[1] === 'product.js') {
+          var np = null; liveFrames().forEach(function (w) { try { var o = w.document.getElementById('ybp-style-panel'); if (o && visible(o)) np = o; } catch (e) {} });
+          if (np) { if (state.els.indexOf(np) < 0) state.els.push(np); state.panel = np; state.gone = 0; return; }
+          state.gone = state.gone || Date.now(); if (Date.now() - state.gone < 20000) return;
         }
         // 패널을 ✕로 닫으면 끝
         state.stop(); if (cur === state) cur = null; return;
