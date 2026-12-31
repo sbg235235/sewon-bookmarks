@@ -52,6 +52,13 @@
     if (add) { L = [add].concat(L.filter(function (f) { return f !== add; })).slice(0, 4); try { localStorage.setItem(K, JSON.stringify(L)); } catch (e) {} }
     return L.map(function (f) { return [f, ok[f]]; });
   }
+  // 쓴 날 기록(이 PC에만): { s 세기 시작한 날, d: { 파일: [쓴 날짜들] } }. 2주 동안 센 뒤부터, 최근 30일에 하루도 안 쓴 탭은 숨김(각 묶음 첫 탭은 항상 보임). 검색이나 '더보기'로 열면 다시 보임
+  function used(add) {
+    var K = 'sewon_use', u = {}, day = function (n) { var t = new Date(); t.setDate(t.getDate() - n); return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); }, now = day(0), old = day(30);
+    try { u = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) {} if (!u.s || !u.d) u = { s: now, d: {} };
+    if (add) { u.d[add] = (u.d[add] || []).filter(function (x) { return x >= old && x !== now; }).concat(now); try { localStorage.setItem(K, JSON.stringify(u)); } catch (e) {} }
+    return function (f) { return u.s > day(14) || (u.d[f] || []).some(function (x) { return x >= old; }); };
+  }
   function recentRow() {
     var L = recentPages(); if (!L.length) return '';
     return '<div style="display:flex;gap:4px;align-items:center;margin-bottom:6px"><span style="flex:none;color:#aaa;font-size:10px">최근</span>' + L.map(function (f) {
@@ -177,12 +184,14 @@
     bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:7px 10px;margin:0;border-bottom:2px solid #e6dcef;' +
       'font:12px "Malgun Gothic",sans-serif;position:relative;z-index:1';
     var hh = '<b style="color:#6b3d8f;margin-right:4px">' + pg[0] + '</b>';
+    var ok = used(), hide = 0;
     pg[2].forEach(function (t, j) {
-      var on = j === idx; if (t[2] && !on) return;
-      hh += '<button data-tab="' + j + '" style="padding:4px ' + (pg[2].length > 5 ? 8 : 11) + 'px;border-radius:14px;cursor:' + (on ? 'default' : 'pointer') + ';' +
+      var on = j === idx, no = !on && (t[2] || (j && !ok(t[1]))); if (no) hide++;
+      hh += '<button data-tab="' + j + '"' + (no ? ' data-hid' : '') + ' style="' + (no ? 'display:none;' : '') + 'padding:4px ' + (pg[2].length > 5 ? 8 : 11) + 'px;border-radius:14px;cursor:' + (on ? 'default' : 'pointer') + ';' +
         'border:1px solid #6b3d8f;font:bold 12px \'Malgun Gothic\',sans-serif;' +
         (on ? 'background:#6b3d8f;color:#fff' : 'background:#fff;color:#6b3d8f') + '">' + t[0] + '</button>';
     });
+    if (hide) hh += '<button data-more="1" title="잘 안 써서 숨긴 탭 보기" style="padding:4px 6px;border:0;background:none;color:#999;cursor:pointer;font:11px \'Malgun Gothic\',sans-serif">더보기 ' + hide + '</button>';
     hh += '<button data-back="1" title="' + (past.length ? tabName(past[past.length - 1]) : '세원 메뉴') + '(으)로" style="margin-left:auto;padding:4px 11px;border-radius:14px;cursor:pointer;border:1px solid #bbb;background:#fff;color:#666;font:12px \'Malgun Gothic\',sans-serif">← 이전</button>';
     hh += '<button data-menu="1" title="세원 메뉴" style="padding:4px 11px;border-radius:14px;cursor:pointer;border:1px solid #bbb;background:#fff;color:#666;font:12px \'Malgun Gothic\',sans-serif">메뉴</button>';
     bar.innerHTML = hh;
@@ -191,6 +200,7 @@
       var b = e.target.closest && e.target.closest('button');
       if (!b) return;
       e.stopPropagation();
+      if (b.hasAttribute('data-more')) { b.style.display = 'none'; Array.prototype.forEach.call(bar.querySelectorAll('[data-hid]'), function (x) { x.style.display = ''; }); return; }
       if (b.hasAttribute('data-back')) { goBack(); return; }
       if (b.hasAttribute('data-menu')) { closeCur(); reopenMenu(); return; }
       var j = +b.getAttribute('data-tab');
@@ -221,6 +231,7 @@
       '#__pbx #__pb_go,#yn_weekly #yn_wk_go,#yn_yoy_panel #yg,#yn_salelist #yn_sl_go,#nvx_panel #nvx_go,#yn_salelist #yn_sl_cp,#nvx_panel #nvx_cp{background:#6b3d8f!important;color:#fff!important}' +
       // 탭 줄 단추는 원래 모양 유지
       each(L, ' .sewon_tabs button') + '{height:27px;padding:0 ' + (PAGES[3][2].length > 5 ? 8 : 11) + 'px!important;border-radius:14px!important;background:#fff!important}' +
+      each(L, ' .sewon_tabs button[data-more]') + '{border:0!important;background:none!important;color:#999!important;font-weight:normal!important;font-size:11px!important;padding:0 5px!important}' +
       each(L, ' .sewon_tabs[data-many] button') + '{padding:0 5px!important;font-size:11px!important}' +
       each(L, ' .sewon_tabs button[style*="cursor:default"]') + '{background:#6b3d8f!important;color:#fff!important}' +
       each(L, ' .sewon_tabs button[data-back]') + '{margin-left:auto!important}' + each(L, ' .sewon_tabs button[data-back], .sewon_tabs button[data-menu]') + '{border-color:#bbb!important;color:#666!important;font-weight:normal!important}' +
@@ -285,7 +296,7 @@
   }
   function launch(pg, idx) {
     var t = pg[2][idx];
-    recentPages(t[1]); if (here && here !== t[1]) past.push(here); here = t[1];
+    recentPages(t[1]); used(t[1]); if (here && here !== t[1]) past.push(here); here = t[1];
     closeCur();
     addUi();
     var state = { els: [], panel: null, timers: [], obs: [] };

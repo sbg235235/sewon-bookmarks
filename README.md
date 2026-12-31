@@ -190,3 +190,5 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 `ship.js` — 택배 보내기: 매장(주소·대표전화는 ship.js의 BASE, 고친 것은 이 PC에만 저장)이나 붙여넣은 글에서 받는 곳을 채워, 일양로지스 라벨출력 '복수건' 양식 엑셀을 저장한다. 고객 정보는 저장하지 않는다. 물품가격은 필수 칸이라 10000을 자동으로 넣는다.
 
 '일양 프로그램 열기' 버튼은 PC 레지스트리(HKCU\Software\Classes\sewon-ilyang)에 등록한 주소로 ILWayBill.exe를 연다. 비밀번호는 다루지 않는다.
+
+탭 숨김: 탭을 쓴 날을 이 PC(localStorage sewon_use)에 세고, 2주 센 뒤부터 최근 30일에 안 쓴 탭을 숨긴다(메뉴 검색·'더보기'로 열면 다시 보임). 매장 이동은 항상 숨김.
