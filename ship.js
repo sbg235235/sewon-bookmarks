@@ -11,11 +11,14 @@
     ['현대 판교', '031-5170-1155', '13529', '경기 성남시 분당구 판교역로146번길 20 현대백화점 판교점 2층 멀버리'],
     ['스타필드 하남', '031-8072-8485', '12942', '경기 하남시 미사대로 750 스타필드 하남점 2층 멀버리'],
     ['신세계 대전', '042-607-8105', '34126', '대전 유성구 엑스포로 1 신세계백화점 Art&Science점 1층 멀버리'],
-    ['파주 아울렛', '031-960-2420', '10881', '경기 파주시 문발로 302 롯데프리미엄아울렛 파주점 1층 멀버리'],
+    ['파주 아울렛', '031-960-2420', '10881', '경기 파주시 회동길 390 롯데프리미엄아울렛 파주점 1층 멀버리'],
     ['여주 아울렛', '031-880-1390', '12646', '경기 여주시 명품로 360 신세계프리미엄아울렛 여주점 214호 멀버리'],
     ['김포 아울렛', '031-8048-2169', '10135', '경기 김포시 고촌읍 아라육로152번길 100 현대프리미엄아울렛 김포점 1층 멀버리'],
-    ['동부산 아울렛', '051-901-2392', '46084', '부산 기장군 기장읍 기장해안로 147 롯데프리미엄아울렛 동부산점 1층 멀버리']
-  ].map(function (x) { BASE[x[0]] = { nm: '멀버리 ' + x[0], ph: x[1], zip: x[2], ad: x[3] }; return x[0]; });
+    ['동부산 아울렛', '051-901-2392', '46084', '부산 기장군 기장읍 기장해안로 147 롯데프리미엄아울렛 동부산점 1층 멀버리'],
+    ['서현사', '02-549-5034', '04780', '서울 성동구 성수이로7길 27 서울숲코오롱디지털타워2차 지층 106호', '서현사(성수본점)'],
+    ['본사', '02-2018-1439', '06181', '서울 강남구 테헤란로98길 6-9 티아이타워 8층', '멀버리코리아 본사'],
+    ['OS창고', '031-797-8875', '12783', '경기도 광주시 광남안로 16-4 (태전동)', '멀버리 OS창고']
+  ].map(function (x) { BASE[x[0]] = { nm: x[4] || '멀버리 ' + x[0], ph: x[1], zip: x[2], ad: x[3] }; return x[0]; });
   function frames(w, a) { a = a || []; try { a.push(w); for (var i = 0; i < w.frames.length; i++) frames(w.frames[i], a); } catch (e) {} return a; }
   var all = frames(window.top), was = false, host = null, best = -1;
   all.forEach(function (w) { try { var o = w.document.getElementById(ID); if (o) { o.remove(); was = true; } } catch (e) {} });
@@ -45,7 +48,7 @@
     I + ' .big{width:100%;height:38px;margin-top:10px}' + I + ' .h{margin:12px 0 5px;font-weight:bold;color:' + C + '}' + I + ' .s{color:#888;font-size:11px;font-weight:normal;line-height:17px}' + I + ' .er{color:#c62828;font-size:12px}' + I + ' .ok{color:#1a7f37;font-size:12px}' +
     I + ' .li{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eee}' + I + ' .li>span:first-child{flex:1;min-width:0;line-height:17px;cursor:pointer}' + I + ' .x{color:#c62828;padding:0 6px;cursor:pointer}' + I + ' .nw{white-space:nowrap}</style>' +
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="font-size:14px;flex:1">택배 보내기</b><span data-x style="cursor:pointer;font-size:18px">✕</span></div>' +
-    '<div class="bd"><div class="h" style="margin-top:0">받는 매장 <span class="s">누르면 주소가 채워져요 · 바뀌면 고치고 [매장 주소 저장]</span></div><div class="c" data-shops></div>' +
+    '<div class="bd"><div class="h" style="margin-top:0">받는 매장·거래처 <span class="s">누르면 주소가 채워져요 · 바뀌면 고치고 [매장 주소 저장]</span></div><div class="c" data-shops></div>' +
     '<div class="h">고객에게 보낼 때 <span class="s">카톡·메일 글을 통째로 붙여넣으면 아래 칸에 나눠 넣어요</span></div><textarea data-t placeholder="홍길동 010-0000-0000 부산 부산진구 가야대로 772 1층"></textarea>' +
     '<div class="h">받는 곳 확인</div><div class="r" style="margin-top:0">' + inp('nm', '받는 분 (필수)') + inp('ph', '전화번호 (필수)') + '</div>' +
     '<div class="r">' + inp('zip', '우편번호 (필수)', 'flex:0 0 110px') + '<button data-a="zip">주소 검색</button>' + inp('ad', '주소 (필수) · 동·호수까지') + '</div><div data-zip style="display:none;margin-top:6px;height:320px;border:1px solid #d8cfe2;border-radius:6px;overflow:hidden"></div>' +
