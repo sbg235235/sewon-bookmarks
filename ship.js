@@ -124,6 +124,7 @@
     }).join('') : '') +
       '<button class="m big" data-a="save">일양용 엑셀 저장' + (L.length ? ' (' + L.length + '건)' : '') + '</button>' +
       (S.saved ? '<div class="ok" style="margin-top:6px">' + esc(S.saved) + ' 저장했어요 ✓ <span class="s">같은 파일을 두 번 넣으면 송장이 또 생겨요. 새로 담으면 이 목록은 비워져요.</span></div>' : '') +
+      '<div class="r"><button data-a="open" title="처음 한 번 일양열기_등록 파일을 실행한 PC에서만 열려요">일양 프로그램 열기</button><span class="s" style="flex:1">' + (S.saved ? '누르면 파일 위치도 복사돼요 · 찾아보기 창의 파일 이름 칸에 Ctrl+V' : '일양이 깔린 매장 PC에서만 열려요') + '</span></div>' +
       '<div class="s" style="margin-top:6px">일양 프로그램: 운송장 등록/출력 → 복수건 → 찾아보기로 저장한 파일 선택 → 유효성체크 → 출력</div>';
   }
   function lib() {
@@ -153,6 +154,11 @@
       }, fail = function () { z.style.display = 'none'; z.innerHTML = ''; say('주소 검색을 못 열었어요. 우편번호를 직접 넣어 주세요', 'er'); };
       if ((host.kakao && host.kakao.Postcode) || (host.daum && host.daum.Postcode)) return go();
       var s = D.createElement('script'); s.charset = 'utf-8'; s.src = 'https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'; s.onload = go; s.onerror = fail; D.head.appendChild(s);
+    },
+    open: function () { // PC에 등록한 주소(sewon-ilyang:)로 프로그램만 엶. 아무 값도 넘기지 않음. 세원 화면이 안 넘어가게 숨은 창에서 부름
+      if (S.saved) { var t = D.createElement('textarea'); t.value = '%USERPROFILE%\\Downloads\\' + S.saved; t.style.cssText = 'position:fixed;top:0;left:-9999px'; D.body.appendChild(t); t.select(); try { D.execCommand('copy'); } catch (e) {} t.remove(); }
+      var f = D.createElement('iframe'); f.style.display = 'none'; D.body.appendChild(f); f.src = 'sewon-ilyang:open'; setTimeout(function () { f.remove(); }, 8000);
+      say('확인 창이 뜨면 [열기]를 누르세요. 안 열리면 일양열기_등록 파일을 먼저 실행하세요');
     },
     save: async function (b) {
       var o = now(), any = o.nm || o.ph || o.ad; if (any && !act.add()) return; // 담지 않은 칸이 있으면 같이 담음
