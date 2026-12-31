@@ -58,7 +58,7 @@
   var dec = async function (r) { if (!r.ok) throw 0; return new TextDecoder('euc-kr').decode(await r.arrayBuffer()); };
   var post = async function (u, b) { return new DOMParser().parseFromString(await dec(await fetch(u, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(b).toString() })), 'text/html'); };
   var txt = function (x) { return x.textContent.replace(/\s+/g, ' ').trim(); };
-  var A = [], L = [], hq = {}, grp = '', left = false, busy = true, bad = 0, timer = 0, order = [];
+  var FU = [], A = [], L = [], hq = {}, grp = '', left = false, busy = true, bad = 0, timer = 0, order = [];
   function wake() { // 세원 재고 화면을 한 번도 안 열었으면 빈 결과가 옴 → 숨은 창으로 준비
     return ['/mulberry/ZZ_FRAME/Frame.asp', '/mulberry/04_Stock/ZZ_Main_Frame.asp?menu=02'].reduce(function (p, u) { return p.then(function () { return new Promise(function (ok) {
       var f = D.createElement('iframe'), go = function () { setTimeout(ok, 1500); }; f.style.cssText = 'position:fixed;left:-10000px;top:0;width:1000px;height:700px;border:0'; f.setAttribute('data-sewon-prime', '1'); f.src = u; f.onload = go; setTimeout(go, 12000); D.body.appendChild(f); }); }); }, Promise.resolve());
@@ -106,6 +106,8 @@
     $('[data-off]').style.display = S.x ? '' : 'none'; $('[data-open]').textContent = S.x ? '다른 엑셀' : '엑셀 불러오기';
     var none = S.x && !busy ? Object.keys(S.x.i).filter(function (c) { return !A.some(function (x) { return x.code === c; }); }) : [];
     var top = S.x ? '<div style="padding:8px 12px 0;color:#666;font-size:12px">엑셀 목록: ' + esc(S.x.f) + (none.length ? '<details style="margin-top:4px;color:#b26a00"><summary style="cursor:pointer">지금 우리 매장에 재고가 없는 품번 ' + none.length + '개</summary><div style="line-height:1.7">' + none.map(function (c) { return esc(c) + (S.x.i[c] >= 0 ? ' (엑셀 ' + S.x.i[c] + '개)' : ''); }).join(' · ') + '</div></details>' : '') + '</div>' : '';
+    if (FU.length) { var fd = {}; FU.forEach(function (y) { fd[md(y.day) + ' ' + y.to] = (fd[md(y.day) + ' ' + y.to] || 0) + y.k; });
+      top += '<details style="padding:8px 12px 0;color:#1a7f37;font-size:12px"><summary style="cursor:pointer">반출등록 끝난 상품은 뺐어요 · ' + Object.keys(fd).map(function (k) { return esc(k) + ' ' + fd[k] + '개'; }).join(', ') + '</summary><div style="line-height:1.7;color:#666">' + FU.map(function (y) { return esc(y.code) + (y.size && y.size !== 'F' ? ' ' + esc(y.size) : '') + (y.k > 1 ? ' ' + y.k + '개' : ''); }).join(' · ') + '</div></details>'; }
     b.innerHTML = top + (V.length ? '<div class="grid">' + V.map(card).join('') + '</div>' : '<div class="msg">' + (busy ? '이동할 상품을 찾는 중…' : L.length ? (left ? '다 챙겼어요 ✓' : '이 분류에는 상품이 없어요.') : S.x ? '엑셀에 있는 품번이 지금 우리 매장 재고에 없어요.' : '가격인하·MFS 재고가 없어요.') + '</div>'); b.scrollTop = t;
     var go = $('[data-go]'); if (!go.dataset.sure) go.textContent = '반출등록으로' + (tg ? ' (' + tg + '개)' : ''); go.disabled = busy || !tg;
     if (!busy) note(bad ? '판매구분을 확인하지 못한 품번이 ' + bad + '개 있어요. 창을 다시 열어 주세요.' : '사진을 누르면 1개씩 올라가요 · 표시는 이 PC에만 저장돼요');
@@ -292,6 +294,14 @@
   try { A = await stock(); if (!A.length) { if (!D.querySelector('iframe[data-sewon-prime]')) await wake(); A = await stock(); } } catch (e) { A = null; }
   if (!P.isConnected) return;
   if (!A || !A.length) { busy = false; $('[data-body]').innerHTML = '<div class="msg" style="color:#c62828">매장 재고를 불러오지 못했어요. 세원에 로그인돼 있는지 확인해 주세요.</div>'; return; }
+  try { // 반출일을 내일 이후(월말의 1일자 등)로 등록한 것: 오늘 재고에는 아직 남아 있으므로 그만큼 뺌
+    (await sent()).forEach(function (g) {
+      if (g.day <= today) return; Object.keys(g.i).forEach(function (k) {
+        var y = g.i[k], n = y.k; A.forEach(function (x) { if (!n || x.code !== y.code || x.size !== y.size || !(x.real > 0)) return; var t = Math.min(n, x.real); n -= t; x.real -= t; FU.push({ code: y.code, size: y.size, k: t, day: g.day, to: g.to }); });
+      });
+    }); A = A.filter(function (x) { return x.real > 0; });
+  } catch (e) {}
+  if (!P.isConnected) return;
   var N = {}; try { N = JSON.parse(localStorage.getItem('sewon_names') || '{}') || {}; } catch (e) {}
   var off = {}; try { if (!window.sewonOfficial) (0, eval)(await (await fetch(RAW + 'siblings.js?t=' + Date.now(), { cache: 'no-store' })).text()); off = (await window.sewonOfficial()).byCode; } catch (e) {}
   try { hq = await inbound(); } catch (e) { hq = {}; }

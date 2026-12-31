@@ -2,7 +2,7 @@
 (function () {
   var REPO = 'https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/';
   // 메뉴 버튼 하나 = 한 페이지. 페이지 안 위쪽 탭 버튼으로 같은 묶음 기능을 오감
-  // [메뉴 이름, 메뉴 설명, [[탭 이름, 파일], ...]]
+  // [메뉴 이름, 메뉴 설명, [[탭 이름, 파일, 1이면 탭에 안 보이고 검색으로만 엶], ...]]
   var PAGES = [
     ['고객', '도우미 · 조회 · 사후·행사 문자', [
       ['세원 도우미', 'helper.js'],
@@ -20,7 +20,7 @@
       ['전 매장 재고', 'all-stock.js'],
       ['입고 예정', 'incoming.js'],
       ['프로모션 미리보기', 'promo.js'],
-      ['매장 이동', 'move.js'],
+      ['매장 이동', 'move.js', 1],
       ['택배 보내기', 'ship.js'],
       ['재고 실사', 'silsa.js']
     ]],
@@ -178,7 +178,7 @@
       'font:12px "Malgun Gothic",sans-serif;position:relative;z-index:1';
     var hh = '<b style="color:#6b3d8f;margin-right:4px">' + pg[0] + '</b>';
     pg[2].forEach(function (t, j) {
-      var on = j === idx;
+      var on = j === idx; if (t[2] && !on) return;
       hh += '<button data-tab="' + j + '" style="padding:4px ' + (pg[2].length > 5 ? 8 : 11) + 'px;border-radius:14px;cursor:' + (on ? 'default' : 'pointer') + ';' +
         'border:1px solid #6b3d8f;font:bold 12px \'Malgun Gothic\',sans-serif;' +
         (on ? 'background:#6b3d8f;color:#fff' : 'background:#fff;color:#6b3d8f') + '">' + t[0] + '</button>';
@@ -383,7 +383,7 @@
     var Q = P.querySelector('[data-fq]'), B = P.querySelector('[data-fl]'), L = [], at = 0, names = '';
     // 이름과 다르게 부르는 말 (빠진 말은 여기에 추가)
     var AKA = { 'helper.js': '판매등록 반출등록 rt', 'sms.js': '444 액션 6일 3개월 6개월', 'camp.js': '바이백 신상 프로모션 lms mms', 'incoming.js': '신상', 'promo.js': '할인 세일', 'silsa.js': '재고조사 바코드',
-      'weekly.js': '주간보고', 'weekly-note.js': '주간보고', 'yoy.js': '작년 매출', 'sales-list.js': '매출', 'target.js': '목표 매출', 'move.js': 'rt 반출', 'ship.js': '일양 운송장 송장 배송 주소' };
+      'weekly.js': '주간보고', 'weekly-note.js': '주간보고', 'yoy.js': '작년 매출', 'sales-list.js': '매출', 'target.js': '목표 매출', 'move.js': 'rt 반출 아울렛 이동전표', 'ship.js': '일양 운송장 송장 배송 주소' };
     var CHIPS = [['엑셀 입력', '[data-xo]', '업무일지 매출 데일리'], ['월 스케줄표', '[data-so]', '근무표 휴무'], ['전달사항', '[data-no]', '공지 안내'], ['전화 찾기', '[data-po]', '전화번호 연락처']];
     var flat = function (v) { return String(v).toLowerCase().replace(/[\s·\/]/g, ''); };
     var esc = function (v) { return String(v).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
