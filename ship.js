@@ -1,10 +1,21 @@
 // 택배 보내기: 받는 곳을 모아 일양로지스 라벨출력 '복수건' 양식(첨부2, 13칸)과 같은 엑셀을 만듦. 일양 프로그램에 넣고 출력하는 것은 직접
-// 매장 주소만 이 PC(localStorage 'sewon_ship_book')에 저장. 고객 정보는 저장하지 않고 세원을 새로고침하면 사라짐. 주소를 코드에 적지 말 것
+// 매장 주소·대표전화는 공개된 정보라 BASE에 적어 둠(개인 휴대폰은 적지 말 것). 고쳐 저장하면 이 PC(localStorage 'sewon_ship_book') 것이 먼저. 고객 정보는 저장하지 않고 세원을 새로고침하면 사라짐
 (function () {
   var ID = 'sewon_ship', C = '#6b3d8f', KEY = 'sewon_ship_book', LIB = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', SRI = 'sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==';
   var HEAD = ['수취고객명', '수취인', '수취인전화', '수취인휴대폰', '수취인우편번호', '수취인주소', '총중량', '상품명1', '수량1', '물품가격1', 'MEMO', '총수량', '고객주문번호'];
   var PRICE = '10000'; // 필수 칸이라 안내서 예시 값을 자동으로 넣음 (실제 상품 가격이 아님, 화면에는 안 보임)
-  var SHOPS = ['롯데 본점', '롯데 월드타워', '롯데 수원', '현대 판교', '스타필드 하남', '신세계 대전', '파주 아울렛', '여주 아울렛', '김포 아울렛', '동부산 아울렛'];
+  var BASE = {}, SHOPS = [
+    ['롯데 본점', '02-2118-6078', '04533', '서울 중구 남대문로 81 롯데백화점 본점 1층 멀버리'],
+    ['롯데 월드타워', '02-3213-2284', '05551', '서울 송파구 올림픽로 300 롯데백화점 에비뉴엘 월드타워점 2층 멀버리'],
+    ['롯데 수원', '031-8066-0212', '16621', '경기도 수원시 권선구 세화로 134 롯데백화점 타임빌라스 수원점 2층 멀버리'],
+    ['현대 판교', '031-5170-1155', '13529', '경기 성남시 분당구 판교역로146번길 20 현대백화점 판교점 2층 멀버리'],
+    ['스타필드 하남', '031-8072-8485', '12942', '경기 하남시 미사대로 750 스타필드 하남점 2층 멀버리'],
+    ['신세계 대전', '042-607-8105', '34126', '대전 유성구 엑스포로 1 신세계백화점 Art&Science점 1층 멀버리'],
+    ['파주 아울렛', '031-960-2420', '10881', '경기 파주시 문발로 302 롯데프리미엄아울렛 파주점 1층 멀버리'],
+    ['여주 아울렛', '031-880-1390', '12646', '경기 여주시 명품로 360 신세계프리미엄아울렛 여주점 214호 멀버리'],
+    ['김포 아울렛', '031-8048-2169', '10135', '경기 김포시 고촌읍 아라육로152번길 100 현대프리미엄아울렛 김포점 1층 멀버리'],
+    ['동부산 아울렛', '051-901-2392', '46084', '부산 기장군 기장읍 기장해안로 147 롯데프리미엄아울렛 동부산점 1층 멀버리']
+  ].map(function (x) { BASE[x[0]] = { nm: '멀버리 ' + x[0], ph: x[1], zip: x[2], ad: x[3] }; return x[0]; });
   function frames(w, a) { a = a || []; try { a.push(w); for (var i = 0; i < w.frames.length; i++) frames(w.frames[i], a); } catch (e) {} return a; }
   var all = frames(window.top), was = false, host = null, best = -1;
   all.forEach(function (w) { try { var o = w.document.getElementById(ID); if (o) { o.remove(); was = true; } } catch (e) {} });
@@ -30,11 +41,11 @@
     I + ' input,' + I + ' textarea{box-sizing:border-box;height:28px;margin:0;padding:0 8px;border:1px solid #d8cfe2;border-radius:6px;background:#fff;color:#222;font:12px "Malgun Gothic",sans-serif;flex:1 1 0;min-width:0}' + I + ' textarea{display:block;width:100%;height:52px;padding:6px 8px;resize:vertical;line-height:18px}' +
     I + ' .bad{border-color:#c62828!important;background:#fff5f5!important}' +
     I + ' button{box-sizing:border-box;height:28px;margin:0;padding:0 10px;border:1px solid ' + C + ';border-radius:6px;background:#f5effa;color:' + C + ';font:bold 12px "Malgun Gothic",sans-serif;white-space:nowrap;cursor:pointer}' +
-    I + ' button.m{background:' + C + ';color:#fff}' + I + ' .c button{height:26px;padding:0 9px;border-radius:13px;background:#fff}' + I + ' .c button.no{border:1px dashed #bbb;color:#888;font-weight:normal}' + I + ' .c button.on{background:' + C + ';color:#fff;border:1px solid ' + C + '}' +
+    I + ' button.m{background:' + C + ';color:#fff}' + I + ' .c button{height:26px;padding:0 9px;border-radius:13px;background:#fff}' + I + ' .c button.on{background:' + C + ';color:#fff;border:1px solid ' + C + '}' +
     I + ' .big{width:100%;height:38px;margin-top:10px}' + I + ' .h{margin:12px 0 5px;font-weight:bold;color:' + C + '}' + I + ' .s{color:#888;font-size:11px;font-weight:normal;line-height:17px}' + I + ' .er{color:#c62828;font-size:12px}' + I + ' .ok{color:#1a7f37;font-size:12px}' +
     I + ' .li{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eee}' + I + ' .li>span:first-child{flex:1;min-width:0;line-height:17px;cursor:pointer}' + I + ' .x{color:#c62828;padding:0 6px;cursor:pointer}' + I + ' .nw{white-space:nowrap}</style>' +
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="font-size:14px;flex:1">택배 보내기</b><span data-x style="cursor:pointer;font-size:18px">✕</span></div>' +
-    '<div class="bd"><div class="h" style="margin-top:0">받는 매장 <span class="s">점선은 아직 주소가 없는 곳 · 한 번 넣으면 이 PC에 저장돼요</span></div><div class="c" data-shops></div>' +
+    '<div class="bd"><div class="h" style="margin-top:0">받는 매장 <span class="s">누르면 주소가 채워져요 · 바뀌면 고치고 [매장 주소 저장]</span></div><div class="c" data-shops></div>' +
     '<div class="h">고객에게 보낼 때 <span class="s">카톡·메일 글을 통째로 붙여넣으면 아래 칸에 나눠 넣어요</span></div><textarea data-t placeholder="홍길동 010-0000-0000 부산 부산진구 가야대로 772 1층"></textarea>' +
     '<div class="h">받는 곳 확인</div><div class="r" style="margin-top:0">' + inp('nm', '받는 분 (필수)') + inp('ph', '전화번호 (필수)') + '</div>' +
     '<div class="r">' + inp('zip', '우편번호 (필수)', 'flex:0 0 110px') + '<button data-a="zip">주소 검색</button>' + inp('ad', '주소 (필수) · 동·호수까지') + '</div><div data-zip style="display:none;margin-top:6px;height:320px;border:1px solid #d8cfe2;border-radius:6px;overflow:hidden"></div>' +
@@ -97,13 +108,11 @@
   T.onkeydown = function (e) { e.stopPropagation(); };
 
   function shops() {
-    var b = book();
-    $('[data-shops]').innerHTML = SHOPS.map(function (n) { return '<button data-shop="' + n + '" class="' + (S.shop === n ? 'on' : b[n] ? '' : 'no') + '">' + n + '</button>'; }).join('');
+    $('[data-shops]').innerHTML = SHOPS.map(function (n) { return '<button data-shop="' + n + '" class="' + (S.shop === n ? 'on' : '') + '">' + n + '</button>'; }).join('');
     $('[data-a=shop]').style.display = S.shop ? '' : 'none';
   }
   function pick(n, it, me) {
-    var v = book()[n]; S.shop = n; T.value = ''; set(Object.assign({ nm: '멀버리 ' + n }, v || {}, { it: it, me: me })); shops();
-    say(v ? '저장된 주소예요. 맞으면 담으세요' : '주소를 넣고 [매장 주소 저장]을 누르세요', v ? 'ok' : 's');
+    S.shop = n; T.value = ''; set(Object.assign({}, book()[n] || BASE[n], { it: it, me: me })); shops(); say('매장 주소를 채웠어요. 맞으면 담으세요', 'ok');
   }
   function list() {
     var L = S.L;
