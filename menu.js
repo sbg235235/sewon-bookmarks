@@ -116,6 +116,8 @@
     '<span data-no="1" title="카톡·메일 안내 모아 두고 찾기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">전달사항</span>' +
     '<span data-po="1" title="전화번호 찾기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">전화</span></span>' +
     '<span data-x="1" style="cursor:pointer;font-size:16px;padding:0 4px">✕</span></div>' +
+    '<div style="margin-bottom:8px"><input data-fq autocomplete="off" placeholder="검색 · 기능, 품번·제품명, 고객 이름·전화번호" style="display:block;width:100%;height:28px;box-sizing:border-box;margin:0;padding:0 8px;border:1px solid #d8cfe2;border-radius:6px;font:12px \'Malgun Gothic\',sans-serif">' +
+    '<div data-fl style="display:none;margin-top:4px;border:1px solid #d8cfe2;border-radius:6px;overflow:hidden"></div></div>' +
     '<div data-tg="1" title="타겟 달성 자세히 보기" style="cursor:pointer;overflow-x:auto;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#888">타겟 달성 불러오는 중…</div>' +
     '<div data-pb="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
     '<div data-xs="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
@@ -367,6 +369,55 @@
     P.remove();
     launch(pg, 0);
   };
+
+  // 검색창: 기능은 바로 열고, 품번·제품명은 품번 조회, 이름·번호는 고객 바로 조회에 넣어 검색까지 함
+  (function () {
+    var Q = P.querySelector('[data-fq]'), B = P.querySelector('[data-fl]'), L = [], at = 0, names = '';
+    // 이름과 다르게 부르는 말 (빠진 말은 여기에 추가)
+    var AKA = { 'helper.js': '판매등록 반출등록 rt', 'sms.js': '444 액션 6일 3개월 6개월', 'camp.js': '바이백 신상 프로모션 lms mms', 'incoming.js': '신상', 'promo.js': '할인 세일', 'silsa.js': '재고조사 바코드',
+      'weekly.js': '주간보고', 'weekly-note.js': '주간보고', 'yoy.js': '작년 매출', 'sales-list.js': '매출', 'target.js': '목표 매출', 'move.js': 'rt 반출' };
+    var CHIPS = [['엑셀 입력', '[data-xo]', '업무일지 매출 데일리'], ['월 스케줄표', '[data-so]', '근무표 휴무'], ['전달사항', '[data-no]', '공지 안내'], ['전화 찾기', '[data-po]', '전화번호 연락처']];
+    var flat = function (v) { return String(v).toLowerCase().replace(/[\s·\/]/g, ''); };
+    var esc = function (v) { return String(v).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+    fetch(REPO + 'official-names.tsv').then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { names = flat(t); if (Q.value) find(); }).catch(function () {});
+    function find() {
+      var v = Q.value.trim(), k = flat(v), hit = [], also = []; L = []; at = 0;
+      if (k && !/^[ㄱ-ㅎㅏ-ㅣ]+$/.test(k)) {
+        var add = function (nm, sub, aka, go) { if (flat(nm).indexOf(k) >= 0) hit.push([nm, sub, go]); else if (k.length > 1 && aka.split(' ').some(function (a) { return a.indexOf(k) === 0; })) also.push([nm, sub, go]); };
+        PAGES.forEach(function (g) { g[2].forEach(function (f, j) { add(f[0], g[0], AKA[f[1]] || '', function () { P.remove(); launch(g, j); }); }); });
+        CHIPS.forEach(function (c) { add(c[0], '메뉴', c[2], function () { var b = P.querySelector(c[1]); Q.value = ''; find(); if (b.style.display !== 'none') b.click(); }); });
+        L = hit.concat(also).slice(0, 5);
+        var d = v.replace(/[\s\-.]/g, ''), num = /^\d+$/.test(d), pd = ['품번 조회', '“' + v + '”', function () { pass('product.js', '#ybp-style-panel .bd input', v); }], cu = ['고객 바로 조회', '“' + v + '”', function () { pass('customer.js', '#yn-quick [data-q]', v); }];
+        if (num) { if (d.length >= 3) L = L.concat(/^01/.test(d) ? [cu] : d.length === 4 || d.length === 8 ? [cu, pd] : [pd, cu]); }
+        else if (/[a-z]/i.test(v) || /\//.test(v)) { if (k.length > 1) L.push(pd); }
+        else if (k.length > 1) L = L.concat(v.split(/\s+/).every(function (w) { return names.indexOf(flat(w)) >= 0; }) ? [pd, cu] : [cu, pd]);
+      }
+      draw();
+    }
+    function draw() {
+      B.style.display = L.length ? '' : 'none';
+      B.innerHTML = L.map(function (x, i) { return '<div data-f="' + i + '" style="display:flex;gap:8px;align-items:center;height:28px;padding:0 8px;cursor:pointer;white-space:nowrap;background:' + (i === at ? '#f5effa' : '#fff') + '"><b style="flex:none;color:#6b3d8f">' + x[0] + '</b><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;color:#888;font-size:11px">' + esc(x[1]) + '</span></div>'; }).join('');
+    }
+    // 창을 열고, 그 창의 검색 칸이 생기면 검색어를 넣고 엔터
+    function pass(file, sel, v) {
+      P.remove(); window.sewonGo(file); if (cur) cur.auto = 0;
+      var mine = cur, n = 0, t = setInterval(function () {
+        if (cur !== mine || ++n > 100) { clearInterval(t); return; }
+        var i = null, w = null; liveFrames().forEach(function (f) { try { var o = f.document.querySelector(sel); if (o) { i = o; w = f; } } catch (e) {} });
+        if (!i) return; clearInterval(t);
+        i.value = v; i.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
+      }, 100);
+    }
+    Q.oninput = find;
+    Q.onkeydown = function (e) {
+      e.stopPropagation(); if (e.isComposing) return;
+      if (e.key === 'Enter') { e.preventDefault(); if (L[at]) L[at][2](); }
+      else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && L.length) { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : L.length - 1)) % L.length; draw(); }
+      else if (e.key === 'Escape') { Q.value = ''; find(); }
+    };
+    B.onclick = function (e) { var b = e.target.closest('[data-f]'); if (b) { e.stopPropagation(); L[+b.getAttribute('data-f')][2](); } };
+    Q.focus({ preventScroll: true });
+  })();
 
   // 엑셀 입력: 업무일지 '매출' 시트 J~L에 붙여넣을 담당자별 매출 (이름·순서는 이 PC에만 저장, 코드에 넣지 말 것). 응대수 칸은 건드리지 않음
   async function xlBox(T, dr) { // dr: 같이 펼쳐지는 데일리 상자
