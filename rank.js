@@ -66,7 +66,7 @@
         var j = J[i++], k = j.join('|'); if (!cache[k] || j[1] >= today) {
           var o = []; (await dec(await fetch('/mulberry/01_Sale/P01031FR.asp?' + new URLSearchParams({ h_act_yn: 'Y', h_excel: 'N', txt_sdate: j[0], txt_edate: j[1], Txt_StyleNo: '', sel_zone: '', sel_sletype: String(j[2]) }), { credentials: 'include' }))).querySelectorAll('tr').forEach(function (tr) {
             if (tr.cells.length < 19 || tr.querySelector('tr')) return; var c = Array.prototype.map.call(tr.cells, txt), z = c[3].toUpperCase();
-            if (!isD(c[0]) || c[0] < j[0] || c[0] > j[1] || /^ZAX/.test(z) || /수선/.test(c[12]) || !z) return;
+            if (!isD(c[0]) || c[0] < j[0] || c[0] > j[1] || /^(ZAX|MBR)/.test(z) || /수선/.test(c[12]) || /REPAIR FEE/i.test(c[5]) || !z) return; // MBR = 수선비
             o.push({ c: z, n: c[5] && c[5] !== c[3] ? c[5] : '', q: num(c[15]), a: num(c[18]), s: /할인|가격인하|균일|MFS|MFO|SPECIAL/i.test(c[12]), k: group(z, c[5], num(c[11])) });
           }); cache[k] = o;
         }
