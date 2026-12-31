@@ -233,7 +233,7 @@
       each(L, ' .sewon_tabs button') + '{height:27px;padding:0 ' + (PAGES[3][2].length > 5 ? 8 : 11) + 'px!important;border-radius:14px!important;background:#fff!important}' +
       each(L, ' .sewon_tabs button[data-more]') + '{border:0!important;background:none!important;color:#999!important;font-weight:normal!important;font-size:11px!important;padding:0 5px!important}' +
       each(L, ' .sewon_tabs[data-many] button') + '{padding:0 5px!important;font-size:11px!important}' +
-      each(L, ' .sewon_tabs button[style*="cursor:default"]') + '{background:#6b3d8f!important;color:#fff!important}' +
+      each(L, ' .sewon_tabs button[style*="cursor:default"]') + ',' + each(L, ' .sewon_tabs button[style*="cursor: default"]') + '{background:#6b3d8f!important;color:#fff!important}' +
       each(L, ' .sewon_tabs button[data-back]') + '{margin-left:auto!important}' + each(L, ' .sewon_tabs button[data-back], .sewon_tabs button[data-menu]') + '{border-color:#bbb!important;color:#666!important;font-weight:normal!important}' +
       // 표: 이름·금액이 세로로 쪼개지지 않게
       each(L, ' table') + '{font-size:12px!important}' + each(L, ' th') + '{white-space:nowrap;background:#efe8f5!important;color:#333!important}' +
