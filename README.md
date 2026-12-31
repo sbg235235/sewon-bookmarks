@@ -161,7 +161,7 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 
 ### 판매 내역 복사 (매장 일일 노트용)
 
-`sales-list.js` — 기간(기본: 주간 리포트와 같은 주) 판매를 영수증(날짜·직원·고객) 단위로 모아 한 줄씩 복사: 일자 | 직원 | 고객(가운데 글자 가림) | 신규/기존 | 상품명(품번) 판매구분 수량 | 금액. 연락처는 넣지 않음. 매장 일일 노트의 ‘세원 판매내역으로 구매완료 메모 채우기’에 붙여넣으면 구매완료 메모에 실제 구매 내용이 붙는다.
+`sales-list.js` — ('구매내역 복사' 버튼: 최근 90일 구매를 연락처·날짜·제품·금액으로 복사, 업무일지 비구매 시트의 '구매체크' 매크로가 읽음) 기간(기본: 주간 리포트와 같은 주) 판매를 영수증(날짜·직원·고객) 단위로 모아 한 줄씩 복사: 일자 | 직원 | 고객(가운데 글자 가림) | 신규/기존 | 상품명(품번) 판매구분 수량 | 금액. 연락처는 넣지 않음. 매장 일일 노트의 ‘세원 판매내역으로 구매완료 메모 채우기’에 붙여넣으면 구매완료 메모에 실제 구매 내용이 붙는다.
 
 ```
 javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/sales-list.js?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(eval).catch(e=>alert('북마크 불러오기 실패: '+e))})();

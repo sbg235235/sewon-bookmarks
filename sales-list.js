@@ -34,6 +34,7 @@
   P.innerHTML =
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:14px">판매 내역 복사 <span style="font-weight:normal;color:#868e96;font-size:12px">· 매장 일일 노트용</span></b><span data-x="1" style="cursor:pointer;font-size:16px;padding:0 4px">✕</span></div>' +
     '<div style="display:flex;gap:4px;align-items:center;margin-bottom:10px"><input id="yn_sl_s" type="date" style="' + S + '"> ~ <input id="yn_sl_e" type="date" style="' + S + '"><button data-w="-7" style="' + B + '">◀ 주</button><button data-w="7" style="' + B + '">주 ▶</button><button id="yn_sl_go" style="' + B + '">조회</button></div>' +
+    '<div style="display:flex;gap:6px;align-items:center;margin-bottom:10px"><button id="yn_sl_buy" style="' + B + '">구매내역 복사</button><span id="yn_sl_bm" style="color:#868e96;font-size:11px">비구매 시트 구매 체크용 · 최근 90일 · 연락처 포함</span></div>' +
     '<div id="yn_sl_out"></div>';
   host.body.appendChild(P);
   const $ = id => host.getElementById(id);
@@ -142,6 +143,41 @@
       out.innerHTML = '<span style="color:#d6336c">오류가 났어요. 세원 로그인을 확인하고 조회를 다시 눌러 주세요.</span>';
     } finally { busy = false; }
   }
+
+  // 구매내역 복사: 업무일지 '구매체크' 매크로가 읽을 줄 (연락처·날짜·제품·금액). 화면에는 안 보이고 복사만. 반품한 만큼 최근 구매부터 빼고, 수선은 제외, ZAX는 '바이백'
+  let buyTxt = '', buyN = 0;
+  async function buyLoad() {
+    const ed = fmt(now), sd = fmt(addD(now, -90)), by = {}, L = [];
+    const all = (await Promise.all(['0', '1', '2', '3', '4', '5', '6', '7', '8'].map(st => getRows(sd, ed, st)))).flat();
+    if (!all.length) throw 0;
+    all.filter(c => c[0] >= sd && c[0] <= ed && /^01\d{8,9}$/.test(digits(c[10])) && !/수선/.test(c[12])).forEach(c => {
+      const x = { p: digits(c[10]), d: c[0], c: c[3].toUpperCase(), n: c[5] && c[5] !== c[3] ? c[5] : '', q: num(c[15]), a: num(c[18]) };
+      if (/^ZAX/.test(x.c)) L.push(x); else (by[x.p + x.c] = by[x.p + x.c] || []).push(x);
+    });
+    Object.values(by).forEach(g => {
+      g.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : b.q - a.q);
+      const keep = [];
+      g.forEach(x => {
+        if (x.q > 0) { keep.push(x); return; }
+        let r = -x.q; while (r > 0 && keep.length) { const k = keep[keep.length - 1], m = Math.min(r, k.q); k.a -= k.a / k.q * m; k.q -= m; r -= m; if (!k.q) keep.pop(); }
+      });
+      L.push(...keep);
+    });
+    L.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+    buyN = L.length;
+    buyTxt = ['#세원구매\t' + sd + '\t' + ed].concat(L.map(x => /^ZAX/.test(x.c) ? [x.p, lab(x.d), '바이백', '-'] : [x.p, lab(x.d), (x.n ? x.n + ' ' : '') + x.c + (x.q > 1 ? ' ' + x.q + '개' : ''), won(Math.round(x.a))]).map(r => r.join('\t'))).join('\r\n');
+  }
+  function buyCopy() { const ta = host.createElement('textarea'); let ok = false; ta.value = buyTxt; ta.style.cssText = 'position:fixed;top:0;left:-9999px'; host.body.appendChild(ta); ta.select(); try { ok = host.execCommand('copy'); } catch (e) {} ta.remove(); return ok; }
+  $('yn_sl_buy').onclick = async () => {
+    const b = $('yn_sl_buy'), m = $('yn_sl_bm'), say = (t, c) => { m.textContent = t; m.style.color = c || '#868e96'; };
+    if (b.disabled) return;
+    if (!buyTxt) {
+      b.disabled = true; say('최근 90일 구매내역 조회 중…');
+      try { await buyLoad(); } catch (e) { say('조회하지 못했어요. 세원 로그인을 확인하고 다시 눌러 주세요.', '#c62828'); return; } finally { b.disabled = false; }
+    }
+    if (buyCopy()) { say('복사됨 ✓ ' + buyN + '건 · 업무일지에서 Alt+F8 → 구매체크 실행', '#1a7f37'); buyTxt = ''; }
+    else say('조회 끝 · 한 번 더 누르면 복사돼요', '#6b3d8f'); // 조회가 길면 브라우저가 자동 복사를 막음
+  };
 
   P.onclick = e => {
     const t = e.target;
