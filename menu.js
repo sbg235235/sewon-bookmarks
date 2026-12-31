@@ -21,6 +21,7 @@
       ['입고 예정', 'incoming.js'],
       ['프로모션 미리보기', 'promo.js'],
       ['매장 이동', 'move.js'],
+      ['택배 보내기', 'ship.js'],
       ['재고 실사', 'silsa.js']
     ]],
     ['리포트', '주간 · 전년 · 판매 내역 · 타겟 · 미팅', [
@@ -295,7 +296,7 @@
     };
     cur = state;
     // 이미 떠 있는 기능 패널은 먼저 닫기 (기능 코드가 '이미 있으면 닫기'로 동작하는 경우 대비)
-    var KNOWN = ['__cust', '__rtauto', 'yn-quick', '__smsPanel', '__smsQR', '__pbx', 'sewon_stock_gallery', 'sewon_all_stock', 'sewon_promo', 'sewon_move', 'sewon_incoming', 'sewon_tgt', 'sewon_notice', 'sewon_camp', 'sewon_price_quiz',
+    var KNOWN = ['__cust', '__rtauto', 'yn-quick', '__smsPanel', '__smsQR', '__pbx', 'sewon_stock_gallery', 'sewon_all_stock', 'sewon_promo', 'sewon_move', 'sewon_ship', 'sewon_incoming', 'sewon_tgt', 'sewon_notice', 'sewon_camp', 'sewon_price_quiz',
       'yn_yoy_panel', 'yn_weekly', 'sewon_weeknote', 'sewon_meeting', 'sewon_silsa', 'yn_salelist', 'nvx_panel'];
     liveFrames().forEach(function (w) {
       KNOWN.forEach(function (id) { try { var o = w.document.getElementById(id); if (o) o.remove(); } catch (e) {} });
@@ -382,7 +383,7 @@
     var Q = P.querySelector('[data-fq]'), B = P.querySelector('[data-fl]'), L = [], at = 0, names = '';
     // 이름과 다르게 부르는 말 (빠진 말은 여기에 추가)
     var AKA = { 'helper.js': '판매등록 반출등록 rt', 'sms.js': '444 액션 6일 3개월 6개월', 'camp.js': '바이백 신상 프로모션 lms mms', 'incoming.js': '신상', 'promo.js': '할인 세일', 'silsa.js': '재고조사 바코드',
-      'weekly.js': '주간보고', 'weekly-note.js': '주간보고', 'yoy.js': '작년 매출', 'sales-list.js': '매출', 'target.js': '목표 매출', 'move.js': 'rt 반출' };
+      'weekly.js': '주간보고', 'weekly-note.js': '주간보고', 'yoy.js': '작년 매출', 'sales-list.js': '매출', 'target.js': '목표 매출', 'move.js': 'rt 반출', 'ship.js': '일양 운송장 송장 배송 주소' };
     var CHIPS = [['엑셀 입력', '[data-xo]', '업무일지 매출 데일리'], ['월 스케줄표', '[data-so]', '근무표 휴무'], ['전달사항', '[data-no]', '공지 안내'], ['전화 찾기', '[data-po]', '전화번호 연락처']];
     var flat = function (v) { return String(v).toLowerCase().replace(/[\s·\/]/g, ''); };
     var esc = function (v) { return String(v).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
