@@ -1,6 +1,6 @@
 // 바이백 정리: 매달 오는 바이백 메일을 붙여넣으면 날짜를 읽고, 그 기간의 바이백(품번 ZAX)을 찾아 본사 반출등록(세원 도우미)으로 넘김
-// 실제 가방 품번은 판매현황의 비고1에서 읽음. 반출비고 = '가방 품번 롯데부산 바이백'
-// 세원은 조회만 함(판매 P01031FR · 이동 P03041FR). 저장은 도우미 화면에서 직접 누름. 읽은 날짜와 고친 품번은 이 PC(localStorage sewon_buyback)에만 저장
+// 실제 가방 품번은 판매현황의 비고1에서 읽고, 비어 있으면 판매등록 내역의 비고2(P01011FR)에서 찾음. 반출비고 = '가방 품번 롯데부산 바이백'
+// 세원은 조회만 함(판매 P01031FR·P01011FR · 이동 P03041FR). 저장은 도우미 화면에서 직접 누름. 읽은 날짜와 고친 품번은 이 PC(localStorage sewon_buyback)에만 저장
 (function () {
   var ID = 'sewon_buyback', KEY = 'sewon_buyback', C = '#6b3d8f', TO = '본사MD', RAW = 'https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/';
   function frames(w, a) { a = a || []; try { a.push(w); for (var i = 0; i < w.frames.length; i++) frames(w.frames[i], a); } catch (e) {} return a; }
@@ -25,6 +25,9 @@
   var md = function (s) { return +s.slice(5, 7) + '/' + +s.slice(8, 10) + '(' + '일월화수목금토'.charAt(new Date(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10)).getDay()) + ')'; };
   var isD = function (s) { return /^20\d\d-\d\d-\d\d$/.test(s || ''); }, today = fmt(new Date());
   var CODE = /(?<![A-Z0-9])[A-Z]{2}\d{4}\/[0-9A-Z]{3,8}(?![0-9A-Z])/;
+
+  // 가방 품번 찾기. 예전 품번은 빗금이 없음(예: MA00SSBG000A100)
+  var bag = function (s) { s = String(s || '').toUpperCase(); return (s.match(CODE) || s.match(/(?<![A-Z0-9])(?=[A-Z0-9\-]*\d{3})[A-Z]{2}[A-Z0-9\-]{8,18}(?![A-Z0-9])/) || [''])[0]; };
 
   // 메일에서 날짜 읽기: { from, to, move 이동 일자, due 입력 마감, arr 본사 도착, fix 연도를 고친 안내 }
   function mail(t) {
@@ -99,7 +102,20 @@
   async function moved(a, b) { // 우리 매장 → 본사로 이미 등록한 바이백. c[1]품번 c[5]보낸 매장 c[8]받는 매장 c[11]반출일자 c[13]처리 c[14]반출비고
     return cells(await dec(await fetch('/mulberry/03_Move/P03041FR.asp', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ h_act_yn: 'Y', txt_sdate: add(a, -31), txt_edate: b, Rdo_Gu2: 'Z', Rdo_Gu1: 'Z', txt_num: '' }).toString() })))
       .filter(function (c) { return c.length >= 14 && /^ZAX/i.test(c[1]) && /본사/.test(c[8]) && !/취소|삭제/.test(c[13]); })
-      .map(function (c) { return { z: c[1].toUpperCase(), day: c[11].replace(/[.\/]/g, '-').replace(/\s/g, '').slice(0, 10), code: ((c[14] || '').toUpperCase().match(CODE) || [''])[0] }; }).filter(function (x) { return x.day >= a && x.day <= b; });
+      .map(function (c) { return { z: c[1].toUpperCase(), day: c[11].replace(/[.\/]/g, '-').replace(/\s/g, '').slice(0, 10), code: bag(c[14]) }; }).filter(function (x) { return x.day >= a && x.day <= b; });
+  }
+
+  // 비고1에 품번이 없는 건: 그날 판매등록을 판매번호 순서로 열어 비고2에서 찾음. c[2]품번 c[12]실판매금액 c[17]비고1 c[18]비고2. 빈 번호가 3번 이어지면 그날은 끝난 것으로 봄
+  async function second(L) {
+    var N = L.filter(function (x) { return !x.code; }), days = {}; N.forEach(function (x) { days[x.d] = 1; });
+    await Promise.all(Object.keys(days).map(async function (d) {
+      for (var i = 1, z = 0; i <= 80 && z < 3; i++) {
+        var W = N.filter(function (x) { return x.d === d && !x.code; }); if (!W.length) return;
+        var r = cells(await dec(await fetch('/mulberry/01_Sale/P01011FR.asp?mode=search', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ txt_sdate: d, old_date: '', sel_zone: 'A', txt_sleno: ('000' + i).slice(-4) }).toString() }))).filter(function (c) { return c.length >= 19 && /^(판매|반품)$/.test(c[0]); });
+        z = r.length ? 0 : z + 1;
+        r.forEach(function (c) { var b = bag(c[18]) || bag(c[17]), h = b && W.filter(function (x) { return !x.code && x.z === c[2].toUpperCase() && x.a === num(c[12]); })[0]; if (h) { h.code = b; h.on = true; } });
+      }
+    }));
   }
 
   async function run() {
@@ -111,8 +127,9 @@
     if (me !== seq || !P.isConnected) return;
     var seen = {}; L.forEach(function (x) {
       var k = x.d + '|' + x.z + '|' + x.ph.slice(-4) + '|' + x.a; seen[k] = (seen[k] || 0) + 1; x.k = k + '|' + seen[k];
-      x.code = S.fx[x.k] || (x.m.match(CODE) || [''])[0]; x.on = !!x.code;
+      x.code = S.fx[x.k] || bag(x.m); x.on = !!x.code;
     });
+    try { await second(L); } catch (e) {} if (me !== seq || !P.isConnected) return;
     // 이미 등록한 것: 비고의 가방 품번이 같은 것끼리 짝지음. 짝을 못 찾은 등록은 따로 알림
     var left = M.filter(function (r) { var h = r.code && L.filter(function (x) { return !x.reg && x.z === r.z && x.code === r.code; })[0]; if (h) { h.reg = r.day; h.on = false; return false; } return true; });
     busy = false; R = L; R.bad = bad; R.left = left; draw();
@@ -122,7 +139,7 @@
     if (!R.length) { o.innerHTML = '<div class="g" style="padding:24px 0;text-align:center">' + (any ? '이 기간에 접수한 바이백이 없어요.' : '이 기간의 판매 내역이 비어 있어요. 세원에 로그인돼 있는지 확인해 주세요.') + '</div>'; foot(); return; }
     var no = R.filter(function (x) { return !x.code && !x.reg; }).length, w = [];
     if (F.to >= today) w.push('접수 기간이 아직 안 끝났어요. 마감 후에 한 번 더 조회해 주세요.');
-    if (no) w.push('비고1에 가방 품번이 없는 건이 ' + no + '건 있어요. 품번을 직접 적어 주세요.');
+    if (no) w.push('비고1·비고2에 가방 품번이 없는 건이 ' + no + '건 있어요. 품번을 직접 적어 주세요.');
     if (R.bad) w.push('이미 등록한 건인지 확인하지 못했어요. R/T 진행현황을 먼저 봐 주세요.');
     if (R.left.length) w.push('본사로 등록된 바이백 중 짝을 못 찾은 건: ' + R.left.map(function (r) { return (r.code || '비고에 품번 없음') + ' ' + md(r.day); }).join(', ') + ' · 두 번 등록하지 않게 확인해 주세요.');
     o.innerHTML = w.map(function (t) { return '<div class="w" style="margin-top:6px">' + esc(t) + '</div>'; }).join('') +
@@ -131,7 +148,7 @@
       }).join('') + '</table><div class="g" style="margin-top:6px">총 ' + R.length + '건 · ' + Math.abs(R.reduce(function (s, x) { return s + x.a; }, 0)).toLocaleString('en-US') + '원' + (cancel ? ' · 취소한 ' + cancel + '건은 뺐어요' : '') + '</div>';
     o.querySelectorAll('[data-c]').forEach(function (b) { b.onchange = function () { R[b.dataset.c].on = b.checked; foot(); }; });
     o.querySelectorAll('[data-k]').forEach(function (b) { b.oninput = function () {
-      var i = b.dataset.k, x = R[i], v = b.value.trim().toUpperCase(), h = v.match(CODE), was = x.code, c = $('[data-c="' + i + '"]'); x.code = h && h[0] === v ? v : '';
+      var i = b.dataset.k, x = R[i], v = b.value.trim().toUpperCase(), was = x.code, c = $('[data-c="' + i + '"]'); x.code = v && bag(v) === v ? v : '';
       if (x.code) S.fx[x.k] = x.code; else delete S.fx[x.k]; save(); if (!x.code) x.on = false; else if (!was) x.on = true;
       b.style.borderColor = x.code ? '' : '#c62828'; c.disabled = !x.code; c.checked = x.on; $('[data-s="' + i + '"]').innerHTML = st(x); foot();
     }; });
