@@ -67,7 +67,7 @@
     I + ' td input[data-k]{width:142px;height:26px;padding:0 6px;font:12px Consolas,monospace}' + I + ' tr.ok td{color:#999}' + I + ' .bar{display:flex;gap:8px;padding:8px 12px;border-top:1px solid #e5dced}' + I + ' .bar button{flex:1 1 0;height:38px;font-size:13px}</style>' +
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="font-size:15px;flex:1">바이백 정리</b><span data-x role="button" style="cursor:pointer;font-size:18px;line-height:1">✕</span></div>' +
     '<div data-b style="padding:4px 12px 10px;overflow:auto;flex:1"><div data-top></div><div data-out></div></div>' +
-    '<div class="bar"><button data-cp disabled>비고 문구 복사</button><button class="m" data-go disabled>반출등록으로</button></div>';
+    '<div class="bar"><button data-cp disabled>비고 문구 복사</button><button data-sl>이동전표 인쇄</button><button class="m" data-go disabled>반출등록으로</button></div>';
   D.body.appendChild(P);
   var $ = function (s) { return P.querySelector(s); };
   $('[data-x]').onclick = function () { P.remove(); };
@@ -159,6 +159,13 @@
   function foot() { var n = busy ? 0 : pick().length; $('[data-go]').textContent = '반출등록으로' + (n ? ' (' + n + '건' + (isD(F.move) ? ' · ' + md(F.move) : '') + ')' : ''); $('[data-go]').disabled = !n || !isD(F.move); $('[data-cp]').disabled = !n; }
   function copy(s) { var ok = false, x = D.createElement('textarea'); x.value = s; x.style.cssText = 'position:fixed;top:0;left:-9999px'; D.body.appendChild(x); x.select(); try { ok = D.execCommand('copy'); } catch (e) {} x.remove(); return ok; }
   $('[data-cp]').onclick = function () { var b = this; b.textContent = copy(pick().map(memo).join('\n')) ? '복사됨 ✓' : '복사가 안 됐어요'; setTimeout(function () { b.textContent = '비고 문구 복사'; }, 1500); };
+  // 이동전표는 매장 이동(move.js)의 인쇄 창을 그대로 씀
+  $('[data-sl]').onclick = function () {
+    if (!window.sewonGo) return alert('세원 메뉴에서 [바이백 정리]를 열어야 인쇄할 수 있어요.');
+    window.top.__sewonSlip = '본사'; window.sewonGo('move.js'); if (P.isConnected) P.remove();
+    var n = 0, find = function (w) { var x = null; try { x = w.document.querySelector('#sewon_move [data-print]'); } catch (e) {} for (var i = 0; !x && i < w.frames.length; i++) try { x = find(w.frames[i]); } catch (e) {} return x; };
+    var iv = setInterval(function () { var x = find(window.top); if (x && x.onclick) { clearInterval(iv); x.click(); } else if (++n > 60) { clearInterval(iv); alert('인쇄 창을 열지 못했어요. 세원 메뉴의 [매장 이동] → [이동전표 인쇄]로 열어 주세요.'); } }, 250);
+  };
   // 도우미의 'R/T 반출등록'으로 넘김 (move.js send와 같은 방식). 반출일자는 top.__sewonRtDate로 전달(2분 안에만 유효)
   $('[data-go]').onclick = function () {
     var L = pick(); if (!L.length || !isD(F.move)) return;

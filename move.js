@@ -142,7 +142,7 @@
     var won = function (n) { return n ? n.toLocaleString('ko-KR') : ''; }, td = function (n) { return new Array(n + 1).join('<td></td>'); };
     pages.forEach(function (R, pi) {
       var n = Math.max(7, R.length), h = Math.min(9, 112 / (n + 1)), f = Math.min(11, h * 2.35), q = 0, w = 0;
-      var rows = R.map(function (x) { var c = x.code.match(/^(.+\/\d{3})(\w+)$/) || ['', x.code, ''], k = x.k; q += k; w += k * x.np; return '<tr><td>' + esc(c[1]) + '</td><td>' + esc(c[2]) + '</td><td>' + esc(x.size) + '</td><td>' + k + '</td><td class="r">' + won(x.np) + '</td><td>✓</td>' + td(5) + '</tr>'; }).join('');
+      var rows = R.map(function (x) { var c = x.code.match(/^(.+\/\d{3})(\w+)$/) || x.code.match(/^(\w+\d{3})([A-Z]\d{3})$/) || ['', x.code, ''], k = x.k; q += k; w += k * x.np; return '<tr><td>' + esc(c[1]) + '</td><td>' + esc(c[2]) + '</td><td>' + esc(x.size) + '</td><td>' + k + '</td><td class="r">' + won(x.np) + '</td><td>✓</td>' + td(5) + '</tr>'; }).join('');
       for (var j = R.length; j < n; j++) rows += '<tr>' + td(11) + '</tr>';
       out += '<section>' + ['출고처보관용', '입고처보관용'].map(function (t) {
         return '<div class="s"><div class="k">' + t + '</div><h1>상품이동전표</h1><div class="top"><span>☑ BRAND: <b>Mulberry</b></span><span class="to">출고처: <b>Lotte Busan Main 051-810-3158</b><br>입고처: <b>' + esc(nm) + '</b></span></div>' +
@@ -162,12 +162,13 @@
   // 반출등록한 내역(이동 내역 P03041FR 조회): 날짜·받는 매장별로 묶음. c[1] 품번 c[2] 컬러 c[3] 사이즈 c[4] 수량 c[5] 보낸 매장 c[8] 받는 매장 c[11] 반출일 c[13] 상태
   async function sent() {
     var d = await post('/mulberry/03_Move/P03041FR.asp', { h_act_yn: 'Y', txt_sdate: ymd(14), txt_edate: ymd(-7), Rdo_Gu2: 'Z', Rdo_Gu1: 'Z', txt_num: '' }), cnt = {}, me = '', G = {};
-    var R = Array.prototype.filter.call(d.querySelectorAll('tr'), function (t) { return t.cells.length >= 14 && !t.querySelector('tr'); }).map(function (t) { return Array.prototype.map.call(t.cells, txt); }).filter(function (c) { return /^[A-Z]{2}\d{4}\//i.test(c[1]) && num(c[4]) > 0 && !/취소|삭제/.test(c[13]); });
+    var R = Array.prototype.filter.call(d.querySelectorAll('tr'), function (t) { return t.cells.length >= 14 && !t.querySelector('tr'); }).map(function (t) { return Array.prototype.map.call(t.cells, txt); }).filter(function (c) { return /^(ZAX|[A-Z]{2})\d{4}\//i.test(c[1]) && num(c[4]) > 0 && !/취소|삭제/.test(c[13]); });
     R.forEach(function (c) { [c[5], c[8]].forEach(function (n) { cnt[n] = (cnt[n] || 0) + 1; }); });
     Object.keys(cnt).forEach(function (n) { if (/부산/.test(n) && !/동부산/.test(n)) me = n; }); if (!me) me = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0];
     R.forEach(function (c) {
       var day = c[11].replace(/[.\/]/g, '-').slice(0, 10); if (c[5] !== me || !/^20\d\d-\d\d-\d\d$/.test(day)) return;
-      var g = G[day + c[8]] = G[day + c[8]] || { day: day, to: c[8].replace(/^M-/, ''), n: 0, i: {} }, code = c[1].toUpperCase(), k = code + '|' + c[3], x = g.i[k] = g.i[k] || { code: code, color: c[2], size: c[3], k: 0, np: 0 }; x.k += num(c[4]); g.n += num(c[4]);
+      var g = G[day + c[8]] = G[day + c[8]] || { day: day, to: c[8].replace(/^M-/, ''), n: 0, i: {} }, code = c[1].toUpperCase(), bb = /^ZAX/.test(code); if (bb) code = ((c[14] || '').toUpperCase().match(/[A-Z]{2}(?=[A-Z0-9\/\-]*\d{3})[A-Z0-9\/\-]{8,18}/) || [code])[0]; // 바이백(ZAX)은 반출비고에 적은 실제 가방 품번으로
+      var k = (bb ? 'ZAX:' : '') + code + '|' + c[3], x = g.i[k] = g.i[k] || { code: code, color: c[2], size: c[3], k: 0, np: 0, bb: bb }; x.k += num(c[4]); g.n += num(c[4]);
     });
     return Object.keys(G).map(function (k) { return G[k]; }).sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : b.n - a.n; });
   }
@@ -181,7 +182,7 @@
       Object.keys(g.i).forEach(function (k) {
         var x = g.i[k], n = Math.max(0, x.k - (dn[k] || 0));
         Object.keys(o.p).sort().forEach(function (d) { if (d.slice(11) !== sh || d.slice(0, 10) > g.day || !o.p[d][k] || !n) return; var t = Math.min(n, o.p[d][k]); n -= t; o.p[d][k] -= t; g.used.push([d, k, t]); });
-        if (n) { g.rest[k] = { code: x.code, color: x.color, size: x.size, k: n, np: 0 }; g.left += n; }
+        if (n) { g.rest[k] = { code: x.code, color: x.color, size: x.size, k: n, np: 0, bb: x.bb }; g.left += n; }
       });
     });
     return G;
@@ -195,6 +196,7 @@
   async function prices(V) { // 다 보낸 상품은 재고 목록에 없으니 세원 가격 조회로 현재가를 채움
     var T = V.slice(); await Promise.all([0, 1, 2, 3, 4, 5].map(async function () {
       for (var x; (x = T.shift());) {
+        if (x.bb) continue; // 바이백은 소비자가를 적지 않음
         var a = (A || []).filter(function (y) { return y.code === x.code && y.size === x.size; })[0]; if (a && a.np) { x.np = a.np; continue; }
         try { // 품번 조회 창과 같은 목록: SetValue('단종', '품번', '이름', …, '최초가'[5], '현재가'[6])
           (await dec(await fetch('/mulberry/00_Common/Popup/Pop_Style_Reg.asp?txt_styleno=' + encodeURIComponent(x.code) + '&sdate=', { credentials: 'include' }))).replace(/SetValue\(([^)]*)\)/g, function (_, v) {
@@ -225,6 +227,7 @@
       var g = sel.value === 'now' ? null : G[+sel.value]; if (sel.value === '') return; o.remove(); print(g);
     };
     // 목록: 지금 챙긴 것(있으면 먼저) + 최근 2주 반출등록한 것
+    var want = ''; try { want = window.top.__sewonSlip || ''; window.top.__sewonSlip = ''; } catch (e) {} // 바이백 정리에서 열었으면 본사로 보낸 것을 먼저 고름
     var G = [], sel = o.elements.src, ok = o.querySelector('.m'), tg = busy ? 0 : L.reduce(function (n, x) { return n + got(x); }, 0), to = $('[data-to]'), now = tg ? '<option value="now">지금 챙긴 것 · ' + esc(to.options[to.selectedIndex].text) + ' · ' + tg + '개</option>' : '';
     sel.innerHTML = now + '<option value="" disabled' + (now ? '' : ' selected') + '>반출등록한 것 불러오는 중…</option>'; ok.disabled = !now;
     sent().then(function (r) {
@@ -235,7 +238,7 @@
       });
       G = G.filter(function (c) { return !c.old; }).concat(G.filter(function (c) { return c.old; })); // 안 뽑은 것 먼저
       sel.innerHTML = now + G.map(function (c, i) { return '<option value="' + i + '">' + esc(c.t) + '</option>'; }).join('') + (G.length ? '' : '<option value="" disabled' + (now ? '' : ' selected') + '>최근 2주 반출등록한 것이 없어요</option>');
-      if (v === 'now') sel.value = v; ok.disabled = !now && !G.length;
+      if (v === 'now') sel.value = v; if (want) G.some(function (c, i) { if (c.g.to.indexOf(want) < 0) return false; sel.value = String(i); return true; }); ok.disabled = !now && !G.length;
     }, function () { sel.innerHTML = now + '<option value="" disabled' + (now ? '' : ' selected') + '>반출등록한 것을 불러오지 못했어요</option>'; });
     o.elements.memo.focus();
   };
@@ -246,10 +249,10 @@
       var k = OUT.filter(function (o) { return g.to.replace(/\s/g, '').indexOf(o[1]) >= 0; })[0]; nm = g.to + (k && g.to.indexOf(k[0]) < 0 ? ' ' + k[0] : ''); day = g.day;
       V = Object.keys(c.i).map(function (k) { return c.i[k]; }); note('전표를 만드는 중…'); await prices(V); if (!P.isConnected) return;
     } else V = L.filter(got).map(function (x) { return { code: x.code, size: x.size, k: got(x), np: x.np }; });
-    V.sort(function (a, b) { return a.code < b.code ? -1 : 1; }); if (!V.length) return; var nop = V.filter(function (x) { return !x.np; }).length;
+    V.sort(function (a, b) { return a.code < b.code ? -1 : 1; }); if (!V.length) return; var nop = V.filter(function (x) { return !x.np && !x.bb; }).length, TT = !T.memo && V.every(function (x) { return x.bb; }) ? { memo: '바이백', from: T.from, by: T.by } : T;
     var old = P.querySelector('iframe[data-slip]'); if (old) old.remove();
     var f = D.createElement('iframe'); f.setAttribute('data-slip', '1'); f.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:900px;border:0';
-    f.onload = function () { mark(g, V, to); f.contentWindow.focus(); f.contentWindow.print(); }; f.srcdoc = slip(V, nm, T, day); P.appendChild(f);
+    f.onload = function () { mark(g, V, to); f.contentWindow.focus(); f.contentWindow.print(); }; f.srcdoc = slip(V, nm, TT, day); P.appendChild(f);
     note(nop ? '가격을 찾지 못한 품번 ' + nop + '개는 소비자가와 합계 금액이 빈칸이에요.' : '반출등록을 저장한 뒤에도 [이동전표 인쇄]에서 다시 뽑을 수 있어요.');
   }
   // 보여 줄 목록: 엑셀이 있으면 그 품번만, 없으면 가격인하·MFS 전체. 한 품번에 사이즈가 여럿이면 엑셀 수량을 차례로 나눔
@@ -305,7 +308,7 @@
   try { // 반출일을 내일 이후(월말의 1일자 등)로 등록한 것: 오늘 재고에는 아직 남아 있으므로 그만큼 뺌
     (await sent()).forEach(function (g) {
       if (g.day <= today) return; Object.keys(g.i).forEach(function (k) {
-        var y = g.i[k], n = y.k; A.forEach(function (x) { if (!n || x.code !== y.code || x.size !== y.size || !(x.real > 0)) return; var t = Math.min(n, x.real); n -= t; x.real -= t; FU.push({ code: y.code, size: y.size, k: t, day: g.day, to: g.to }); });
+        var y = g.i[k], n = y.k; if (y.bb) return; A.forEach(function (x) { if (!n || x.code !== y.code || x.size !== y.size || !(x.real > 0)) return; var t = Math.min(n, x.real); n -= t; x.real -= t; FU.push({ code: y.code, size: y.size, k: t, day: g.day, to: g.to }); });
       });
     }); A = A.filter(function (x) { return x.real > 0; });
   } catch (e) {}
