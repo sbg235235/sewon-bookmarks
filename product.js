@@ -651,7 +651,9 @@ async function __stk(q){
   one=async()=>{const o={};let k=0;(new DOMParser).parseFromString(await d(await fetch(`${e}/04_Stock/P04091FR.asp`,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({h_act_yn:"Y",txt_sizest:"",size_wi:"",txt_G1:"",txt_G2:"",txt_G3:"",txt_G4:"",txt_G5:"",txt_sdate:m(),txt_sstyleno:"",txt_sstylename:"",sel_zone:"",chk_jaego:"Y",txt_PG:""}).toString()})),"text/html").querySelectorAll('tr[onclick*="Pop_StyleDetail"]').forEach(t=>{const c=[...t.children].map(t=>t.textContent.trim()),z=c[0].toUpperCase();o[z]=(o[z]||0)+(+String(c[7]).replace(/[^\d-]/g,"")||0);k++});return k?o:null};
   let S=t.__sewonMy&&Date.now()-t.__sewonMy.at<12e4?t.__sewonMy.o:null;
   try{if(!S){S=await one();if(!S){const D=(i()||s()).document;if(!D.querySelector("iframe[data-sewon-prime]"))for(const u of["/mulberry/ZZ_FRAME/Frame.asp","/mulberry/04_Stock/ZZ_Main_Frame.asp?menu=02"])await new Promise(ok=>{const f=D.createElement("iframe"),go=()=>setTimeout(ok,1500);f.style.cssText="position:fixed;left:-10000px;top:0;width:1000px;height:700px;border:0";f.setAttribute("data-sewon-prime","1");f.src=u;f.onload=go;setTimeout(go,12e3);D.body.appendChild(f)});S=await one()}S&&(t.__sewonMy={at:Date.now(),o:S})}}catch(x){}
-  const w=box();if(r.q!==q||!w)return;w.querySelectorAll("[data-st]").forEach(c=>{const v=S?S[c.dataset.st]||0:null;c.textContent=v===null?"-":v+"개";c.style.color=v>0?"#1a7f37":"#aaa";c.style.fontWeight=v>0?"bold":""});r.html=w.innerHTML;
+  const w=box();if(r.q!==q||!w)return;w.querySelectorAll("[data-st]").forEach(c=>{const v=S?S[c.dataset.st]||0:null;c.textContent=v===null?"-":v+"개";c.style.color=v>0?"#1a7f37":"#aaa";c.style.fontWeight=v>0?"bold":""});
+  if(S){const T=[...w.querySelectorAll("tr.pick")],g=x=>S[x.querySelector("[data-st]").dataset.st]||0,h=T[0]&&T[0].parentNode;T.map((x,k)=>[x,Math.max(0,g(x)),k]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).forEach(x=>h.appendChild(x[0]))} // 우리 매장에 있는 것 먼저(많은 순), 나머지는 원래 순서
+  r.html=w.innerHTML;
 }
 // 검색칸에 '다이어리': 이름이 제각각이라 품번 앞글자(NQ 커버 · NL 노트 · NZ 속지)로 찾아 전 매장에 남은 것만 보여 줌
 async function __diary(){
