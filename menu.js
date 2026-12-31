@@ -125,6 +125,7 @@
     '<span style="display:flex;gap:6px;margin-left:auto;margin-right:8px"><span data-xo="1" style="display:none;padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">엑셀</span>' +
     '<span data-so="1" title="월 스케줄표 새 창으로 열기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">월 스케줄표</span>' +
     '<span data-no="1" title="카톡·메일 안내 모아 두고 찾기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">전달사항</span>' +
+    '<span data-cy="1" title="기록을 엣지 ↔ 크롬으로 통째로 옮기기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">옮기기</span>' +
     '<span data-po="1" title="전화번호 찾기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">전화</span></span>' +
     '<span data-x="1" style="cursor:pointer;font-size:16px;padding:0 4px">✕</span></div>' +
     '<div style="margin-bottom:8px"><input data-fq autocomplete="off" placeholder="검색 · 기능, 품번·제품명, 고객 이름·전화번호" style="display:block;width:100%;height:28px;box-sizing:border-box;margin:0;padding:0 8px;border:1px solid #d8cfe2;border-radius:6px;font:12px \'Malgun Gothic\',sans-serif">' +
@@ -149,6 +150,11 @@
     e.stopPropagation(); var chip = this; chip.textContent = '여는 중…';
     try { var r = await fetch(REPO + 'notice.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; var c = await r.text(); P.remove(); closeCur(); (0, eval)(c); }
     catch (x) { chip.textContent = '전달사항'; chip.title = '불러오지 못했어요 · 잠시 뒤 다시 눌러 주세요'; chip.style.color = '#c62828'; }
+  };
+  P.querySelector('[data-cy]').onclick = async function (e) {
+    e.stopPropagation(); var chip = this; chip.textContent = '여는 중…';
+    try { var r = await fetch(REPO + 'carry.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; var c = await r.text(); P.remove(); closeCur(); (0, eval)(c); }
+    catch (x) { chip.textContent = '옮기기'; chip.title = '불러오지 못했어요 · 잠시 뒤 다시 눌러 주세요'; chip.style.color = '#c62828'; }
   };
   // 전화 찾기: 번호는 이 PC에만 저장 (phonebook.js)
   P.querySelector('[data-po]').onclick = async function () {
@@ -310,7 +316,7 @@
     };
     cur = state;
     // 이미 떠 있는 기능 패널은 먼저 닫기 (기능 코드가 '이미 있으면 닫기'로 동작하는 경우 대비)
-    var KNOWN = ['__cust', '__rtauto', 'yn-quick', '__smsPanel', '__smsQR', '__pbx', 'sewon_stock_gallery', 'sewon_all_stock', 'sewon_promo', 'sewon_move', 'sewon_buyback', 'sewon_movelog', 'sewon_rank', 'sewon_ship', 'sewon_incoming', 'sewon_tgt', 'sewon_notice', 'sewon_camp', 'sewon_price_quiz',
+    var KNOWN = ['__cust', '__rtauto', 'yn-quick', '__smsPanel', '__smsQR', '__pbx', 'sewon_stock_gallery', 'sewon_all_stock', 'sewon_promo', 'sewon_move', 'sewon_buyback', 'sewon_movelog', 'sewon_rank', 'sewon_ship', 'sewon_incoming', 'sewon_tgt', 'sewon_notice', 'sewon_carry', 'sewon_camp', 'sewon_price_quiz',
       'yn_yoy_panel', 'yn_weekly', 'sewon_weeknote', 'sewon_meeting', 'sewon_silsa', 'yn_salelist', 'nvx_panel'];
     liveFrames().forEach(function (w) {
       KNOWN.forEach(function (id) { try { var o = w.document.getElementById(id); if (o) o.remove(); } catch (e) {} });
