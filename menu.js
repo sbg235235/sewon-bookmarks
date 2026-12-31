@@ -386,6 +386,7 @@
         var add = function (nm, sub, aka, go) { if (flat(nm).indexOf(k) >= 0) hit.push([nm, sub, go]); else if (k.length > 1 && aka.split(' ').some(function (a) { return a.indexOf(k) === 0; })) also.push([nm, sub, go]); };
         PAGES.forEach(function (g) { g[2].forEach(function (f, j) { add(f[0], g[0], AKA[f[1]] || '', function () { P.remove(); launch(g, j); }); }); });
         CHIPS.forEach(function (c) { add(c[0], '메뉴', c[2], function () { var b = P.querySelector(c[1]); Q.value = ''; find(); if (b.style.display !== 'none') b.click(); }); });
+        add('비구매 엑셀 복사', '품번 조회에 메모를 통째로 붙여넣기', '비구매복사 업무일지 관심상품', function () { P.remove(); window.sewonGo('product.js'); if (cur) cur.auto = 0; });
         L = hit.concat(also).slice(0, 5);
         var d = v.replace(/[\s\-.]/g, ''), num = /^\d+$/.test(d), pd = ['품번 조회', '“' + v + '”', function () { pass('product.js', '#ybp-style-panel .bd input', v); }], cu = ['고객 바로 조회', '“' + v + '”', function () { pass('customer.js', '#yn-quick [data-q]', v); }];
         if (num) { if (d.length >= 3) L = L.concat(/^01/.test(d) ? [cu] : d.length === 4 || d.length === 8 ? [cu, pd] : [pd, cu]); }
