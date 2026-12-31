@@ -405,7 +405,8 @@
     hp = hp.length === 11 ? hp.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3') : hp.length === 10 ? hp.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3') : q.hp;
     var item = [it.ko || it.name, it.color].filter(Boolean).join(' ') + '(' + it.code + ')' + (np ? ' ' + (np / 1e4).toLocaleString('ko-KR', { maximumFractionDigits: 4 }) + '만원' : '');
     if (memo) return ((q.nm.trim() ? q.nm.trim() + ' 고객님' : '고객님(' + hp + ')') + ' > ' + item + (q.me.trim() ? ' / ' + q.me.trim() : '')).replace(/[\t\r\n]+/g, ' ').replace(/^["=]+/, '');
-    return [n.getFullYear() + '-' + z(n.getMonth() + 1) + '-' + z(n.getDate()), q.nm, hp, q.st, '', '', '', q.kd, item, q.me].map(function (v) { return String(v).replace(/[\t\r\n]+/g, ' ').trim().replace(/^["=]+/, ''); }).join('\t');
+    // 비구매 시트 13칸: 방문날짜·고객명·연락처·담당자·콜링날짜·구매날짜·세원 구매날짜·세원 구매제품·세원 금액·신규/기존·원하는 혜택·관심상품·비고
+    return [n.getFullYear() + '-' + z(n.getMonth() + 1) + '-' + z(n.getDate()), q.nm, hp, q.st, '', '', '', '', '', q.kd, '', item, q.me].map(function (v) { return String(v).replace(/[\t\r\n]+/g, ' ').trim().replace(/^["=]+/, ''); }).join('\t');
   }
   // 메모장 글(연락처·이름·품번·색상·가격·메모)을 통째로 붙여넣으면 품번은 조회하고 나머지는 비구매 복사 칸에 채움
   var __nbP = null, NB_NOT = /문의|방문|구매|예정|문자|입고|전화|연락|신규|기존|관심|상담|예약|대기|재고|완료|보류|고민|색상|스카프|가방|지갑/;
