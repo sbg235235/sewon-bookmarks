@@ -2,7 +2,7 @@
 (function () {
   var REPO = 'https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/';
   // 메뉴 버튼 하나 = 한 페이지. 페이지 안 위쪽 탭 버튼으로 같은 묶음 기능을 오감
-  // [메뉴 이름, 메뉴 설명(메모용 · 화면에는 안 보임), [[탭 이름, 파일, 1이면 탭에 안 보이고 검색으로만 엶], ...]]
+  // [메뉴 이름, 메뉴 설명(메모용 · 화면에는 안 보임), [[탭 이름, 파일, 1이면 '더보기'에 접음 · 2면 더보기에도 없이 검색으로만 엶], ...]]
   var PAGES = [
     ['고객', '도우미 · 조회 · 사후·행사 문자', [
       ['세원 도우미', 'helper.js'],
@@ -20,11 +20,11 @@
       ['전 매장 재고', 'all-stock.js'],
       ['입고 예정', 'incoming.js'],
       ['프로모션 미리보기', 'promo.js'],
-      ['매장 이동', 'move.js', 1],
-      ['바이백 정리', 'buyback.js', 1],
-      ['이동내역', 'move-log.js', 1],
-      ['택배 보내기', 'ship.js'],
-      ['재고 실사', 'silsa.js']
+      ['매장 이동', 'move.js', 2],
+      ['바이백 정리', 'buyback.js', 2],
+      ['이동내역', 'move-log.js', 2],
+      ['택배 보내기', 'ship.js', 2],
+      ['재고 실사', 'silsa.js', 2]
     ]],
     ['리포트', '주간 리포트 · 보고 글', [
       ['주간 리포트', 'weekly.js'],
@@ -196,6 +196,7 @@
     var hh = '<b style="color:#6b3d8f;margin-right:4px">' + pg[0] + '</b>';
     var ok = used(), hide = 0;
     pg[2].forEach(function (t, j) {
+      if (t[2] === 2 && j !== idx) return;
       var on = j === idx, no = !on && (t[2] || (j && !ok(t[1]))); if (no) hide++;
       hh += '<button data-tab="' + j + '"' + (no ? ' data-hid' : '') + ' style="' + (no ? 'display:none;' : '') + 'padding:4px ' + (pg[2].length > 5 ? 8 : 11) + 'px;border-radius:14px;cursor:' + (on ? 'default' : 'pointer') + ';' +
         'border:1px solid #6b3d8f;font:bold 12px \'Malgun Gothic\',sans-serif;' +

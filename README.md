@@ -205,4 +205,4 @@ javascript:(()=>{fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookma
 
 '일양 프로그램 열기' 버튼은 PC 레지스트리(HKCU\Software\Classes\sewon-ilyang)에 등록한 주소로 ILWayBill.exe를 연다. 비밀번호는 다루지 않는다.
 
-탭 숨김: 탭을 쓴 날을 이 PC(localStorage sewon_use)에 세고, 2주 센 뒤부터 최근 30일에 안 쓴 탭을 숨긴다(메뉴 검색·'더보기'로 열면 다시 보임). 매장 이동은 항상 숨김.
+탭 숨김: 탭을 쓴 날을 이 PC(localStorage sewon_use)에 세고, 2주 센 뒤부터 최근 30일에 안 쓴 탭을 숨긴다(메뉴 검색·'더보기'로 열면 다시 보임). 매장 이동·바이백 정리·이동내역·택배 보내기·재고 실사는 더보기에도 없고 메뉴 검색으로만 연다(PAGES의 2).
