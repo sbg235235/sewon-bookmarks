@@ -230,6 +230,8 @@
     S.go = { it: [it.name && it.name !== it.code ? it.name : '', it.code].filter(Boolean).join(' '), shop: N[to] || '' };
     if (window.sewonGo) window.sewonGo('ship.js'); else alert('세원 메뉴에서 품번 조회를 열고 눌러 주세요.');
   }
+  // 메뉴 검색창에 붙여넣은 메일에 '택배'만 있으면 택배로 시작 (행낭도 같이 적혀 있거나 다른 품번이면 행낭)
+  function __rqHow(it) { var fr = window.top.__sewonRtFrom, code = String(it.code).toUpperCase(); return fr && fr.c.some(function (c) { return code.indexOf(c) === 0; }) && /택배/.test(fr.t) && !/행낭/.test(fr.t) ? '택배' : '행낭'; }
   function __rqPaint(rt, it) {
     var D = rt.ownerDocument, box = rt.querySelector('.rq'), my = 0, wd = new Date().getDay(), days = ['오늘', '내일', '월요일'];
     rt.querySelectorAll('tr.me').forEach(function (t) { my += parseInt(t.cells[4].textContent, 10) || 0; });
@@ -237,7 +239,7 @@
     if (wd === 0) days = ['오늘', '월요일', '화요일'];
     __rqCheck(function () { if (box.isConnected) __rqPaint(rt, it); });
     var more = []; for (var di = 2; di <= 8; di++) { var dt = new Date(); dt.setDate(dt.getDate() + di); var dn = '일월화수목금토'.charAt(dt.getDay()) + '요일'; if (days.indexOf(dn) < 0 && !more.some(function (m) { return m[0] === dn; })) more.push([dn, (dt.getMonth() + 1) + '/' + dt.getDate()]); } // 앞으로 일주일 중 버튼에 없는 요일
-    var q = it.rq = it.rq || { day: wd === 0 || wd >= 5 ? '월요일' : '내일', how: '행낭', nw: 1 }, me = __mMe(), N = __mNames(), L = __rqOut(), left = Object.keys(L);
+    var q = it.rq = it.rq || { day: wd === 0 || wd >= 5 ? '월요일' : '내일', how: __rqHow(it), nw: 1 }, me = __mMe(), N = __mNames(), L = __rqOut(), left = Object.keys(L);
     var ch = function (a, v, on) { return '<button data-q="' + a + '" data-v="' + __rtEsc(v) + '"' + (on ? ' class="on"' : '') + '>' + __rtEsc(v) + '</button>'; }, bar = '<i></i>';
     var pop = '<div class="qp"><b>어느 매장으로 보내나요?</b>' + [['백화점', __rqMain.slice(0, -RQ_OUT.length)], ['아울렛', RQ_OUT], ['그 외', __rqMore || []]].map(function (g) { return g[1].length ? '<div class="qg">' + g[0] + '</div><div class="qc">' + g[1].map(function (d) { return '<button data-q="to" data-v="' + __rtEsc(d[0]) + '" title="' + __rtEsc(d[2] + ' ' + d[0]) + '"' + '' + '>' + __rtEsc(d[1]) + '</button>'; }).join('') + '</div>' : ''; }).join('') + '</div>';
     box.innerHTML = '<summary><b>요청 답장</b> 우리 매장 ' + my + '개' + (left.length ? ' · <span style="color:#c62828">반출등록 전 ' + left.length + '건</span>' : '') + '</summary>' +
