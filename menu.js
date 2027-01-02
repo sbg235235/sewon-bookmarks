@@ -6,7 +6,7 @@
   var PAGES = [
     ['고객', '도우미 · 조회 · 사후·행사 문자', [
       ['세원 도우미', 'helper.js'],
-      ['고객 바로 조회', 'customer.js'],
+      ['고객 조회', 'customer.js'],
       ['사후 문자', 'sms.js'],
       ['행사 문자', 'camp.js']
     ]],
@@ -400,11 +400,11 @@
     launch(pg, 0);
   };
 
-  // 검색창: 기능은 바로 열고, 품번·제품명은 품번 조회, 이름·번호는 고객 바로 조회에 넣어 검색까지 함
+  // 검색창: 기능은 바로 열고, 품번·제품명은 품번 조회, 이름·번호는 고객 조회에 넣어 검색까지 함
   (function () {
     var Q = P.querySelector('[data-fq]'), B = P.querySelector('[data-fl]'), L = [], at = 0, names = '';
     // 이름과 다르게 부르는 말 (빠진 말은 여기에 추가)
-    var AKA = { 'helper.js': '판매등록 반출등록 rt', 'sms.js': '444 액션 6일 3개월 6개월', 'camp.js': '바이백 신상 프로모션 lms mms', 'incoming.js': '신상', 'promo.js': '할인 세일', 'silsa.js': '재고조사 바코드',
+    var AKA = { 'helper.js': '판매등록 반출등록 rt', 'customer.js': '고객바로조회 구매내역 구매이력', 'sms.js': '444 액션 6일 3개월 6개월', 'camp.js': '바이백 신상 프로모션 lms mms', 'incoming.js': '신상', 'promo.js': '할인 세일', 'silsa.js': '재고조사 바코드',
       'weekly.js': '주간보고', 'weekly-note.js': '주간보고', 'yoy.js': '작년 매출', 'sales-list.js': '매출', 'target.js': '목표 매출', 'move.js': 'rt 반출 아울렛 이동전표', 'buyback.js': 'buyback 본사 이동 반출비고 zax', 'rank.js': '베스트 인기 상품 판매 순위 랭킹 많이 팔린', 'move-log.js': 'rt 내역 진행현황 반출 반입 이동중 이동 내역', 'ship.js': '일양 운송장 송장 배송 주소' };
     var CHIPS = [['엑셀 입력', '[data-xo]', '업무일지 매출 데일리'], ['월 스케줄표', '[data-so]', '근무표 휴무'], ['전달사항', '[data-no]', '공지 안내'], ['옮기기', '[data-cy]', '엣지 크롬 백업 기록'], ['전화 찾기', '[data-po]', '전화번호 연락처']];
     var flat = function (v) { return String(v).toLowerCase().replace(/[\s·\/]/g, ''); };
@@ -424,7 +424,7 @@
         if (codes.length) window.top.__sewonRtFrom = { t: v, c: codes }; // 요청 답장·택배 보내기에서 요청한 매장을 찾는 데 씀
         else if (/^[A-Z]{2}\d{4}/i.test(v)) window.top.__sewonRtFrom = null; // 품번만 넣으면 앞 메일은 잊음
         if (codes.length) { L = codes.map(function (c) { return ['품번 조회', c, function () { pass('product.js', '#ybp-style-panel .bd input', c); }]; }); draw(); return; }
-        var d = v.replace(/[\s\-.]/g, ''), num = /^\d+$/.test(d), pd = ['품번 조회', '“' + v + '”', function () { pass('product.js', '#ybp-style-panel .bd input', v); }], cu = ['고객 바로 조회', '“' + v + '”', function () { pass('customer.js', '#yn-quick [data-q]', v); }];
+        var d = v.replace(/[\s\-.]/g, ''), num = /^\d+$/.test(d), pd = ['품번 조회', '“' + v + '”', function () { pass('product.js', '#ybp-style-panel .bd input', v); }], cu = ['고객 조회', '“' + v + '”', function () { pass('customer.js', '#yn-quick [data-q]', v); }];
         if (num) { if (d.length >= 3) L = L.concat(/^01/.test(d) ? [cu] : d.length === 4 || d.length === 8 ? [cu, pd] : [pd, cu]); }
         else if (/[a-z]/i.test(v) || /\//.test(v)) { if (k.length > 1) L.push(pd); }
         else if (k.length > 1) L = L.concat(v.split(/\s+/).every(function (w) { return names.indexOf(flat(w)) >= 0; }) ? [pd, cu] : [cu, pd]);
