@@ -28,10 +28,10 @@
     I + ' .li.hm{grid-template-columns:minmax(0,1fr) 112px 72px 78px 80px minmax(0,1fr) 62px 20px}' + I + ' .li i{font-style:normal;text-align:center;color:#aaa;font-size:13px;line-height:26px}' + I + ' .li i:hover{color:#c62828}' +
     I + ' .by{padding:8px 12px 12px;border-bottom:1px solid #d8cfe2;background:#fbf9fd}' + I + ' .by .t{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:#666;font-size:12px}' + I + ' .by .t span{flex:1}' +
     I + ' .by button{height:26px;box-sizing:border-box;padding:0 10px;border:1px solid #d8cfe2;border-radius:6px;background:#fff;color:' + C + ';font:12px "Malgun Gothic",sans-serif;white-space:nowrap;cursor:pointer}' +
-    I + ' .by .g{border:1px solid #e6dcef;border-radius:6px;background:#fff;overflow:hidden}' + I + ' .by .c{display:grid;grid-template-columns:52px 104px minmax(0,1fr) 92px 50px;gap:0 10px;align-items:center;padding:5px 8px;border-top:1px solid #eee;font-size:12px;line-height:1.5}' + I + ' .by .c:first-child{border-top:0}' +
-    I + ' .by .h{padding:3px 8px;color:#999;font-size:11px}' + I + ' .by .d,' + I + ' .by .w,' + I + ' .by .s{white-space:nowrap}' + I + ' .by .w{text-align:right}' + I + ' .by .s{text-align:center;overflow:hidden;text-overflow:ellipsis}' + I + ' .by .i{overflow-wrap:anywhere}' + I + ' .by .c small{display:block;color:#888;font-size:11px}' +
+    I + ' .by .g{border:1px solid #e6dcef;border-radius:6px;background:#fff;overflow:hidden}' + I + ' .by .c{display:grid;grid-template-columns:52px 104px minmax(0,1fr) 92px;gap:0 10px;align-items:center;padding:5px 8px;border-top:1px solid #eee;font-size:12px;line-height:1.5}' + I + ' .by .c:first-child{border-top:0}' +
+    I + ' .by .h{padding:3px 8px;color:#999;font-size:11px}' + I + ' .by .d,' + I + ' .by .w{white-space:nowrap}' + I + ' .by .w{text-align:right}' + I + ' .by .i{overflow-wrap:anywhere}' + I + ' .by .c small{display:block;color:#888;font-size:11px}' +
     I + ' .by .p{position:relative;width:52px;height:64px;background:#f6f6f6;border-radius:4px;text-align:center;line-height:64px;color:#aaa;font-size:10px;white-space:nowrap;overflow:hidden}' + I + ' .by .p img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#f6f6f6}' + I + ' .by .p img[data-none]:not([src^="blob:"]){display:none}' + I + ' .by .p a{display:block;color:' + C + ';font-size:10px;text-decoration:underline}' +
-    '@media(max-width:500px){' + I + ' .by .c{grid-template-columns:52px minmax(0,1fr) auto;grid-template-areas:"p d s" "p i w"}' + I + ' .by .p{grid-area:p}' + I + ' .by .d{grid-area:d}' + I + ' .by .i{grid-area:i}' + I + ' .by .w{grid-area:w}' + I + ' .by .s{grid-area:s;text-align:right}' + I + ' .by .h{display:none}' + I + ' .li{grid-template-columns:minmax(0,1fr) 108px 74px 58px}' + I + ' .li.hm{grid-template-columns:minmax(0,1fr) 104px 70px 56px 18px;gap:6px}' + I + ' .li .pc{display:none}}</style>' +
+    '@media(max-width:500px){' + I + ' .by .c{grid-template-columns:52px minmax(0,1fr) auto;grid-template-areas:"p d d" "p i w"}' + I + ' .by .p{grid-area:p}' + I + ' .by .d{grid-area:d}' + I + ' .by .i{grid-area:i}' + I + ' .by .w{grid-area:w}' + I + ' .by .h{display:none}' + I + ' .li{grid-template-columns:minmax(0,1fr) 108px 74px 58px}' + I + ' .li.hm{grid-template-columns:minmax(0,1fr) 104px 70px 56px 18px;gap:6px}' + I + ' .li .pc{display:none}}</style>' +
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="font-size:14px;flex:1">고객 조회</b><span data-x style="cursor:pointer;font-size:18px">✕</span></div>' +
     '<div style="padding:10px 12px 6px"><input data-q autocomplete="off" placeholder="이름 2글자 이상 또는 전화번호 4자리 이상" style="width:100%;box-sizing:border-box;height:38px;padding:0 10px;font:15px \'Malgun Gothic\',sans-serif;border:1px solid #d8cfe2;border-radius:6px">' +
     '<div data-m style="color:#666;font-size:12px;margin-top:6px">누르면 복사돼요</div></div><div data-l style="overflow:auto"></div>';
@@ -98,7 +98,7 @@
     try { blank = blank || await size('ZZ9999/999Z999'); } catch (e) { return; }
     await Promise.all(R.map(async function (v) { var c = v.org || v.code; if (/^ZAX/.test(c)) return; try { v.none = c.indexOf('/') < 0 || [0, blank].indexOf(await size(c)) >= 0; } catch (e) {} }));
   }
-  // 판매 직원·컬러 이름·할인: 구매현황에는 없어서 그날 우리 매장 판매 내역(P01031FR)에서 같은 고객·품번을 찾음. 정상(0) 먼저, 못 찾은 날만 나머지 구분. 다른 매장 판매와 2018년 8월 전 판매는 세원에 안 나옴
+  // 영어 이름·컬러 이름·할인(판매 직원은 표시하지 않기로 함): 구매현황에는 없어서 그날 우리 매장 판매 내역(P01031FR)에서 같은 고객·품번을 찾음. 정상(0) 먼저, 못 찾은 날만 나머지 구분. 다른 매장 판매와 2018년 8월 전 판매는 세원에 안 나옴
   async function sellers(x, R, live) {
     var num = function (v) { return String(v || '').replace(/[^\d-]/g, ''); };
     var day = async function (d, st) {
@@ -140,9 +140,8 @@
       });
       R = R.map(function (v, i) { return [v, i]; }).sort(function (a, b) { return a[0].d < b[0].d ? 1 : a[0].d > b[0].d ? -1 : b[1] - a[1]; }).map(function (v) { return v[0]; }); // 최근 구매부터
       await origin(R); if (!B.isConnected) return;
-      var sell = null; // 판매 내역을 읽기 전 null, 다 읽으면 true
       var paint = function () {
-        draw(R.length ? '<b>' + esc(x.name) + '</b> 구매내역 ' + R.length + '건 · 최근 구매부터' : '구매내역이 없어요', !R.length ? '' : '<div class="g"><div class="c h"><span>사진</span><span>구매일</span><span>제품</span><span class="w">금액</span><span class="s">판매 직원</span></div>' + R.map(function (v) {
+        draw(R.length ? '<b>' + esc(x.name) + '</b> 구매내역 ' + R.length + '건 · 최근 구매부터' : '구매내역이 없어요', !R.length ? '' : '<div class="g"><div class="c h"><span>사진</span><span>구매일</span><span>제품</span><span class="w">금액</span></div>' + R.map(function (v) {
           var w = new Date(+v.d.slice(0, 4), +v.d.slice(5, 7) - 1, +v.d.slice(8)).getDay(), zax = /^ZAX/.test(v.code), S = v.sale, back = v.kind && v.kind !== '판매';
           var oc = v.org || v.code, gg = '<a data-gg href="https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(oc) + '" target="_blank" rel="noopener" title="구글에서 사진 찾기">구글 사진</a>';
           var nm = zax ? '바이백' : [S && S[5] !== v.code ? S[5] : (en.nm || {})[oc] || (en.nb || {})[oc.split('/')[0]], names[oc]].filter(Boolean).join(' · ');
@@ -150,13 +149,12 @@
           return '<div class="c"><div class="p">' + (zax ? '바이백' : v.none ? gg + '<img data-none src="' + IMG + esc(oc.replace('/', '_')) + '.webp?w=240">' : '<img loading="lazy" src="' + IMG + esc(oc.replace('/', '_')) + '.webp?w=240">') + '</div>' +
             '<div class="d">' + v.d + '(' + '일월화수목금토'.charAt(w) + ')' + (back ? ' <b style="color:#c62828">' + esc(v.kind) + '</b>' : '') + '</div>' +
             '<div class="i"><b style="color:' + C + '">' + esc(v.code) + '</b>' + (v.org ? ' <span title="원래 품번">→ <b style="color:#1a7f37">' + esc(v.org) + '</b></span>' : '') + (nm ? '<br>' + esc(nm) : '') + '<small>' + esc([S && S[7] || v.col, v.mine ? '' : v.shop].filter(Boolean).join(' · ')) + '</small></div>' +
-            '<div class="w"><b>' + esc(v.won) + '원</b>' + (v.q && v.q !== '1' ? '<small>' + esc(v.q) + '개</small>' : '') + (off ? '<small>' + esc(off) + '</small>' : '') + '</div>' +
-            '<div class="s">' + (S ? esc(S[1] || '-') : !v.mine ? '<small>타 매장</small>' : sell ? '-' : '…') + '</div></div>';
+            '<div class="w"><b>' + esc(v.won) + '원</b>' + (v.q && v.q !== '1' ? '<small>' + esc(v.q) + '개</small>' : '') + (off ? '<small>' + esc(off) + '</small>' : '') + '</div></div>';
         }).join('') + '</div>');
       };
       paint();
       var again = function () { if (B.isConnected) { var y = L.scrollTop; paint(); L.scrollTop = y; } };
-      if (R.length) { sellers(x, R, function () { return B.isConnected; }).then(function () { sell = true; again(); }); noPhoto(R).then(again); }
+      if (R.length) { sellers(x, R, function () { return B.isConnected; }).then(again); noPhoto(R).then(again); }
       row.scrollIntoView({ block: 'nearest' });
     } catch (e) { if (B.isConnected) draw('구매내역을 불러오지 못했어요. 세원 로그인 상태를 확인해 주세요'); }
   }
