@@ -224,25 +224,46 @@
   }
   // 택배 보내기(ship.js)로 상품명·받는 매장을 넘김. 매장은 반출등록 때 고른 곳, 없으면 메뉴 검색창에 붙여넣은 메일 제목에서 찾음
   function __rqShip(it) {
-    var code = String(it.code).toUpperCase(), to = (__rqOut()[code] || {}).to || '', fr = window.top.__sewonRtFrom, S = window.top.__sewonShip = window.top.__sewonShip || { L: [], f: {}, shop: '', saved: '' };
+    var code = String(it.code).toUpperCase(), to = (__rqOut()[code] || {}).to || '', S = window.top.__sewonShip = window.top.__sewonShip || { L: [], f: {}, shop: '', saved: '' };
     var N = { 552: '롯데 본점', 554: '롯데 월드타워', 573: '롯데 수원', 561: '현대 판교', 567: '스타필드 하남', 569: '신세계 대전', 590: '파주 아울렛', 591: '여주 아울렛', 592: '김포 아울렛', 597: '동부산 아울렛' };
-    if (!to && fr && fr.c.some(function (c) { return code.indexOf(c) === 0; })) { var t = fr.t.replace(/\s+/g, '').replace(/롯데?부산본점|부산본점/g, ''), hit = [[/동부산/, 597], [/판교/, 561], [/하남/, 567], [/월드|타워|잠실|롯타/, 554], [/수원/, 573], [/대전/, 569], [/파주/, 590], [/여주/, 591], [/김포/, 592], [/롯데\(?본점/, 552]].filter(function (x) { return x[0].test(t); }); if (hit.length === 1) to = hit[0][1]; }
+    to = to || __rqFrom(code);
     S.go = { it: [it.name && it.name !== it.code ? it.name : '', it.code].filter(Boolean).join(' '), shop: N[to] || '' };
     if (window.sewonGo) window.sewonGo('ship.js'); else alert('세원 메뉴에서 품번 조회를 열고 눌러 주세요.');
   }
-  // 메뉴 검색창에 붙여넣은 메일에 '택배'만 있으면 택배로 시작 (행낭도 같이 적혀 있거나 다른 품번이면 행낭)
-  function __rqHow(it) { var fr = window.top.__sewonRtFrom, code = String(it.code).toUpperCase(); return fr && fr.c.some(function (c) { return code.indexOf(c) === 0; }) && /택배/.test(fr.t) && !/행낭/.test(fr.t) ? '택배' : '행낭'; }
+  // 붙여넣은 메일(window.top.__sewonRtFrom = { t 글, c 품번들 })이 이 품번의 것이면 돌려줌. 품번만 새로 붙여넣으면 지워짐
+  function __rqMail(code) { var fr = window.top.__sewonRtFrom; code = String(code).toUpperCase(); return fr && fr.c.some(function (c) { return code.indexOf(c) === 0; }) ? fr : null; }
+  // 요청한 매장코드: 제목([매장RT] 매장_품번) → 인사말(안녕하세요, ○○입니다) → 글 전체 순서로 찾고, 한 곳으로 정해지지 않으면 빈 값
+  function __rqFrom(code) {
+    var fr = __rqMail(code); if (!fr) return '';
+    var t = fr.t.replace(/\s+/g, '').replace(/(롯데)?(백화점)?부산본점/g, ''), R = [[/동부산/, 597], [/판교/, 561], [/하남/, 567], [/월드|타워|잠실|롯타/, 554], [/수원/, 573], [/대전/, 569], [/파주/, 590], [/여주/, 591], [/김포/, 592], [/롯데(백화점)?\(?본점/, 552]];
+    var P = [(t.match(/매장RT\]?(.*?)[A-Z]{2}\d{4}/i) || [])[1], (t.match(/안녕하세요.{0,25}?입니다/) || [])[0], t];
+    for (var i = 0; i < P.length; i++) { var h = R.filter(function (x) { return P[i] && x[0].test(P[i]); }); if (h.length === 1) return String(h[0][1]); }
+    return '';
+  }
+  // 품번 칸에 RT 요청 메일을 통째로 붙여넣으면 매장·행낭/택배를 기억하고 첫 품번을 조회
+  function __rqPaste(t, e, a) {
+    if (/^[A-Z0-9\/\-.\s]+$/i.test(t)) { window.top.__sewonRtFrom = null; return false; }
+    if (!/매장\s*RT/i.test(t) && !(/안녕하세요/.test(t) && /행낭|택배|이동|출고|완주/.test(t))) return false;
+    var c = (t.toUpperCase().match(/(?:^|[^A-Z0-9])[A-Z]{2}\d{4}(?:\s?[\/\-]?\s?\d{3}[A-Z]\d{3})?/g) || []).map(function (x) { x = x.replace(/[^A-Z0-9]/g, ''); return x.slice(0, 6) + (x.length > 6 ? '/' + x.slice(6) : ''); });
+    c = c.filter(function (x, i) { return c.indexOf(x) === i && !(x.length === 6 && c.some(function (y) { return y.indexOf(x + '/') === 0; })); }); if (!c.length) return false;
+    e.preventDefault(); window.top.__sewonRtFrom = { t: t, c: c }; __dqGo(a, c[0]); return true;
+  }
+  // 붙여넣은 메일에 '택배'만 있으면 택배로 시작 (행낭도 같이 적혀 있거나 다른 품번이면 행낭)
+  function __rqHow(it) { var fr = __rqMail(it.code); return fr && /택배/.test(fr.t) && !/행낭/.test(fr.t) ? '택배' : '행낭'; }
   function __rqPaint(rt, it) {
     var D = rt.ownerDocument, box = rt.querySelector('.rq'), my = 0, wd = new Date().getDay(), days = ['오늘', '내일', '월요일'];
     rt.querySelectorAll('tr.me').forEach(function (t) { my += parseInt(t.cells[4].textContent, 10) || 0; });
-    if (!box) { box = D.createElement('details'); box.className = 'rq'; rt.querySelector('.rtm').after(box); }
+    if (!box) { box = D.createElement('details'); box.className = 'rq'; rt.querySelector('.rtm').after(box); if (__rqMail(it.code)) box.open = true; }
     if (wd === 0) days = ['오늘', '월요일', '화요일'];
     __rqCheck(function () { if (box.isConnected) __rqPaint(rt, it); });
     var more = []; for (var di = 2; di <= 8; di++) { var dt = new Date(); dt.setDate(dt.getDate() + di); var dn = '일월화수목금토'.charAt(dt.getDay()) + '요일'; if (days.indexOf(dn) < 0 && !more.some(function (m) { return m[0] === dn; })) more.push([dn, (dt.getMonth() + 1) + '/' + dt.getDate()]); } // 앞으로 일주일 중 버튼에 없는 요일
     var q = it.rq = it.rq || { day: wd === 0 || wd >= 5 ? '월요일' : '내일', how: __rqHow(it), nw: 1 }, me = __mMe(), N = __mNames(), L = __rqOut(), left = Object.keys(L);
     var ch = function (a, v, on) { return '<button data-q="' + a + '" data-v="' + __rtEsc(v) + '"' + (on ? ' class="on"' : '') + '>' + __rtEsc(v) + '</button>'; }, bar = '<i></i>';
     var pop = '<div class="qp"><b>어느 매장으로 보내나요?</b>' + [['백화점', __rqMain.slice(0, -RQ_OUT.length)], ['아울렛', RQ_OUT], ['그 외', __rqMore || []]].map(function (g) { return g[1].length ? '<div class="qg">' + g[0] + '</div><div class="qc">' + g[1].map(function (d) { return '<button data-q="to" data-v="' + __rtEsc(d[0]) + '" title="' + __rtEsc(d[2] + ' ' + d[0]) + '"' + '' + '>' + __rtEsc(d[1]) + '</button>'; }).join('') + '</div>' : ''; }).join('') + '</div>';
+    var ml = __rqMail(it.code), fm = __rqFrom(it.code), oth = ml ? ml.c.filter(function (c) { return String(it.code).toUpperCase().indexOf(c) !== 0; }) : [];
     box.innerHTML = '<summary><b>요청 답장</b> 우리 매장 ' + my + '개' + (left.length ? ' · <span style="color:#c62828">반출등록 전 ' + left.length + '건</span>' : '') + '</summary>' +
+      (ml ? '<div class="qh" style="color:' + (fm ? '#1a7f37' : '#c62828') + '">' + (fm ? '메일에서 읽음: ' + __rtEsc(__rqNm(fm)) + ' ' + fm : '메일에서 매장을 못 찾았어요. 반출등록 때 골라 주세요') + (/행낭|택배/.test(ml.t) ? ' · ' + __rqHow(it) : '') + '</div>' : '') +
+      (oth.length ? '<div class="qr">' + oth.map(function (c) { return ch('go', c); }).join('') + '<span style="color:#777;font-size:11px">같은 메일의 다른 품번</span></div>' : '') +
       '<div class="qr">' + ch('how', '행낭', q.how === '행낭') + ch('how', '택배', q.how === '택배') + bar + days.map(function (d) { return ch('day', d, q.day === d); }).join('') + '<select data-qd' + (q.day && days.indexOf(q.day) < 0 ? ' class="on"' : '') + '><option value="">다른 날</option>' + more.map(function (d) { return '<option value="' + d[0] + '"' + (q.day === d[0] ? ' selected' : '') + '>' + d[0] + ' ' + d[1] + '</option>'; }).join('') + '</select></div>' +
       '<div class="qr">' + ch('nw', '새 상품', q.nw) + (N.length ? bar + N.map(function (n) { return ch('me', n, n === me); }).join('') : '') + '</div>' +
       '<div class="qb"><button data-q="ok" class="on">이동 가능</button><button data-q="pic">컨디션 사진</button><button data-q="yes">이동 확정</button><button data-q="no">불가</button></div>' +
@@ -250,7 +271,7 @@
       (q.no ? '<div class="qb">' + ['판매 예정', '컨디션 이슈', '재고 없음'].map(function (w) { return '<button data-q="why" data-v="' + w + '">' + w + '</button>'; }).join('') + '</div>' : '') +
       (q.tx ? '<div class="qt">' + __rtEsc(q.tx) + '</div>' : '') +
       '<div class="qh">누르면 답장이 복사돼요. 아웃룩에서 [전체 회신] 후 Ctrl+V</div>' +
-      left.map(function (c) { return '<div class="ql"><span><b>' + __rtEsc(c) + '</b> ' + __rtEsc(L[c].d) + ' 답장' + (L[c].to ? ' · ' + __rtEsc(__rqNm(L[c].to)) : '') + '</span><button class="on" data-q="reg" data-v="' + __rtEsc(c) + '">반출등록 열기</button><button data-q="done" data-v="' + __rtEsc(c) + '" title="등록할 필요가 없으면 지우기" style="padding:0 7px">✕</button></div>' + (q.pop === c ? pop : ''); }).join('');
+      left.map(function (c) { return '<div class="ql"><span><b>' + __rtEsc(c) + '</b> ' + __rtEsc(L[c].d) + ' 답장' + (L[c].to ? ' · <u data-q="chg" data-v="' + __rtEsc(c) + '" title="눌러서 받는 매장 바꾸기" style="cursor:pointer">' + __rtEsc(__rqNm(L[c].to)) + '</u>' : '') + '</span><button class="on" data-q="reg" data-v="' + __rtEsc(c) + '">반출등록 열기</button><button data-q="done" data-v="' + __rtEsc(c) + '" title="등록할 필요가 없으면 지우기" style="padding:0 7px">✕</button></div>' + (q.pop === c ? pop : ''); }).join('');
     var qd = box.querySelector('[data-qd]'); qd.onclick = function (e) { e.stopPropagation(); };
     qd.onchange = function () { q.day = qd.value; if (q.tx && q.k !== 'why') { q.tx = __rqText(q, q.k); __mCopy(D, q.tx); } __rqPaint(rt, it); };
     if (!__rqMore) { __rqMore = []; __rqStores().then(function (L) { __rqMore = L; if (box.isConnected && L.length) __rqPaint(rt, it); }).catch(function () { __rqMore = null; }); }
@@ -258,10 +279,12 @@
       var b = e.target.closest('[data-q]'); if (!b) { if (q.pop && !e.target.closest('.qp,summary')) { q.pop = 0; __rqPaint(rt, it); } return; } e.stopPropagation(); if (q.pop && b.dataset.q !== 'to') q.pop = 0; var k = b.dataset.q, v = b.dataset.v, n = new Date();
       if (k === 'how') q.how = v; else if (k === 'day') q.day = q.day === v ? '' : v; /* 켜진 날을 다시 누르면 날짜 없이 */ else if (k === 'nw') q.nw = q.nw ? 0 : 1; else if (k === 'to') { var pc = q.pop; q.pop = 0; __rqOut(function (L) { if (L[pc]) L[pc].to = v; }); __rqPaint(rt, it); return __rqGo(pc, v); } else if (k === 'me') { __mMe(v === __mMe() ? '' : v); __mHow(rt, it); } else if (k === 'no') q.no = !q.no; else if (k === 'done') __rqOut(function (L) { delete L[v]; });
       else if (k === 'ship') return __rqShip(it);
+      else if (k === 'go') return __dqGo(D.querySelector('#ybp-style-panel .bd > input'), v);
+      else if (k === 'chg') q.pop = v;
       else if (k === 'reg') { var to = __rqOut()[v].to; if (to) return __rqGo(v, to); q.pop = v; }
       else {
         q.tx = __rqText(q, k, v); q.k = k; if (k !== 'why') q.no = 0; var ok = __mCopy(D, q.tx), code = String(it.code).toUpperCase();
-        if (ok && (k === 'ok' || k === 'yes')) __rqOut(function (L) { L[code] = { t: Date.now(), to: (L[code] || {}).to || '', d: (n.getMonth() + 1) + '/' + n.getDate() }; });
+        if (ok && (k === 'ok' || k === 'yes')) __rqOut(function (L) { L[code] = { t: Date.now(), to: __rqFrom(code) || (L[code] || {}).to || '', d: (n.getMonth() + 1) + '/' + n.getDate() }; });
         if (k === 'why') __rqOut(function (L) { delete L[code]; });
         __rqPaint(rt, it); var c = box.querySelector(k === 'why' ? '[data-q=why][data-v="' + v + '"]' : '[data-q=' + k + ']'), t = c.textContent; c.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(function () { c.textContent = t; }, 1500); return;
       }
@@ -438,7 +461,8 @@
   }
   function __nbPaste(e, a) {
     if (__dqPaste(e, a)) return;
-    var t = e.clipboardData ? e.clipboardData.getData('text') : '', p = /\n/.test(t.trim()) ? __nbParse(t) : null;
+    var t = e.clipboardData ? e.clipboardData.getData('text') : ''; if (__rqPaste(t, e, a)) return;
+    var p = /\n/.test(t.trim()) ? __nbParse(t) : null;
     if (!p || !p.code || !(p.nm || p.hp)) return; // 품번만 붙여넣는 평소 방식은 그대로
     e.preventDefault(); __nbP = p; a.value = p.code; a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
   }
@@ -629,7 +653,7 @@
   }
 
 
-const t=window.top,e=location.origin+"/mulberry",n="ybp-style-panel",o="551",r={q:"",html:'<div class="msg">품번을 입력하세요. (일부만 쳐도 돼요 · 한글 제품명도 돼요, 예: 미니 록산느)<br>메모장에 적은 이름·연락처·품번을 통째로 붙여넣으면 비구매 복사까지 채워요.<br>온라인 직출고 메일을 통째로 붙여넣으면 우리 매장 건 답장을 만들어요.</div>',list:[],win:null},a=e=>{let n=null;return function o(r){try{!n&&r!==t&&e(r)&&(n=r);for(let t=0;t<r.frames.length;t++)o(r.frames[t])}catch(t){}}(t),n},i=()=>a(t=>/^mainframe$/i.test(t.name))||a(t=>/ZZ_Main_Frame\.asp|Main\.asp/i.test(t.location.pathname))||null,s=()=>{let e=window,n=0;return function t(o){try{const r=o.document.body;r&&"BODY"===r.tagName&&o.innerWidth*o.innerHeight>n&&(n=o.innerWidth*o.innerHeight,e=o);for(let e=0;e<o.frames.length;e++)t(o.frames[e])}catch(t){}}(t),e},c=t=>new Promise(e=>setTimeout(e,t)),d=async t=>new TextDecoder("euc-kr").decode(await t.arrayBuffer()),l=t=>(Number(String(t).replace(/[^\d]/g,""))||0).toLocaleString("ko-KR"),p=t=>String(t??"").replace(/[&<>"]/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[t])),m=()=>{const t=new Date;return`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`},u=t=>"https://www.google.com/search?tbm=isch&q="+encodeURIComponent(t),f=t=>(r.win=window.open(t,"ybp_img","width=900,height=750,left=80,top=60"),r.win),h=t=>{if(r.win&&!r.win.closed)try{return void(r.win.location.href=t)}catch(t){}f(t)};async function g(t){const n=()=>i()||s(),o=()=>{const t=n();try{return t&&/04_Stock\/ZZ_Main_Frame/.test(t.location.pathname)&&"complete"===t.document.readyState&&t.document.forms.fm&&t.document.forms.fm.txt_styleno&&"function"==typeof t.sbSelect}catch(t){return!1}};if(!o()||!/menu=01/.test(n().location.search)){const t=a(t=>/^leftframe$/i.test(t.name))||a(t=>/Left_Menu_Frame\.asp/i.test(t.location.pathname));try{t&&!/pick=04/.test(t.location.search)&&(t.location.href=`${e}/ZZ_FRAME/Left_Menu_Frame.asp?pick=04&menu=01`)}catch(t){}await c(400);const r=n()&&n().document;n().location.href=`${e}/04_Stock/ZZ_Main_Frame.asp?menu=01`;for(let t=0;t<50&&(await c(200),!o()||n().document===r);t++);}if(!o())return!1;const r=n(),d=r.document.forms.fm;return d.txt_styleno.value=t.code,d.txt_stylename.value=t.name,d.txt_fprice.value=l(t.fprice),d.txt_nprice.value=l(t.nprice),d.txt_sizest.value=t.sizest||"",d.txt_color.value="",d.txt_size.value="",r.sbSelect(),!0}const __mBack=()=>{try{const R=(i()||s()).document.getElementById(n).querySelector(".rt"),W=R&&__mPaint(R,r.mail);W&&__mStat(W,r.mail)}catch(t){}};async function __sib(code){ // 다른 컬러·같은 모델(siblings.js) + 재고. 우리 매장 재고 상세창과 같은 방식
+const t=window.top,e=location.origin+"/mulberry",n="ybp-style-panel",o="551",r={q:"",html:'<div class="msg">품번을 입력하세요. (일부만 쳐도 돼요 · 한글 제품명도 돼요, 예: 미니 록산느)<br>메모장에 적은 이름·연락처·품번을 통째로 붙여넣으면 비구매 복사까지 채워요.<br>RT 요청 메일을 통째로 붙여넣으면 매장·행낭/택배까지 읽어요.<br>온라인 직출고 메일을 통째로 붙여넣으면 우리 매장 건 답장을 만들어요.</div>',list:[],win:null},a=e=>{let n=null;return function o(r){try{!n&&r!==t&&e(r)&&(n=r);for(let t=0;t<r.frames.length;t++)o(r.frames[t])}catch(t){}}(t),n},i=()=>a(t=>/^mainframe$/i.test(t.name))||a(t=>/ZZ_Main_Frame\.asp|Main\.asp/i.test(t.location.pathname))||null,s=()=>{let e=window,n=0;return function t(o){try{const r=o.document.body;r&&"BODY"===r.tagName&&o.innerWidth*o.innerHeight>n&&(n=o.innerWidth*o.innerHeight,e=o);for(let e=0;e<o.frames.length;e++)t(o.frames[e])}catch(t){}}(t),e},c=t=>new Promise(e=>setTimeout(e,t)),d=async t=>new TextDecoder("euc-kr").decode(await t.arrayBuffer()),l=t=>(Number(String(t).replace(/[^\d]/g,""))||0).toLocaleString("ko-KR"),p=t=>String(t??"").replace(/[&<>"]/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[t])),m=()=>{const t=new Date;return`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`},u=t=>"https://www.google.com/search?tbm=isch&q="+encodeURIComponent(t),f=t=>(r.win=window.open(t,"ybp_img","width=900,height=750,left=80,top=60"),r.win),h=t=>{if(r.win&&!r.win.closed)try{return void(r.win.location.href=t)}catch(t){}f(t)};async function g(t){const n=()=>i()||s(),o=()=>{const t=n();try{return t&&/04_Stock\/ZZ_Main_Frame/.test(t.location.pathname)&&"complete"===t.document.readyState&&t.document.forms.fm&&t.document.forms.fm.txt_styleno&&"function"==typeof t.sbSelect}catch(t){return!1}};if(!o()||!/menu=01/.test(n().location.search)){const t=a(t=>/^leftframe$/i.test(t.name))||a(t=>/Left_Menu_Frame\.asp/i.test(t.location.pathname));try{t&&!/pick=04/.test(t.location.search)&&(t.location.href=`${e}/ZZ_FRAME/Left_Menu_Frame.asp?pick=04&menu=01`)}catch(t){}await c(400);const r=n()&&n().document;n().location.href=`${e}/04_Stock/ZZ_Main_Frame.asp?menu=01`;for(let t=0;t<50&&(await c(200),!o()||n().document===r);t++);}if(!o())return!1;const r=n(),d=r.document.forms.fm;return d.txt_styleno.value=t.code,d.txt_stylename.value=t.name,d.txt_fprice.value=l(t.fprice),d.txt_nprice.value=l(t.nprice),d.txt_sizest.value=t.sizest||"",d.txt_color.value="",d.txt_size.value="",r.sbSelect(),!0}const __mBack=()=>{try{const R=(i()||s()).document.getElementById(n).querySelector(".rt"),W=R&&__mPaint(R,r.mail);W&&__mStat(W,r.mail)}catch(t){}};async function __sib(code){ // 다른 컬러·같은 모델(siblings.js) + 재고. 우리 매장 재고 상세창과 같은 방식
   const put=h=>{if(r.q!==code)return;r.html=r.html.replace(/<!--C-->[\s\S]*?<!--\/C-->/,()=>"<!--C-->"+h+"<!--/C-->");const w=(i()||s()).document.getElementById(n)?.querySelector(".sib");w&&(w.innerHTML="<!--C-->"+h+"<!--/C-->")};
   try{
     if(!window.sewonSiblings)(0,eval)(await(await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t='+Date.now(),{cache:'no-store'})).text());

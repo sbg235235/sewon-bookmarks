@@ -421,7 +421,8 @@
         L = hit.concat(also).slice(0, 5);
         // 메일 제목처럼 긴 글을 붙여넣으면 그 안의 품번만 골라 줌
         var codes = /^[A-Z0-9\/\-.]+$/i.test(v) ? [] : (v.toUpperCase().match(/(?:^|[^A-Z0-9])[A-Z]{2}\d{4}(?:\s?[\/\-]?\s?\d{3}[A-Z]\d{3})?/g) || []).map(function (c) { c = c.replace(/[^A-Z0-9]/g, ''); return c.slice(0, 6) + (c.length > 6 ? '/' + c.slice(6) : ''); }).filter(function (c, i, a) { return a.indexOf(c) === i; }).slice(0, 5);
-        if (codes.length) window.top.__sewonRtFrom = { t: v, c: codes }; // 택배 보내기에서 요청한 매장을 찾는 데 씀
+        if (codes.length) window.top.__sewonRtFrom = { t: v, c: codes }; // 요청 답장·택배 보내기에서 요청한 매장을 찾는 데 씀
+        else if (/^[A-Z]{2}\d{4}/i.test(v)) window.top.__sewonRtFrom = null; // 품번만 넣으면 앞 메일은 잊음
         if (codes.length) { L = codes.map(function (c) { return ['품번 조회', c, function () { pass('product.js', '#ybp-style-panel .bd input', c); }]; }); draw(); return; }
         var d = v.replace(/[\s\-.]/g, ''), num = /^\d+$/.test(d), pd = ['품번 조회', '“' + v + '”', function () { pass('product.js', '#ybp-style-panel .bd input', v); }], cu = ['고객 바로 조회', '“' + v + '”', function () { pass('customer.js', '#yn-quick [data-q]', v); }];
         if (num) { if (d.length >= 3) L = L.concat(/^01/.test(d) ? [cu] : d.length === 4 || d.length === 8 ? [cu, pd] : [pd, cu]); }
