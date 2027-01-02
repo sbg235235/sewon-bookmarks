@@ -19,7 +19,7 @@
       ['우리 매장 재고', 'stock-gallery.js'],
       ['전 매장 재고', 'all-stock.js'],
       ['입고 예정', 'incoming.js'],
-      ['프로모션 미리보기', 'promo.js', 1],
+      ['프로모션 미리보기', 'promo.js'],
       ['매장 이동', 'move.js', 1],
       ['바이백 정리', 'buyback.js', 1],
       ['이동내역', 'move-log.js', 1],
