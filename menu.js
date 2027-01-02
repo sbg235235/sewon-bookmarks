@@ -26,15 +26,15 @@
       ['택배 보내기', 'ship.js'],
       ['재고 실사', 'silsa.js']
     ]],
-    ['리포트', '주간 · 전년 · 판매 내역 · 타겟 · 미팅', [
+    ['리포트', '주간 리포트 · 보고 글', [
       ['주간 리포트', 'weekly.js'],
       ['보고 글', 'weekly-note.js'],
-      ['전년 동요일 비교', 'yoy.js'],
+      ['전년 동요일 비교', 'yoy.js', 1],
       ['판매순위', 'rank.js', 1],
-      ['판매 내역 복사', 'sales-list.js'],
-      ['신규/기존 구분', 'new-existing.js'],
-      ['타겟 달성', 'target.js'],
-      ['미팅', 'meeting.js']
+      ['판매 내역 복사', 'sales-list.js', 1],
+      ['신규/기존 구분', 'new-existing.js', 1],
+      ['타겟 달성', 'target.js', 1],
+      ['미팅', 'meeting.js', 1]
     ]]
   ];
   var ID = 'sewon_menu';
