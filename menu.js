@@ -122,7 +122,7 @@
     'font:13px "Malgun Gothic",sans-serif;color:#222;width:560px;max-width:calc(100vw - 48px);max-height:calc(100vh - 54px);overflow-y:auto';
   var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
     '<b style="font-size:14px;color:#6b3d8f">세원 메뉴</b>' +
-    '<span style="display:flex;gap:6px;margin-left:auto;margin-right:8px"><span data-xo="1" style="display:none;padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">엑셀</span>' +
+    '<span style="display:none"><span data-xo="1" style="display:none;padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">엑셀</span>' +
     '<span data-so="1" title="월 스케줄표 새 창으로 열기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">월 스케줄표</span>' +
     '<span data-no="1" title="카톡·메일 안내 모아 두고 찾기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">전달사항</span>' +
     '<span data-cy="1" title="기록을 엣지 ↔ 크롬으로 통째로 옮기기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">옮기기</span>' +
@@ -144,17 +144,18 @@
   P.innerHTML = h;
   D.body.appendChild(P);
   var msg = P.querySelector('[data-m]');
+  // 윗줄 글자(엑셀·월 스케줄표·전달사항·옮기기·전화)는 숨겨 두고 검색창(CHIPS)에서만 엶
   // 전달사항: 내용·사진은 이 PC에만 저장 (notice.js)
   P.querySelector('[data-so]').onclick = function () { window.open('https://claude.ai/artifact/BmKuHUNxeEQTFpVjBXzgTu', '_blank', 'noopener'); }; // a 태그는 세원 글꼴이 덮어써서 span으로
   P.querySelector('[data-no]').onclick = async function (e) {
-    e.stopPropagation(); var chip = this; chip.textContent = '여는 중…';
+    e.stopPropagation(); msg.textContent = '여는 중…';
     try { var r = await fetch(REPO + 'notice.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; var c = await r.text(); P.remove(); closeCur(); (0, eval)(c); }
-    catch (x) { chip.textContent = '전달사항'; chip.title = '불러오지 못했어요 · 잠시 뒤 다시 눌러 주세요'; chip.style.color = '#c62828'; }
+    catch (x) { msg.textContent = '전달사항: 불러오지 못했어요 · 잠시 뒤 다시 열어 주세요'; }
   };
   P.querySelector('[data-cy]').onclick = async function (e) {
-    e.stopPropagation(); var chip = this; chip.textContent = '여는 중…';
+    e.stopPropagation(); msg.textContent = '여는 중…';
     try { var r = await fetch(REPO + 'carry.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; var c = await r.text(); P.remove(); closeCur(); (0, eval)(c); }
-    catch (x) { chip.textContent = '옮기기'; chip.title = '불러오지 못했어요 · 잠시 뒤 다시 눌러 주세요'; chip.style.color = '#c62828'; }
+    catch (x) { msg.textContent = '옮기기: 불러오지 못했어요 · 잠시 뒤 다시 열어 주세요'; }
   };
   // 전화 찾기: 번호는 이 PC에만 저장 (phonebook.js)
   P.querySelector('[data-po]').onclick = async function () {
@@ -404,7 +405,7 @@
     // 이름과 다르게 부르는 말 (빠진 말은 여기에 추가)
     var AKA = { 'helper.js': '판매등록 반출등록 rt', 'sms.js': '444 액션 6일 3개월 6개월', 'camp.js': '바이백 신상 프로모션 lms mms', 'incoming.js': '신상', 'promo.js': '할인 세일', 'silsa.js': '재고조사 바코드',
       'weekly.js': '주간보고', 'weekly-note.js': '주간보고', 'yoy.js': '작년 매출', 'sales-list.js': '매출', 'target.js': '목표 매출', 'move.js': 'rt 반출 아울렛 이동전표', 'buyback.js': 'buyback 본사 이동 반출비고 zax', 'rank.js': '베스트 인기 상품 판매 순위 랭킹 많이 팔린', 'move-log.js': 'rt 내역 진행현황 반출 반입 이동중 이동 내역', 'ship.js': '일양 운송장 송장 배송 주소' };
-    var CHIPS = [['엑셀 입력', '[data-xo]', '업무일지 매출 데일리'], ['월 스케줄표', '[data-so]', '근무표 휴무'], ['전달사항', '[data-no]', '공지 안내'], ['전화 찾기', '[data-po]', '전화번호 연락처']];
+    var CHIPS = [['엑셀 입력', '[data-xo]', '업무일지 매출 데일리'], ['월 스케줄표', '[data-so]', '근무표 휴무'], ['전달사항', '[data-no]', '공지 안내'], ['옮기기', '[data-cy]', '엣지 크롬 백업 기록'], ['전화 찾기', '[data-po]', '전화번호 연락처']];
     var flat = function (v) { return String(v).toLowerCase().replace(/[\s·\/]/g, ''); };
     var esc = function (v) { return String(v).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
     fetch(REPO + 'official-names.tsv').then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { names = flat(t); if (Q.value) find(); }).catch(function () {});
