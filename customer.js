@@ -144,7 +144,7 @@
       var paint = function () {
         draw(R.length ? '<b>' + esc(x.name) + '</b> 구매내역 ' + R.length + '건 · 최근 구매부터' : '구매내역이 없어요', !R.length ? '' : '<div class="g"><div class="c h"><span>사진</span><span>구매일</span><span>제품</span><span class="w">금액</span><span class="s">판매 직원</span></div>' + R.map(function (v) {
           var w = new Date(+v.d.slice(0, 4), +v.d.slice(5, 7) - 1, +v.d.slice(8)).getDay(), zax = /^ZAX/.test(v.code), S = v.sale, back = v.kind && v.kind !== '판매';
-          var oc = v.org || v.code, gg = '<a data-gg href="https://www.google.com/search?tbm=isch&q=' + encodeURIComponent('Mulberry ' + oc) + '" target="_blank" rel="noopener" title="구글에서 사진 찾기">구글 사진</a>';
+          var oc = v.org || v.code, gg = '<a data-gg href="https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(oc) + '" target="_blank" rel="noopener" title="구글에서 사진 찾기">구글 사진</a>';
           var nm = zax ? '바이백' : [S && S[5] !== v.code ? S[5] : (en.nm || {})[oc] || (en.nb || {})[oc.split('/')[0]], names[oc]].filter(Boolean).join(' · ');
           var off = S ? [/^(정상)?$/.test(S[12]) ? '' : S[12], /^(0%)?$/.test(S[13]) ? '' : S[13]].filter(Boolean).join(' ') : '';
           return '<div class="c"><div class="p">' + (zax ? '바이백' : v.none ? gg + '<img data-none src="' + IMG + esc(oc.replace('/', '_')) + '.webp?w=240">' : '<img loading="lazy" src="' + IMG + esc(oc.replace('/', '_')) + '.webp?w=240">') + '</div>' +
