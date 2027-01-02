@@ -128,7 +128,7 @@
     '<span data-cy="1" title="기록을 엣지 ↔ 크롬으로 통째로 옮기기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">옮기기</span>' +
     '<span data-po="1" title="전화번호 찾기" style="padding:4px;color:#aaa;font-size:11px;white-space:nowrap;cursor:pointer">전화</span></span>' +
     '<span data-x="1" style="cursor:pointer;font-size:16px;padding:0 4px">✕</span></div>' +
-    '<div style="margin-bottom:8px"><input data-fq autocomplete="off" placeholder="검색 · 기능, 품번·제품명, 고객 이름·전화번호" style="display:block;width:100%;height:28px;box-sizing:border-box;margin:0;padding:0 8px;border:1px solid #d8cfe2;border-radius:6px;font:12px \'Malgun Gothic\',sans-serif">' +
+    '<div style="margin-bottom:8px"><input data-fq autocomplete="off" aria-label="검색" style="display:block;width:100%;height:28px;box-sizing:border-box;margin:0;padding:0 8px;border:1px solid #d8cfe2;border-radius:6px;font:12px \'Malgun Gothic\',sans-serif">' +
     '<div data-fl style="display:none;margin-top:4px;border:1px solid #d8cfe2;border-radius:6px;overflow:hidden"></div></div>' +
     '<div data-tg="1" title="타겟 달성 자세히 보기" style="cursor:pointer;overflow-x:auto;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#888">타겟 달성 불러오는 중…</div>' +
     '<div data-pb="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
