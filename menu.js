@@ -2,7 +2,7 @@
 (function () {
   var REPO = 'https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/';
   // 메뉴 버튼 하나 = 한 페이지. 페이지 안 위쪽 탭 버튼으로 같은 묶음 기능을 오감
-  // [메뉴 이름, 메뉴 설명, [[탭 이름, 파일, 1이면 탭에 안 보이고 검색으로만 엶], ...]]
+  // [메뉴 이름, 메뉴 설명(메모용 · 화면에는 안 보임), [[탭 이름, 파일, 1이면 탭에 안 보이고 검색으로만 엶], ...]]
   var PAGES = [
     ['고객', '도우미 · 조회 · 사후·행사 문자', [
       ['세원 도우미', 'helper.js'],
@@ -19,7 +19,7 @@
       ['우리 매장 재고', 'stock-gallery.js'],
       ['전 매장 재고', 'all-stock.js'],
       ['입고 예정', 'incoming.js'],
-      ['프로모션 미리보기', 'promo.js'],
+      ['프로모션 미리보기', 'promo.js', 1],
       ['매장 이동', 'move.js', 1],
       ['바이백 정리', 'buyback.js', 1],
       ['이동내역', 'move-log.js', 1],
@@ -136,9 +136,9 @@
     '<div data-dr="1" style="display:none;margin-bottom:8px;padding:8px 10px;border:1px solid #d8cfe2;border-radius:6px;font-size:12px;color:#222"></div>' +
     recentRow() + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">';
   PAGES.forEach(function (pg, i) {
-    h += '<button data-i="' + i + '" style="text-align:left;padding:8px 10px;border:1px solid #6b3d8f;background:#f5effa;' +
+    h += '<button data-i="' + i + '" style="height:38px;text-align:center;padding:0 10px;border:1px solid #6b3d8f;background:#f5effa;' +
       'border-radius:6px;cursor:pointer;font:13px \'Malgun Gothic\',sans-serif">' +
-      '<b style="color:#6b3d8f;font-size:14px">' + pg[0] + '</b><br><span style="color:#888;font-size:11px">' + pg[1] + '</span></button>';
+      '<b style="color:#6b3d8f;font-size:14px">' + pg[0] + '</b></button>';
   });
   h += '</div><div data-m="1" style="color:#888;font-size:11px;margin-top:6px"></div>';
   P.innerHTML = h;
