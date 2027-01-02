@@ -1,4 +1,4 @@
-// 고객 바로 조회: 이름·전화번호 일부로 세원 고객정보조회(P05021FR)를 조회만 함. 줄을 누르면 복사, [구매내역]은 새 창
+// 고객 바로 조회: 이름·전화번호 일부로 세원 고객정보조회(P05021FR)를 조회만 함. 줄을 누르면 복사, [구매내역]은 줄 아래에 사진과 함께 펼침(세원 창은 그 안의 버튼)
 // 예전에는 숨은 창에 결과 전체를 그려서 "010"까지만 쳐도 전 고객이 불려 와 엣지가 멈췄음 → 글자로만 받고, 너무 넓은 검색은 막고, 100명까지만 읽음
 (function () {
   var ID = 'yn-quick', C = '#6b3d8f', MAX = 100, CAP = 300 * 1024, WAIT = 10000;
@@ -25,7 +25,12 @@
     I + ' .li:hover{background:#f5effa}' + I + ' .li.ok{background:#e3f4e7}' + I + ' .li>*{overflow:hidden;text-overflow:ellipsis}' + I + ' .li span{color:#666;font-size:12px}' + I + ' .li .am{text-align:right}' +
     I + ' .li.hd{cursor:default;background:#fff;padding:2px 12px}' + I + ' .li.hd span{color:#999;font-size:11px}' +
     I + ' .li button{height:26px;box-sizing:border-box;padding:0;border:1px solid #d8cfe2;border-radius:6px;background:#f5effa;color:' + C + ';font:12px "Malgun Gothic",sans-serif;white-space:nowrap;cursor:pointer}' +
-    '@media(max-width:500px){' + I + ' .li{grid-template-columns:minmax(0,1fr) 108px 74px 58px}' + I + ' .li .pc{display:none}}</style>' +
+    I + ' .li.hm{grid-template-columns:minmax(0,1fr) 112px 72px 78px 80px minmax(0,1fr) 62px 20px}' + I + ' .li i{font-style:normal;text-align:center;color:#aaa;font-size:13px;line-height:26px}' + I + ' .li i:hover{color:#c62828}' +
+    I + ' .by{padding:8px 12px 12px;border-bottom:1px solid #d8cfe2;background:#fbf9fd}' + I + ' .by .t{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:#666;font-size:12px}' + I + ' .by .t span{flex:1}' +
+    I + ' .by button{height:26px;box-sizing:border-box;padding:0 10px;border:1px solid #d8cfe2;border-radius:6px;background:#fff;color:' + C + ';font:12px "Malgun Gothic",sans-serif;white-space:nowrap;cursor:pointer}' +
+    I + ' .by .g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}' + I + ' .by .c{border:1px solid #e6dcef;border-radius:6px;background:#fff;padding:4px 6px 6px;font-size:12px;line-height:1.5;min-width:0}' + I + ' .by .c>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    I + ' .by .p{position:relative;height:130px;margin-bottom:4px;background:#f6f6f6;border-radius:4px;text-align:center;line-height:130px;color:#aaa}' + I + ' .by .p img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain}' + I + ' .by .n{color:#666;min-height:18px}' +
+    '@media(max-width:500px){' + I + ' .by .g{grid-template-columns:repeat(2,minmax(0,1fr))}' + I + ' .li{grid-template-columns:minmax(0,1fr) 108px 74px 58px}' + I + ' .li.hm{grid-template-columns:minmax(0,1fr) 104px 70px 56px 18px;gap:6px}' + I + ' .li .pc{display:none}}</style>' +
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="font-size:14px;flex:1">고객 바로 조회</b><span data-x style="cursor:pointer;font-size:18px">✕</span></div>' +
     '<div style="padding:10px 12px 6px"><input data-q autocomplete="off" placeholder="이름 2글자 이상 또는 전화번호 4자리 이상" style="width:100%;box-sizing:border-box;height:38px;padding:0 10px;font:15px \'Malgun Gothic\',sans-serif;border:1px solid #d8cfe2;border-radius:6px">' +
     '<div data-m style="color:#666;font-size:12px;margin-top:6px">누르면 복사돼요</div></div><div data-l style="overflow:auto"></div>';
@@ -58,9 +63,10 @@
     return v.replace(/\s/g, '').length < 2 ? { no: '이름을 2글자 이상 넣어 주세요' } : nm.replace(/\s/g, '').length < 2 ? { name: v, tel: '' } : { name: nm, tel: '', ns: ns.map(function (x) { return x.replace(/\D/g, ''); }).filter(function (x) { return x.length > 2; }) };
   }
   // 최근 조회한 고객 5명: 이 PC의 이 브라우저(localStorage sewon_recent_cust)에만 저장. 저장소나 인터넷에 올리지 말 것
-  function recent(add) {
+  function recent(add, del) {
     var K = 'sewon_recent_cust', A = []; try { A = JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) {}
     if (!Array.isArray(A)) A = [];
+    if (del) { A = A.filter(function (x) { return x.id !== del; }); try { localStorage.setItem(K, JSON.stringify(A)); } catch (e) {} }
     if (add) { A = [add].concat(A.filter(function (x) { return x.id !== add.id; })).slice(0, 5); try { localStorage.setItem(K, JSON.stringify(A)); } catch (e) {} }
     return A;
   }
@@ -69,13 +75,48 @@
     var a = D.createElement('textarea'), ok = false; a.value = t; a.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; P.appendChild(a); a.select();
     try { ok = D.execCommand('copy'); } catch (e) {} a.remove(); return ok;
   }
-  function list(V) {
-    L.innerHTML = !V.length ? '' : '<div class="li hd"><span>이름</span><span>연락처</span><span class="pc">생년월일</span><span>가입일</span><span class="pc">고객코드</span><span class="pc am">구매금액</span><span></span></div>' +
-      V.map(function (x, i) { return '<div class="li" data-n="' + i + '"><b title="' + esc(x.name) + '">' + esc(x.name) + '</b><b>' + esc(x.hp) + '</b><span class="pc">' + esc(x.birth) + '</span><span>' + esc(x.join) + '</span><span class="pc">' + esc(x.code) + '</span><span class="pc am">' + esc(x.etc) + '</span><button data-buy>구매내역</button></div>'; }).join('');
+  // 구매내역: 세원 고객별 구매현황(Pop_CustSale)을 읽어 줄 아래에 사진과 함께 펼침. 다시 누르면 접음
+  var names = null;
+  async function nameOf() { // 한글 이름(공식몰) → 없으면 판매 내역의 영어 이름
+    try { if (!window.sewonOfficial) (0, eval)(await (await fetch('https://raw.githubusercontent.com/sbg235235/sewon-bookmarks/main/siblings.js?t=' + Date.now(), { cache: 'no-store' })).text()); names = (await window.sewonOfficial()).byCode; } catch (e) { names = {}; }
+  }
+  async function buys(x, row) {
+    var old = row.nextElementSibling, open = old && old.classList.contains('by'), url = '/mulberry/00_Common/Popup/Pop_CustSale.asp?ps_cust=' + encodeURIComponent(x.id);
+    L.querySelectorAll('.by').forEach(function (o) { o.remove(); }); if (open) return;
+    var B = D.createElement('div'); B.className = 'by'; row.after(B);
+    var draw = function (t, h) {
+      B.innerHTML = '<div class="t"><span>' + t + '</span><button data-pop>세원 창으로 보기</button></div>' + (h || '');
+      B.querySelector('[data-pop]').onclick = function () { host.open(url, 'Pop_CustSale', 'width=800,height=400,scrollbars=yes,resizable=yes'); };
+    };
+    draw('구매내역 불러오는 중…');
+    try {
+      var got = await Promise.all([fetch(url, { credentials: 'include' }).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), names || nameOf()]); if (!B.isConnected) return;
+      var doc = new DOMParser().parseFromString(new TextDecoder('euc-kr').decode(got[0]), 'text/html'), R = [], en = {};
+      if (!/구매일/.test(doc.body.textContent)) throw 0; // 로그아웃 화면 등
+      try { en = JSON.parse(localStorage.getItem('sewon_names') || '{}'); } catch (e) {}
+      doc.querySelectorAll('tr').forEach(function (tr) {
+        if (tr.cells.length < 10 || tr.querySelector('tr')) return;
+        var c = Array.prototype.map.call(tr.cells, function (t) { return t.textContent.replace(/\s+/g, ' ').trim(); });
+        if (/^\d{4}-\d\d-\d\d$/.test(c[1])) R.push({ d: c[1], shop: c[2], code: c[3].toUpperCase(), kind: c[6], q: c[8], won: c[9] });
+      });
+      R = R.map(function (v, i) { return [v, i]; }).sort(function (a, b) { return a[0].d < b[0].d ? 1 : a[0].d > b[0].d ? -1 : b[1] - a[1]; }).map(function (v) { return v[0]; }); // 최근 구매부터
+      draw(R.length ? '<b>' + esc(x.name) + '</b> 구매내역 ' + R.length + '건 · 최근 구매부터' : '구매내역이 없어요', !R.length ? '' : '<div class="g">' + R.map(function (v) {
+        var w = new Date(+v.d.slice(0, 4), +v.d.slice(5, 7) - 1, +v.d.slice(8)).getDay(), zax = /^ZAX/.test(v.code), nm = zax ? '바이백' : names[v.code] || (en.nm || {})[v.code] || (en.nb || {})[v.code.split('/')[0]] || '', back = v.kind && v.kind !== '판매';
+        return '<div class="c" title="' + esc([v.code, nm, v.shop].filter(Boolean).join(' · ')) + '"><div class="p">' + (zax ? '바이백' : '사진 없음<img loading="lazy" src="https://images.mulberry.com/i/mulberrygroup/G_' + esc(v.code.replace('/', '_')) + '.webp?w=240" onerror="this.remove()">') + '</div>' +
+          '<div>' + v.d + '(' + '일월화수목금토'.charAt(w) + ')' + (back ? ' <b style="color:#c62828">' + esc(v.kind) + '</b>' : '') + '</div><div style="color:' + C + '">' + esc(v.code) + '</div><div class="n">' + esc(nm) + '</div>' +
+          '<div><b>' + esc(v.won) + '원</b>' + (v.q && v.q !== '1' ? ' · ' + esc(v.q) + '개' : '') + '</div></div>';
+      }).join('') + '</div>');
+      row.scrollIntoView({ block: 'nearest' });
+    } catch (e) { if (B.isConnected) draw('구매내역을 불러오지 못했어요. 세원 로그인 상태를 확인해 주세요'); }
+  }
+  function list(V, home) { // home: 최근 조회 목록 → 줄 끝에 지우기 ✕
+    L.innerHTML = !V.length ? '' : '<div class="li hd' + (home ? ' hm' : '') + '"><span>이름</span><span>연락처</span><span class="pc">생년월일</span><span>가입일</span><span class="pc">고객코드</span><span class="pc am">구매금액</span><span></span>' + (home ? '<span></span>' : '') + '</div>' +
+      V.map(function (x, i) { return '<div class="li' + (home ? ' hm' : '') + '" data-n="' + i + '"><b title="' + esc(x.name) + '">' + esc(x.name) + '</b><b>' + esc(x.hp) + '</b><span class="pc">' + esc(x.birth) + '</span><span>' + esc(x.join) + '</span><span class="pc">' + esc(x.code) + '</span><span class="pc am">' + esc(x.etc) + '</span><button data-buy>구매내역</button>' + (home ? '<i data-del title="최근 조회에서 지우기">✕</i>' : '') + '</div>'; }).join('');
     L.scrollTop = 0; L.onclick = function (e) {
       var b = e.target.closest('[data-n]'); if (!b) return;
-      var x = V[+b.dataset.n]; recent(x);
-      if (e.target.closest('[data-buy]')) return host.open('/mulberry/00_Common/Popup/Pop_CustSale.asp?ps_cust=' + encodeURIComponent(x.id), 'Pop_CustSale', 'width=800,height=400,scrollbars=yes,resizable=yes');
+      var x = V[+b.dataset.n]; if (e.target.closest('[data-del]')) { recent(null, x.id); last = ''; return go(false); } // 이 PC의 목록에서만 지움
+      recent(x);
+      if (e.target.closest('[data-buy]')) return buys(x, b);
       var ok = copy([x.name, x.hp, x.birth, x.join, x.code, x.etc].map(function (t) { return t || ''; }).join('\t').replace(/\t+$/, '')); // 엑셀에 칸별로 들어가게 탭으로
       L.querySelectorAll('.ok').forEach(function (o) { o.classList.remove('ok'); }); if (ok) b.classList.add('ok');
       M.textContent = ok ? '복사했어요 · ' + x.name + ' ' + x.hp : '복사하지 못했어요. 다시 눌러 주세요';
@@ -118,7 +159,7 @@
   async function go(enter) {
     clearTimeout(timer);
     var p = plan(Q.value, enter), key = p.no ? '' : p.name + '|' + p.tel + '|' + (p.ns || p.alt || '');
-    if (p.no) { if (run) run.abort(); last = ''; M.textContent = p.no; list(p.home ? recent() : []); return; }
+    if (p.no) { if (run) run.abort(); last = ''; M.textContent = p.no; list(p.home ? recent() : [], p.home); return; }
     if (key === last && !enter) return;
     last = key;
     if (run) run.abort(); // 새로 치면 앞 검색은 바로 그만둠
