@@ -1,4 +1,4 @@
-// 고객 바로 조회: 이름·전화번호 일부로 세원 고객정보조회(P05021FR)를 조회만 함. 누르면 구매내역 창
+// 고객 바로 조회: 이름·전화번호 일부로 세원 고객정보조회(P05021FR)를 조회만 함. 줄을 누르면 복사, [구매내역]은 새 창
 // 예전에는 숨은 창에 결과 전체를 그려서 "010"까지만 쳐도 전 고객이 불려 와 엣지가 멈췄음 → 글자로만 받고, 너무 넓은 검색은 막고, 100명까지만 읽음
 (function () {
   var ID = 'yn-quick', C = '#6b3d8f', MAX = 100, CAP = 300 * 1024, WAIT = 10000;
@@ -21,11 +21,14 @@
   P.id = ID;
   P.style.cssText = 'position:fixed;top:16px;right:10px;width:640px;max-width:calc(100vw - 20px);max-height:calc(100vh - 28px);box-sizing:border-box;z-index:2147483646;background:#fff;border:2px solid ' + C +
     ';border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.35);font:13px "Malgun Gothic",sans-serif;color:#222;text-align:left;display:flex;flex-direction:column;overflow:hidden';
-  P.innerHTML = '<style>' + I + ' .li{display:grid;grid-template-columns:minmax(0,1.3fr) 118px 92px 92px minmax(0,1fr);gap:8px;padding:7px 12px;border-bottom:1px solid #eee;cursor:pointer;white-space:nowrap}' +
-    I + ' .li:hover{background:#f5effa}' + I + ' .li>*{overflow:hidden;text-overflow:ellipsis}' + I + ' .li span{color:#666;font-size:12px}' + I + ' .li span:last-child{text-align:right}@media(max-width:500px){' + I + ' .li{grid-template-columns:minmax(0,1fr) 112px 80px}' + I + ' .li span~span{display:none}}</style>' +
+  P.innerHTML = '<style>' + I + ' .li{display:grid;grid-template-columns:minmax(0,1fr) 112px 72px 78px 80px minmax(0,1fr) 62px;gap:8px;align-items:center;padding:5px 12px;border-bottom:1px solid #eee;cursor:pointer;white-space:nowrap}' +
+    I + ' .li:hover{background:#f5effa}' + I + ' .li.ok{background:#e3f4e7}' + I + ' .li>*{overflow:hidden;text-overflow:ellipsis}' + I + ' .li span{color:#666;font-size:12px}' + I + ' .li .am{text-align:right}' +
+    I + ' .li.hd{cursor:default;background:#fff;padding:2px 12px}' + I + ' .li.hd span{color:#999;font-size:11px}' +
+    I + ' .li button{height:26px;box-sizing:border-box;padding:0;border:1px solid #d8cfe2;border-radius:6px;background:#f5effa;color:' + C + ';font:12px "Malgun Gothic",sans-serif;white-space:nowrap;cursor:pointer}' +
+    '@media(max-width:500px){' + I + ' .li{grid-template-columns:minmax(0,1fr) 108px 74px 58px}' + I + ' .li .pc{display:none}}</style>' +
     '<div style="background:' + C + ';color:#fff;padding:8px 12px;display:flex;align-items:center"><b style="font-size:14px;flex:1">고객 바로 조회</b><span data-x style="cursor:pointer;font-size:18px">✕</span></div>' +
     '<div style="padding:10px 12px 6px"><input data-q autocomplete="off" placeholder="이름 2글자 이상 또는 전화번호 4자리 이상" style="width:100%;box-sizing:border-box;height:38px;padding:0 10px;font:15px \'Malgun Gothic\',sans-serif;border:1px solid #d8cfe2;border-radius:6px">' +
-    '<div data-m style="color:#666;font-size:12px;margin-top:6px">누르면 구매내역이 열려요</div></div><div data-l style="overflow:auto"></div>';
+    '<div data-m style="color:#666;font-size:12px;margin-top:6px">누르면 복사돼요</div></div><div data-l style="overflow:auto"></div>';
   D.body.appendChild(P);
   var $ = function (s) { return P.querySelector(s); }, Q = $('[data-q]'), M = $('[data-m]'), L = $('[data-l]'), timer = null, run = null, seq = 0, last = '';
   $('[data-x]').onclick = function () { clearTimeout(timer); if (run) run.abort(); P.remove(); };
@@ -41,7 +44,7 @@
   }
   // 검색해도 되는지: 너무 넓으면 이유를 돌려줌 (전 고객이 불려 오는 것 방지)
   function plan(v, enter) {
-    v = v.trim(); if (!v) return { no: recent().length ? '최근 조회한 고객 · 누르면 구매내역이 열려요' : '누르면 구매내역이 열려요', home: 1 };
+    v = v.trim(); if (!v) return { no: recent().length ? '최근 조회한 고객 · 누르면 복사돼요' : '누르면 복사돼요', home: 1 };
     // '이름 010-1234-5678 생년월일 고객코드'처럼 섞어 붙여넣어도 됨: 전화번호가 다 있으면 번호로, 없으면 이름으로 찾고 나머지 숫자로 좁힘
     var f = v.match(/(?:^|\D)(01\d[\s\-.]?\d{3,4}[\s\-.]?\d{4})(?!\d)/), ns = v.match(/\d[\d\-.]{2,}/g) || [];
     var nm = v.replace(/\d[\d\-.]{2,}/g, ' ').replace(/(^|\s)[\d\-.\/,:]+(?=\s|$)/g, ' ').replace(/[\/,:()]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\s*(고객)?님$/, '');
@@ -61,12 +64,21 @@
     if (add) { A = [add].concat(A.filter(function (x) { return x.id !== add.id; })).slice(0, 5); try { localStorage.setItem(K, JSON.stringify(A)); } catch (e) {} }
     return A;
   }
+  // 세원은 http라 navigator.clipboard가 없음 → 숨은 글칸으로 복사
+  function copy(t) {
+    var a = D.createElement('textarea'), ok = false; a.value = t; a.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; P.appendChild(a); a.select();
+    try { ok = D.execCommand('copy'); } catch (e) {} a.remove(); return ok;
+  }
   function list(V) {
-    L.innerHTML = V.map(function (x, i) { return '<div class="li" data-n="' + i + '"><b title="' + esc(x.name) + '">' + esc(x.name) + '</b><b>' + esc(x.hp) + '</b><span>' + esc(x.birth) + '</span><span>' + esc(x.code) + '</span><span>' + esc(x.etc) + '</span></div>'; }).join('');
+    L.innerHTML = !V.length ? '' : '<div class="li hd"><span>이름</span><span>연락처</span><span class="pc">생년월일</span><span>가입일</span><span class="pc">고객코드</span><span class="pc am">구매금액</span><span></span></div>' +
+      V.map(function (x, i) { return '<div class="li" data-n="' + i + '"><b title="' + esc(x.name) + '">' + esc(x.name) + '</b><b>' + esc(x.hp) + '</b><span class="pc">' + esc(x.birth) + '</span><span>' + esc(x.join) + '</span><span class="pc">' + esc(x.code) + '</span><span class="pc am">' + esc(x.etc) + '</span><button data-buy>구매내역</button></div>'; }).join('');
     L.scrollTop = 0; L.onclick = function (e) {
       var b = e.target.closest('[data-n]'); if (!b) return;
-      recent(V[+b.dataset.n]);
-      host.open('/mulberry/00_Common/Popup/Pop_CustSale.asp?ps_cust=' + encodeURIComponent(V[+b.dataset.n].id), 'Pop_CustSale', 'width=800,height=400,scrollbars=yes,resizable=yes');
+      var x = V[+b.dataset.n]; recent(x);
+      if (e.target.closest('[data-buy]')) return host.open('/mulberry/00_Common/Popup/Pop_CustSale.asp?ps_cust=' + encodeURIComponent(x.id), 'Pop_CustSale', 'width=800,height=400,scrollbars=yes,resizable=yes');
+      var ok = copy([x.name, x.hp, x.birth, x.join, x.code, x.etc].map(function (t) { return t || ''; }).join('\t').replace(/\t+$/, '')); // 엑셀에 칸별로 들어가게 탭으로
+      L.querySelectorAll('.ok').forEach(function (o) { o.classList.remove('ok'); }); if (ok) b.classList.add('ok');
+      M.textContent = ok ? '복사했어요 · ' + x.name + ' ' + x.hp : '복사하지 못했어요. 다시 눌러 주세요';
     };
   }
   var pad = function (n) { return String(n).padStart(2, '0'); }, ymd = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
@@ -85,7 +97,7 @@
     doc.querySelectorAll('tr').forEach(function (tr) {
       if (tr.cells.length < 11 || tr.querySelector('tr')) return;
       var c = Array.prototype.map.call(tr.cells, function (t) { return t.textContent.replace(/\s+/g, ' ').trim(); }), a = tr.querySelector('a[href*="Pop_CustSale"]'), m = a && a.getAttribute('href').match(/Pop_CustSale\(\s*'([^']+)'/);
-      if (m) out.push({ id: m[1], code: c[1], name: c[2], hp: c[3].replace(/\s/g, ''), birth: c[7], etc: c[10].replace(/^\/\s*/, '') });
+      if (m) out.push({ id: m[1], code: c[1], name: c[2], hp: c[3].replace(/\s/g, ''), join: c[6], birth: c[7], etc: c[10].replace(/^\/\s*/, '') });
     });
     return { rows: out, cut: cut };
   }
@@ -119,7 +131,7 @@
       if (p.ns && p.ns.length) { var hit = r.rows.filter(function (x) { var h = [x.hp, x.birth, x.code].map(function (t) { return t.replace(/\D/g, ''); }).join(' '); return p.ns.some(function (n) { return h.indexOf(n) >= 0; }); }); if (hit.length) r.rows = hit; }
       if (r.rows.length === 1 && !r.cut) recent(r.rows[0]);
       var V = r.rows.slice(0, MAX), many = r.cut || r.rows.length > MAX;
-      M.textContent = !V.length ? '찾는 고객이 없어요' : many ? '많아서 앞 ' + V.length + '명만 보여요. 더 넣어서 좁혀 주세요' : (byName ? '그 번호는 없어서 이름으로 찾았어요 · ' : '') + V.length + '명 · 누르면 구매내역이 열려요';
+      M.textContent = !V.length ? '찾는 고객이 없어요' : many ? '많아서 앞 ' + V.length + '명만 보여요. 더 넣어서 좁혀 주세요' : (byName ? '그 번호는 없어서 이름으로 찾았어요 · ' : '') + V.length + '명 · 누르면 복사돼요';
       list(V);
     } catch (e) {
       if (me !== seq || !P.isConnected || (ac.signal.aborted && !late)) return;
